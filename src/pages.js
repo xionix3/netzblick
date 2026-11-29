@@ -1,6 +1,7 @@
 // Seiten neben der Verbrauchsansicht: Anlagen, Abrechnung, Konto, Info
 import { h, icon, toast, row, brandMark, spinBrand, fillIcons } from './ui.js';
 import { editPeriod, periodList, suggestFrom } from './periods.js';
+import { feedinPeriods, feedinRevenue, feedinNeedsSpot, feedinText } from './feedin.js';
 import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
@@ -456,6 +457,80 @@ function renderTariffHistory(ctx) {
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), 'Früheren Tarif eintragen'));
 }
 
+const FEEDIN_KINDS = [
+  { id: 'fixed', label: 'Fester Preis', fields: [
+    { key: 'ct', label: 'Vergütung (Cent pro kWh)', ph: 'z. B. 7', required: true, min: 0 }] },
+  { id: 'spot', label: 'Börsenpreis', fields: [
+    { key: 'pct', label: 'Anteil am Börsenpreis (%)', ph: '100', min: 0 },
+    { key: 'minus', label: 'Abzug (Cent pro kWh)', ph: '0', min: 0 }],
+  hint: 'Vergütung = Börsenpreis (EPEX Spot Österreich, je Stunde) × Anteil − Abzug. Bei negativen Börsenpreisen kann sie unter 0 fallen; wie dein Abnehmer das regelt, steht im Vertrag.' },
+];
+
+/** Einspeisetarif mit Zeiträumen und Erlös der letzten 12 Monate */
+function renderFeedinTariff(ctx) {
+  const { state } = ctx;
+  const s = state.settings;
+  const pv = state.mps.filter((m) => m.flows.feedin);
+  if (!pv.length) {
+    return h('section', { class: 'panel' },
+      h('details', { class: 'more more--inline' }, h('summary', {}, icon('sun'), 'Du speist Strom ein (PV-Anlage)?'),
+        h('p', { class: 'hint', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann kannst du deinen Einspeisetarif eintragen, auch frühere, und Netzblick zeigt dir den Erlös.' })));
+  }
+  const list = [...((s.feedin && s.feedin.periods) || [])].sort((a, b) => (a.from < b.from ? -1 : 1));
+  const persist = async (next) => {
+    s.feedin = { periods: next.sort((a, b) => (a.from < b.from ? -1 : 1)) };
+    if (!s.feedin.periods.length) delete s.feedin;
+    ctx.saveSettings();
+    toast('Gespeichert');
+    await ctx.refreshUsage();
+    ctx.renderPage();
+  };
+  const open = (i) => editPeriod({
+    title: i == null ? 'Einspeisetarif' : 'Einspeisetarif ändern',
+    item: i == null ? { kind: 'fixed' } : list[i],
+    kinds: FEEDIN_KINDS,
+    nameLabel: 'Abnehmer',
+    namePlaceholder: 'z. B. OeMAG',
+    fromLabel: 'Gilt ab',
+    defaultFrom: list.length ? `${new Date().getFullYear()}-01-01` : suggestFrom([`${new Date().getFullYear() + 1}-01-01`]),
+    intro: 'So, wie es im Vertrag mit deinem Abnehmer steht. Gilt bis der nächste Eintrag beginnt.',
+    onSave: (o) => persist(i == null ? [...list, o] : list.map((x, j) => (j === i ? o : x))),
+    onDelete: i == null ? null : () => persist(list.filter((_, j) => j !== i)),
+  });
+  const periods = feedinPeriods(s);
+  const rows = [...periods].reverse().map((p) => {
+    const i = list.indexOf(p.tariff);
+    return { start: p.start, title: p.name || 'Abnehmer', text: feedinText(p.tariff, { num }), onEdit: () => open(i) };
+  });
+  const sum = h('div', {});
+  const box = section('Einspeisung', 'Was du für eingespeisten Strom bekommst. Damit rechnet Netzblick deinen Erlös, auch für frühere Zeiträume.',
+    list.length ? periodList(rows) : h('p', { class: 'hint', text: 'Noch kein Einspeisetarif eingetragen.' }),
+    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), list.length ? 'Weiteren Einspeisetarif eintragen' : 'Einspeisetarif eintragen'),
+    sum);
+  if (list.length) {
+    sum.append(h('p', { class: 'hint', text: 'Rechne Erlös der letzten 12 Monate …' }));
+    (async () => {
+      const today = startOfDay(new Date());
+      const from = addDays(today, -365);
+      if (feedinNeedsSpot(s)) await ctx.ensureSpot(from, addDays(today, 1), [], { force: true });
+      let kwhSum = 0, eur = 0, missing = 0;
+      for (const mp of pv) {
+        const r = await state.store.load(mp, 'feedin', from, today, 'daily');
+        const x = feedinRevenue(r.points, s, { spotAt: state.spot ? (t, iv) => state.spot.at(t, iv) : null, fine: false });
+        kwhSum += x.kwh; eur += x.revenue; missing += x.missingKwh;
+      }
+      if (!sum.isConnected) return;
+      sum.textContent = '';
+      sum.append(dl(
+        row('Eingespeist, letzte 12 Monate', kwh(kwhSum)),
+        row('Erlös ca.', euro(eur)),
+        missing > 0 ? row('Ohne Preis', `${kwh(missing)} (kein Börsenpreis)`) : null,
+        feedinNeedsSpot(s) ? row('Hinweis', 'Mit Tageswerten rechnet Netzblick mit dem Tagesmittel des Börsenpreises. Genauer wird es in der Übersicht mit Viertelstundenwerten.') : null));
+    })().catch(() => { sum.textContent = ''; sum.append(h('p', { class: 'hint', text: 'Erlös konnte nicht berechnet werden.' })); });
+  }
+  return box;
+}
+
 export function renderTariff(body, ctx) {
   const { state, names } = ctx;
   const s = state.settings;
@@ -608,6 +683,9 @@ export function renderTariff(body, ctx) {
 
   /* ---- 1c) Frühere Tarife: Preise ändern sich, Wechsel unter dem Jahr */
   body.append(renderTariffHistory(ctx));
+
+  /* ---- 1d) Einspeisung (PV-Anlage) */
+  body.append(renderFeedinTariff(ctx));
 
   /* ---- 2) Erinnerung */
   let kind = contract.kind || 'rabatt';
@@ -1183,13 +1261,23 @@ const kpiTile = (label, value, sub) => h('div', { class: 'kpi' },
   sub ? h('p', { class: 'kpi-sub', text: sub }) : null);
 
 /* ================================================================ Energiegemeinschaft */
+/** EDA-Portal: geplant, ausgegraut. Zugang haben nur Betreiber von Energiegemeinschaften (Registrierung über ebUtilities). */
+function edaSoon() {
+  const msg = h('p', { class: 'hint', role: 'status', hidden: true, text: 'Noch nicht verfügbar. Netzblick bekommt dafür später eine eigene Anbindung.' });
+  return h('section', { class: 'panel panel--soon' },
+    h('div', { class: 'panel-head' }, h('h2', { text: 'EDA-Portal' }), h('span', { class: 'soon-tag', text: 'kommt später' })),
+    h('p', { class: 'panel-sub', text: 'Über das EDA-Portal laufen die Daten von Energiegemeinschaften: wie viel Strom du aus der Gemeinschaft bekommst und wie viel du ihr gibst, Viertelstunde für Viertelstunde. Zugang hat nur, wer eine Gemeinschaft betreibt. Netzblick soll diese Daten später auch zeigen.' }),
+    h('button', { class: 'btn btn--ghost', type: 'button', 'aria-disabled': 'true', onclick: () => { msg.hidden = false; } }, icon('community'), 'EDA-Portal verbinden'),
+    msg);
+}
+
 export function renderCommunity(body, ctx) {
   const { state, names } = ctx;
   body.append(h('p', { class: 'page-lead', text: 'Deine Teilnahmen an Energiegemeinschaften, wie sie im Kundenportal von Netz Burgenland stehen.' }));
   const notice = kpNotice(ctx);
   if (notice) body.append(notice);
   const kp = state.kpData;
-  if (!kp) return;
+  if (!kp) { body.append(edaSoon()); return; }
   const groups = new Map();
   for (const pod of kp.pods) {
     for (const c of pod.communities || []) {
@@ -1248,6 +1336,7 @@ export function renderCommunity(body, ctx) {
       h('li', { text: 'Wie viel Strom du aus der Gemeinschaft bekommst, liefern die Portale von Netz Burgenland nicht. Netzblick rechnet die Netzkosten deshalb so, als käme aller Strom aus dem Netz.' }),
       h('li', { text: 'Teilnahmen beantragst und beendest du über die Gemeinschaft; im Kundenportal stimmst du der Datenfreigabe zu.' })),
     h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(CONTACT.topics.find((t) => /Bürgerenergie/.test(t.label)).url) }, icon('external'), 'Bürgerenergie bei Netz Burgenland')));
+  body.append(edaSoon());
 }
 
 /* ================================================================ Störung */

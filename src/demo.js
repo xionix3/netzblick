@@ -12,8 +12,15 @@ const METERS = [
   { id: 'AT0090000000000000000000000054321', kind: 'heatpump' },
 ];
 
-function valueIds() {
-  return [
+// ?demo=1&pv=1: Haus mit PV-Anlage (Einspeisung), zum Ausprobieren der Einspeise-Seite
+const PV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('pv');
+
+function valueIds(kind) {
+  const pv = PV && kind === 'house' ? [
+    { identifier: '1-0:2.8.0*H15', type: 'MeterReadingSequence', unit: 'kWh', cumulative: true, isActiveEnergy: true, measuringIntervalSeconds: 900, startTimestamp: Q15_START.toISOString(), endTimestamp: '2100-01-01T00:00:00.000Z' },
+    { identifier: '1-0:2.8.1*H24', type: 'MeterReadingSequence', unit: 'kWh', cumulative: true, isActiveEnergy: true, measuringIntervalSeconds: 86400, startTimestamp: H24_START.toISOString(), endTimestamp: '2100-01-01T00:00:00.000Z' },
+  ] : [];
+  return [...pv,
     { identifier: '1-0:1.8.0*H15', type: 'MeterReadingSequence', unit: 'kWh', cumulative: true, isActiveEnergy: true, measuringIntervalSeconds: 900, startTimestamp: Q15_START.toISOString(), endTimestamp: '2100-01-01T00:00:00.000Z' },
     { identifier: '1-0:1.8.1*H24', type: 'MeterReadingSequence', unit: 'kWh', cumulative: true, isActiveEnergy: true, measuringIntervalSeconds: 86400, startTimestamp: H24_START.toISOString(), endTimestamp: '2100-01-01T00:00:00.000Z' },
     { identifier: '1-0:1.8.2*H24', type: 'MeterReadingSequence', unit: 'kWh', cumulative: true, isActiveEnergy: true, measuringIntervalSeconds: 86400, startTimestamp: H24_START.toISOString(), endTimestamp: '2100-01-01T00:00:00.000Z' },
@@ -32,7 +39,7 @@ const ACCOUNT = {
     meteringPointDisplayName: m.id,
     category: 'Consumption',
     address: { street: 'Musterweg', houseNumber: m.kind === 'house' ? '12' : '12a', postalCode: '7000', city: 'Eisenstadt' },
-    valueIdentifiers: valueIds(),
+    valueIdentifiers: valueIds(m.kind),
   })),
 };
 
@@ -46,8 +53,29 @@ function rnd(a, b = 0) {
 const dayIndex = (d) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
 const bump = (h, from, to, kw) => (h >= from && h < to ? kw : 0);
 
-/** Leistung in kW für einen Zählpunkt zu einem Zeitpunkt */
+/** PV-Erzeugung in kW (7 kWp, Süddach): Tageslänge und Sonnenhöhe nach Jahreszeit, Bewölkung je Tag */
+function solar(t) {
+  const d = new Date(t);
+  const h = d.getHours() + d.getMinutes() / 60;
+  const doy = (d - new Date(d.getFullYear(), 0, 1)) / 86400000;
+  const summer = Math.sin((2 * Math.PI * (doy - 80)) / 365); // 1 im Juni, -1 im Dezember
+  const len = 12 + 3.8 * summer;
+  const rise = 12.6 - len / 2;
+  if (h <= rise || h >= rise + len) return 0;
+  const arc = Math.sin((Math.PI * (h - rise)) / len);
+  const sky = 0.2 + 0.8 * rnd(dayIndex(d), 21);
+  return 7 * (0.55 + 0.4 * summer) * arc * arc * sky * (0.92 + 0.08 * rnd(Math.floor(t / Q), 22));
+}
+
+/** Leistung in kW: Bezug aus dem Netz; mit PV nur, was die Anlage nicht selbst deckt. pvfeed: Einspeisung */
 function power(kind, t) {
+  if (kind === 'pvfeed') return Math.max(0, solar(t) - load('house', t));
+  const kw = load(kind, t);
+  return PV && kind === 'house' ? Math.max(0.04, kw - solar(t)) : kw;
+}
+
+/** Verbrauch im Haus in kW */
+function load(kind, t) {
   const d = new Date(t);
   const h = d.getHours() + d.getMinutes() / 60;
   const di = dayIndex(d);
@@ -124,9 +152,9 @@ function toResponse(vid, vals, intervalMs) {
 
 function readingAt(kind, t) {
   // grober, aber monotoner Zählerstand
-  const base = kind === 'house' ? 41250 : 12680;
+  const base = kind === 'house' ? 41250 : kind === 'pvfeed' ? 18400 : 12680;
   const days = (t - H24_START.getTime()) / 86400000;
-  return base + days * (kind === 'house' ? 11.2 : 5.1);
+  return base + days * (kind === 'house' ? 11.2 : kind === 'pvfeed' ? 13.5 : 5.1);
 }
 
 function handleValues(url) {
@@ -144,9 +172,11 @@ function handleValues(url) {
   const minStart = isQ15 ? Q15_START : H24_START;
   if (from < minStart) from = minStart;
   if (from >= to) return { status: 200, data: [] };
-  const vals = quarterValues(meter.kind, from, to);
+  const kind = vid.includes(':2.8.') ? 'pvfeed' : meter.kind;
+  if (kind === 'pvfeed' && !(PV && meter.kind === 'house')) return { status: 200, data: [] };
+  const vals = quarterValues(kind, from, to);
   if (isQ15 && tp === 'original') {
-    let r = readingAt(meter.kind, from.getTime());
+    let r = readingAt(kind, from.getTime());
     for (const x of vals) {
       if (x.v != null) { r += x.v; x.r = Math.round(r * 1000) / 1000; }
     }

@@ -307,14 +307,28 @@ const dayOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(`${iso}
  */
 export function supplierPeriods(settings) {
   const s = settings.supplier || {};
-  const past = (s.history || []).map((t) => ({ start: dayOf(t.from), tariff: t, name: t.name || '', current: false })).filter((p) => p.start);
+  return periodsOf(s.history, s.all || {}, (settings.contract && settings.contract.supplier) || '');
+}
+
+/** Zeiträume aus früheren Einträgen (mit from) und dem aktuellen (from optional), aufsteigend */
+export function periodsOf(history, current, currentName = '') {
+  const past = (history || []).map((t) => ({ start: dayOf(t.from), tariff: t, name: t.name || '', current: false })).filter((p) => p.start);
   past.sort((a, b) => a.start - b.start);
-  const all = s.all || {};
-  let start = dayOf(all.from);
+  if (!current) return past.map((p, i) => ({ ...p, current: i === past.length - 1 }));
+  let start = dayOf(current.from);
   if (!start && past.length) start = new Date(past[past.length - 1].start.getFullYear() + 1, 0, 1);
-  const cur = { start, tariff: all, name: (settings.contract && settings.contract.supplier) || '', current: true };
-  const list = [...past.filter((p) => !start || p.start < start), cur];
-  return list;
+  return [...past.filter((p) => !start || p.start < start), { start, tariff: current, name: currentName, current: true }];
+}
+
+/** Aus Zeiträumen eine Funktion Zeitpunkt → Wert; vor dem ersten Beginn gilt der früheste Eintrag */
+export function timelineOf(periods) {
+  if (!periods.length) return null;
+  if (periods.length === 1) { const only = periods[0].value; return () => only; }
+  return (t) => {
+    let r = periods[0].value;
+    for (const p of periods) if (!p.start || t >= p.start) r = p.value;
+    return r;
+  };
 }
 
 /** Tarif je Zeitpunkt für einen Zählpunkt: (t) => Rechenwerte, oder null ohne jeden Preis */
@@ -324,13 +338,7 @@ export function supplierTimeline(settings, id, { skipGp = null } = {}) {
   const periods = supplierPeriods(settings)
     .map((p) => { const x = supplierOf(p.tariff, own); return { start: p.start, sup: x && skipGp && skipGp(p.tariff) && own.gp == null ? { ...x, gp: 0 } : x }; })
     .filter((p) => p.sup);
-  if (!periods.length) return null;
-  if (periods.length === 1) { const only = periods[0].sup; return () => only; }
-  return (t) => {
-    let r = periods[0].sup;
-    for (const p of periods) if (!p.start || t >= p.start) r = p.sup;
-    return r;
-  };
+  return timelineOf(periods.map((p) => ({ start: p.start, value: p.sup })));
 }
 
 /** Hat irgendein Zählpunkt (jetzt oder früher) einen dynamischen Tarif? */

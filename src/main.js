@@ -22,6 +22,7 @@ import { meterCost, sumCosts, supplierFor, supplierPeriods, supplierTimeline, ta
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
+import { feedinRevenue, feedinNeedsSpot, feedinPeriods } from './feedin.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 
 // Web-Vorschau (ohne native Schicht): nur Demo-Daten möglich, da der Browser die Portal-API blockiert
@@ -721,6 +722,7 @@ async function refresh({ force = false } = {}) {
     }, { force });
     if (seq !== state.loadSeq) return;
     if (state.flow === 'consumption') await ensureSpot(state.period.start, state.period.end, viewMps().map((m) => m.id));
+    else if (feedinNeedsSpot(state.settings)) await ensureSpot(state.period.start, state.period.end, [], { force: true });
     if (seq !== state.loadSeq) return;
     state.view = view;
     state.error = null;
@@ -836,8 +838,8 @@ function supplierAtForMeter(mp) {
 }
 
 /** Börsenpreise für einen Zeitraum laden, falls ein Zählpunkt einen dynamischen Tarif hat */
-async function ensureSpot(from, to, ids = state.mps.map((m) => m.id)) {
-  if (!state.spot || !anyDynamic(state.settings, ids)) return true;
+async function ensureSpot(from, to, ids = state.mps.map((m) => m.id), { force = false } = {}) {
+  if (!state.spot || (!force && !anyDynamic(state.settings, ids))) return true;
   try {
     await state.spot.ensure(from, to);
     state.spotError = null;
@@ -849,8 +851,14 @@ async function ensureSpot(from, to, ids = state.mps.map((m) => m.id)) {
 }
 
 function periodCosts(d) {
-  if (state.flow !== 'consumption' || d.stats.total == null) return null;
+  if (d.stats.total == null) return null;
   const filtered = filtersActive(state.filters);
+  if (state.flow === 'feedin') {
+    // Einspeisung: Erlös mit dem jeweils gültigen Einspeisetarif
+    const r = feedinRevenue(d.per.flatMap((x) => x.cur), state.settings, { spotAt: state.spot ? (t, iv) => state.spot.at(t, iv) : null, fine: d.v.fine });
+    return { feedin: true, ...r, tariff: feedinPeriods(state.settings).length > 0, filtered };
+  }
+  if (state.flow !== 'consumption') return null;
   if (legacyActive()) {
     const days = filtered ? 0 : d.stats.days || 0;
     return { legacy: true, total: legacyCost(d.stats.total, days), coveredDays: days };
@@ -899,7 +907,14 @@ function renderHero(d) {
   const c = d.costs;
   const periodDays = daysBetween(v.period.start, v.period.end);
   const toTariff = () => goto('tariff');
-  if (c && c.legacy) {
+  if (c && c.feedin) {
+    if (c.pricedKwh > 0) {
+      extra.append(h('div', { class: 'pill' }, h('span', { text: filtered ? 'Erlös der Auswahl' : 'Erlös ca.' }), h('b', { text: euro(c.revenue) })));
+      if (fc && c.kwh) extra.append(h('div', { class: 'pill' }, h('span', { text: 'Erlös hochgerechnet' }), h('b', { text: euro((c.revenue / c.pricedKwh) * fc) })));
+    }
+    if (!c.tariff) extra.append(h('button', { class: 'pill pill--link', type: 'button', onclick: toTariff }, 'Einspeisetarif eintragen, dann zeigt Netzblick deinen Erlös'));
+    else if (c.missingKwh > 0 && c.spot) extra.append(h('div', { class: 'pill' }, h('span', { text: 'Ohne Börsenpreis' }), h('b', { text: kwh(c.missingKwh) })));
+  } else if (c && c.legacy) {
     if (c.total != null) extra.append(h('div', { class: 'pill' }, h('span', { text: filtered ? 'Energiekosten' : 'Kosten ca.' }), h('b', { text: euro(c.total) })));
     if (fc && c.total != null) extra.append(h('div', { class: 'pill' }, h('span', { text: 'Kosten hochgerechnet' }), h('b', { text: euro(legacyCost(fc, periodDays)) })));
     extra.append(h('button', { class: 'pill pill--link', type: 'button', onclick: toTariff }, 'Neu: Netzkosten rechnet Netzblick selbst. Preis deines Lieferanten eintragen'));
@@ -949,7 +964,7 @@ function renderCosts(d) {
   const panel = $('costPanel');
   const c = d.costs;
   panel.textContent = '';
-  if (!c || c.legacy || !c.kwh) { panel.hidden = true; return; }
+  if (!c || c.legacy || c.feedin || !c.kwh) { panel.hidden = true; return; }
   panel.hidden = false;
   const T = charts.tokens();
   const parts = costParts(c, T);
