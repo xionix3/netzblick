@@ -131,7 +131,7 @@ Beim ersten Start wählst du deinen Netzbetreiber. Angebunden ist derzeit **Netz
 
 ### Komfort
 
-Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus, Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
+**Einfache oder ausführliche Ansicht** (einfach: nur Verbrauch und Kosten), Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus, Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
 
 ## Installation
 

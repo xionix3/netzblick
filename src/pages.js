@@ -23,6 +23,8 @@ const section = (title, sub, ...kids) => h('section', { class: 'panel' },
   title ? h('div', { class: 'panel-head' }, h('h2', { text: title })) : null,
   sub ? h('p', { class: 'panel-sub', text: sub }) : null,
   ...kids);
+/** Nur in der ausführlichen Ansicht sichtbar */
+const expertOnly = (el) => { el.setAttribute('data-x', ''); return el; };
 const stack = (r) => { if (r) r.classList.add('dl-row--stack'); return r; };
 const dl = (...rows) => h('dl', { class: 'dl' }, ...rows.filter(Boolean));
 const monthYear = (d) => `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
@@ -807,7 +809,7 @@ export function renderTariff(body, ctx) {
     const pod = pods.find((p) => p.id === mp.id);
     return `${meterLabel(mp, names, { compact: true })}: ${pod && String(pod.tariffClass).toUpperCase() === 'U' ? 'unterbrechbar' : 'Haushalt'}`;
   });
-  body.append(section(`Netzpreise Netz Burgenland ${gy}`, 'Netzebene 7, brutto inklusive 20 % USt. Welcher Tarif gilt, kommt aus dem Kundenportal.',
+  body.append(expertOnly(section(`Netzpreise Netz Burgenland ${gy}`, 'Netzebene 7, brutto inklusive 20 % USt. Welcher Tarif gilt, kommt aus dem Kundenportal.',
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--prices' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }), h('th', { scope: 'col', class: 'num', text: 'Haushalt' }), h('th', { scope: 'col', class: 'num', text: 'Unterbrechbar' }))),
       h('tbody', {},
@@ -819,19 +821,19 @@ export function renderTariff(body, ctx) {
     assign.length && pods.length ? h('p', { class: 'hint', text: `Deine Zählpunkte: ${assign.join(', ')}.` }) : null,
     gy < POWER_YEAR ? h('div', { class: 'notice notice--quiet' }, icon('gauge'),
       h('div', { class: 'notice-text' }, h('b', { text: `Ab Jänner ${POWER_YEAR} kommt der Leistungspreis.` }), h('span', { text: `Die Pauschale fällt weg, dafür zählt die höchste Viertelstunde jedes Monats: bis ${POWER_TARIFF.limitKw} kW ${euro(gross(GRID[POWER_YEAR].nm.lpKw.low))}, darüber ${euro(gross(GRID[POWER_YEAR].nm.lpKw.high))} je kW und Monat (Entwurf).` })),
-      h('div', { class: 'notice-actions' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.goto('power') }, 'Deine Spitzen ansehen'))) : null));
+      h('div', { class: 'notice-actions' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.goto('power') }, 'Deine Spitzen ansehen'))) : null)));
 
   /* ---- 5) Steuern und Abgaben */
   const ly = latestYear(LEVIES);
   const l = LEVIES[ly];
-  body.append(section(`Steuern und Abgaben ${ly}`, 'Bundesweit gleich, brutto inklusive 20 % USt.',
+  body.append(expertOnly(section(`Steuern und Abgaben ${ly}`, 'Bundesweit gleich, brutto inklusive 20 % USt.',
     dl(
       row('Elektrizitätsabgabe', `${ct(gross(l.eAbgabe.household), 3)} je kWh für Haushalte, sonst ${ct(gross(l.eAbgabe.other), 3)}`),
       row('Erneuerbaren-Förderpauschale', `${euro(gross(l.pauschale))} pro Jahr und Zählpunkt`),
       row('Erneuerbaren-Förderbeitrag', `${euro(gross(l.beitrag.nm.year))} pro Jahr und ${ct(gross(l.beitrag.nm.ap + l.beitrag.nm.loss), 3)} je kWh (Haushalt); unterbrechbar ${ct(gross(l.beitrag.u.ap + l.beitrag.u.loss), 3)} je kWh`),
       row('Umsatzsteuer', '20 % auf Netz und Abgaben; im Preis deines Lieferanten schon enthalten')),
     h('p', { class: 'note', text: `Stand ${STAND}. Neue Preisblätter gelten meist ab 1. Jänner.` }),
-    h('ul', { class: 'plain-list' }, ...PRICE_SOURCES.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, src.label))))));
+    h('ul', { class: 'plain-list' }, ...PRICE_SOURCES.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, src.label)))))));
 }
 
 /** Liste von Quellen als Links */

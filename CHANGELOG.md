@@ -5,6 +5,14 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.10.0] – 2026-11-29
+
+### Neu
+- **Einfache Ansicht:** Nur Verbrauch und Kosten für Tag, Woche, Monat und Jahr, dazu Strompreis, Abrechnung, Störung und Kontakt. Vergleiche, Filter, Leistung, Börsenpreis, Kennzahlen, Tabellen, Anlagen und Energiegemeinschaft gibt es in der ausführlichen Ansicht. Umschalten im Menü unten oder in den Einstellungen; bei einer neuen Installation fragt Netzblick beim ersten Start. Wer Netzblick schon nutzt, bleibt bei der ausführlichen Ansicht.
+
+### Behoben
+- Ältere Jahre (z. B. 2023 und 2024) wurden nicht vollständig angezeigt, obwohl die Leistungsgrafik Daten hatte. Wenn die Tageswerte des Portals später beginnen oder Lücken haben, ergänzt Netzblick sie jetzt aus den Viertelstundenwerten und umgekehrt. Lückenhafte ältere Zeiträume fragt Netzblick nach 6 Stunden neu ab statt erst nach 30 Tagen.
+
 ## [1.9.0] – 2026-11-29
 
 ### Neu

@@ -882,3 +882,15 @@ body::after {
 
 /* Desktop: Was ist neu im Update-Fenster */
 .update-notes { white-space: pre-line; max-height: 40vh; overflow: auto; margin: 4px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45; }
+
+/* Einfache Ansicht: alles mit data-x (Auswertungen für Fortgeschrittene) ausblenden */
+body.mode-simple [data-x] { display: none !important; }
+.nav-mode { display: grid; gap: 6px; padding: 8px 12px 4px; }
+.nav-mode > span { font-size: 13px; color: var(--muted); }
+.mode-seg button { flex: 1; }
+.mode-choice { display: grid; gap: 10px; }
+.mode-card { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.mode-card b { font-size: 17px; }
+.mode-card span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.mode-card.is-on { border-color: var(--series-1); box-shadow: inset 4px 0 0 var(--series-1); }
+.mode-card:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }

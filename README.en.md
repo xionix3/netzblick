@@ -133,7 +133,7 @@ On first start you choose your grid operator. Only **Netz Burgenland** is connec
 
 ### Convenience
 
-Portrait and landscape, built for phones and tablets, dark mode, offline display of the last loaded values, automatic re-login, demo mode with sample data, animated logo on start.
+**Simple or detailed view** (simple: just consumption and costs), portrait and landscape, built for phones and tablets, dark mode, offline display of the last loaded values, automatic re-login, demo mode with sample data, animated logo on start.
 
 ## Installation
 

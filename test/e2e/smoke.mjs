@@ -638,6 +638,28 @@ await scenario('Anmeldung: Netzbetreiber wählen, nur Netz Burgenland verfügbar
   },
 });
 
+await scenario('Einfache Ansicht: nur Verbrauch und Kosten, umschaltbar', {
+  query: '&mode=simple&price=19.9&period=month',
+  checks: async (s, page) => {
+    const vis = (sel) => page.evaluate((q) => { const el = document.querySelector(q); return !!el && getComputedStyle(el).display !== 'none' && !el.hidden; }, sel);
+    const simple = {
+      kpis: await vis('#kpis'), power: await vis('#powerPanel'), table: await vis('#tablePanel'), total: await vis('#periodTabs [data-kind=total]'),
+      navPower: await page.evaluate(() => getComputedStyle(document.querySelector('.nav-item[data-nav=power]').closest('li')).display !== 'none'),
+      cost: /Kosten ca\./.test(await page.$eval('#heroExtra', (e) => e.innerText)),
+    };
+    await page.evaluate(() => document.querySelector('.nav-mode [data-mode=expert]').click());
+    await sleep(1500);
+    const expert = { kpis: await vis('#kpis'), table: await vis('#tablePanel'), total: await vis('#periodTabs [data-kind=total]') };
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}').mode);
+    return [
+      expect(!simple.kpis && !simple.power && !simple.table && !simple.total && !simple.navPower, `einfach zeigt zu viel: ${JSON.stringify(simple)}`),
+      expect(simple.cost, 'Kosten fehlen in der einfachen Ansicht'),
+      expect(expert.kpis && expert.table && expert.total, `ausführlich fehlt etwas: ${JSON.stringify(expert)}`),
+      expect(saved === 'expert' || saved === undefined, `Ansicht nicht gespeichert: ${saved}`),
+    ];
+  },
+});
+
 await scenario('Anmeldeseite nach „Demo beenden“', {
   query: '&period=month',
   shot: 'anmeldung',

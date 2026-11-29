@@ -101,8 +101,8 @@
               <button role="tab" data-kind="week">Woche</button>
               <button role="tab" data-kind="month">Monat</button>
               <button role="tab" data-kind="year">Jahr</button>
-              <button role="tab" data-kind="total">Gesamt</button>
-              <button role="tab" data-kind="custom" aria-label="Eigener Zeitraum" data-icon="calendar"></button>
+              <button role="tab" data-kind="total" data-x>Gesamt</button>
+              <button role="tab" data-kind="custom" aria-label="Eigener Zeitraum" data-icon="calendar" data-x></button>
             </div>
             <div class="period-nav">
               <button id="prevBtn" class="icon-btn" type="button" aria-label="Vorheriger Zeitraum" data-icon="prev"></button>
@@ -129,7 +129,7 @@
             <section class="panel panel--main" id="mainPanel">
               <div class="panel-tools">
                 <div class="legend" id="mainLegend"></div>
-                <div class="tool-segs">
+                <div class="tool-segs" data-x>
                   <div class="type-seg" id="typeSeg" role="group" aria-label="Diagrammart"></div>
                 </div>
               </div>
@@ -138,7 +138,7 @@
               <p class="note" id="mainNote" hidden></p>
             </section>
 
-            <section class="panel panel--power" id="powerPanel" aria-labelledby="powerTitle" hidden>
+            <section class="panel panel--power" id="powerPanel" aria-labelledby="powerTitle" hidden data-x>
               <div class="panel-head">
                 <div>
                   <h2 id="powerTitle">Leistung</h2>
@@ -151,13 +151,13 @@
               <div id="powerBox" class="power-box"></div>
             </section>
 
-            <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
+            <section class="kpis" id="kpis" aria-label="Kennzahlen" data-x></section>
 
-            <section class="panel panel--costs" id="costPanel" hidden></section>
+            <section class="panel panel--costs" id="costPanel" hidden data-x></section>
 
-            <section id="analysis" class="analysis"></section>
+            <section id="analysis" class="analysis" data-x></section>
 
-            <section class="panel panel--table" id="tablePanel">
+            <section class="panel panel--table" id="tablePanel" data-x>
               <div class="panel-head">
                 <h2>Werte</h2>
                 <button id="csvBtn" class="btn btn--small" type="button"><span data-icon="share"></span>CSV teilen</button>

@@ -316,14 +316,14 @@ function podFor(id) {
 /* ================================================================ Menü */
 const NAV = [
   { id: 'usage', label: 'Verbrauch', icon: 'chart' },
-  { id: 'power', label: 'Leistung', icon: 'gauge' },
+  { id: 'power', label: 'Leistung', icon: 'gauge', x: true },
   { id: 'costs', label: 'Kosten', icon: 'wallet' },
   { id: 'tariff', label: 'Strompreis', icon: 'euro' },
-  { id: 'spot', label: 'Börsenpreis', icon: 'spot' },
+  { id: 'spot', label: 'Börsenpreis', icon: 'spot', x: true },
   { id: 'billing', label: 'Abrechnung', icon: 'receipt' },
-  { sep: true },
-  { id: 'plants', label: 'Anlagen', icon: 'plant' },
-  { id: 'community', label: 'Energiegemeinschaft', icon: 'community' },
+  { sep: true, x: true },
+  { id: 'plants', label: 'Anlagen', icon: 'plant', x: true },
+  { id: 'community', label: 'Energiegemeinschaft', icon: 'community', x: true },
   { sep: true },
   { id: 'outage', label: 'Störung', icon: 'bolt' },
   { id: 'contact', label: 'Kontakt', icon: 'phone' },
@@ -334,6 +334,53 @@ const NAV = [
 ];
 let navMark = null;
 
+/* ---- Ansicht: einfach (das Wichtigste) oder ausführlich (alle Auswertungen). Bestandsnutzer bleiben ausführlich. */
+const isSimple = () => state.settings.mode === 'simple';
+
+function applyMode() {
+  document.body.classList.toggle('mode-simple', isSimple());
+}
+
+/** Ansicht wechseln; Auswertungen, die es einfach nicht gibt, zurücksetzen */
+function setMode(mode) {
+  if (state.settings.mode === mode) return;
+  state.settings.mode = mode;
+  saveSettings(state.settings);
+  applyMode();
+  document.querySelectorAll('.mode-seg button').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  if (mode === 'simple') {
+    state.filters = { ...DEFAULT_FILTERS, weekdays: [...DEFAULT_FILTERS.weekdays] };
+    if (state.period.kind === 'total' || state.period.kind === 'custom') state.period = makePeriod('month', new Date());
+    if (NAV.some((it) => it.x && it.id === state.page)) goto('usage');
+  }
+  renderChips();
+  refresh();
+  if (state.page !== 'usage') renderPage();
+  toast(mode === 'simple' ? 'Einfache Ansicht: das Wichtigste auf einen Blick' : 'Ausführliche Ansicht: alle Auswertungen');
+}
+
+/** Umschalter Einfach | Ausführlich */
+function modeSeg(after = null) {
+  const cur = isSimple() ? 'simple' : 'expert';
+  return h('div', { class: 'seg seg--small mode-seg', role: 'group', 'aria-label': 'Ansicht' },
+    ...[['simple', 'Einfach'], ['expert', 'Ausführlich']].map(([id, label]) => h('button', {
+      type: 'button', 'data-mode': id, class: cur === id ? 'on' : '', 'aria-pressed': cur === id ? 'true' : 'false',
+      onclick: () => { setMode(id); if (after) after(); },
+    }, label)));
+}
+
+/** Auswahl der Ansicht (erster Start, Neuigkeiten) */
+function openModeChoice(title = 'Wie viel möchtest du sehen?') {
+  const card = (id, head, text) => h('button', {
+    type: 'button', class: `mode-card${(isSimple() ? 'simple' : 'expert') === id ? ' is-on' : ''}`,
+    onclick: () => { closeSheet(); setMode(id); },
+  }, h('b', { text: head }), h('span', { text }));
+  openSheet(title, h('div', { class: 'mode-choice' },
+    card('simple', 'Einfach', 'Verbrauch und Kosten für Tag, Woche, Monat und Jahr. Dazu Strompreis, Abrechnung, Störung und Kontakt.'),
+    card('expert', 'Ausführlich', 'Alles: Vergleiche und Filter, Leistung und Leistungspreis, Börsenpreis, Kennzahlen, Tabellen, Anlagen und Energiegemeinschaft.'),
+    h('p', { class: 'hint', text: 'Umstellen kannst du jederzeit im Menü unten oder in den Einstellungen.' })));
+}
+
 function buildNav() {
   const nav = $('nav');
   nav.textContent = '';
@@ -342,13 +389,14 @@ function buildNav() {
   nav.append(
     h('div', { class: 'nav-brand' }, navMark,
       h('div', { class: 'nav-brand-text' }, h('span', { class: 'nav-name', text: 'Netzblick' }), h('span', { class: 'nav-by', text: 'von geister-it' }))),
-    h('ul', { class: 'nav-list', role: 'list' }, ...NAV.map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true' }) : h('li', {},
+    h('ul', { class: 'nav-list', role: 'list' }, ...NAV.map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true', 'data-x': it.x ? '' : null }) : h('li', { 'data-x': it.x ? '' : null },
       h('button', {
         type: 'button', class: 'nav-item', 'data-nav': it.id,
         onclick: () => { if (it.sheet) { closeNav(); openSettings(); } else goto(it.id); },
       }, icon(it.icon), h('span', { text: it.label }))))),
     h('div', { class: 'nav-foot' },
       h('p', { class: 'nav-user', id: 'navUser' }),
+      h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav())),
       isDesktop && DONATE.length ? h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => goto('info') }, icon('coffee'), h('span', { text: 'Kaffee spendieren' })) : null,
       h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: logout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
       h('p', { class: 'nav-version', text: `Version ${APP_VERSION}` })),
@@ -566,24 +614,25 @@ async function checkForUpdate({ manual = false } = {}) {
   }
 }
 
-/** Einmal pro Version zeigen, was neu ist (nicht in Demo-Links und Web-Vorschau) */
+/** Einmal pro Version zeigen, was neu ist (nicht in Demo-Links und Web-Vorschau). Neue Installation: Ansicht wählen */
 function showWhatsNew() {
   if (PREVIEW || PARAMS.has('demo') || APP_VERSION === 'dev') return false;
   const major = APP_VERSION.split('.').slice(0, 2).join('.');
-  try { if (localStorage.getItem('nb.seenVersion') === major) return false; localStorage.setItem('nb.seenVersion', major); } catch { return false; }
+  let prev = null;
+  try { prev = localStorage.getItem('nb.seenVersion'); if (prev === major) return false; localStorage.setItem('nb.seenVersion', major); } catch { return false; }
+  if (!prev && !state.settings.mode) { setTimeout(() => openModeChoice(), 700); return true; }
   const items = [
-    ['desktop', 'Netzblick gibt es jetzt auch als Programm für Windows, macOS und Linux, mit denselben Funktionen.'],
-    ['spot', 'Börsenpreis: die Day-Ahead-Preise für heute und morgen, je Viertelstunde oder Stunde, die günstigsten und teuersten Zeiten, der Vergleich mit den Nachbarländern und wann Strom meist günstig ist.'],
-    ['euro', 'Dynamischer Stromtarif: Börsenpreis plus Aufschlag, mit Vorlagen für aWATTar, smartENERGY, VERBUND und oekostrom.'],
-    ['wallet', 'Kosten: eigene Seite mit allen Kosten Monat für Monat, je Zählpunkt und als Aufstellung.'],
-    ['gauge', 'Leistung: die Viertelstunden in kW mit einblendbarer 10-kW-Linie.'],
-    ['menu', 'Alles im Menü über ☰ oben links.'],
+    ['eye', 'Einfache Ansicht: nur Verbrauch und Kosten, ohne Vergleiche, Filter und Fachbegriffe. Umschalten im Menü unten oder in den Einstellungen.'],
+    ['euro', 'Frühere Tarife: Preise mit Datum eintragen, auch bei einem Wechsel unter dem Jahr. Die Kosten stimmen dann auch rückwirkend.'],
+    ['sun', 'Einspeisung: Einspeisetarif eintragen, Netzblick zeigt den Erlös.'],
+    ['gauge', 'Leistungspreis: Netz Burgenland stellt erst im Jänner 2028 um, 2027 bleibt es bei der Pauschale.'],
+    ['chart', 'Ältere Jahre mit lückenhaften Tageswerten werden jetzt aus den Viertelstundenwerten ergänzt.'],
   ];
   const body = h('div', { class: 'whatsnew' },
     h('ul', { class: 'whatsnew-list', role: 'list' }, ...items.map(([ic, text]) => h('li', {}, icon(ic), h('span', { text })))),
     h('div', { class: 'sheet-actions' },
-      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Später'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { closeSheet(); goto('spot'); } }, 'Börsenpreis ansehen')));
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Alles so lassen'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { closeSheet(); setTimeout(() => openModeChoice('Ansicht wählen'), 250); } }, 'Ansicht wählen')));
   setTimeout(() => openSheet(`Neu in Netzblick ${major}`, body), 700);
   return true;
 }
@@ -651,7 +700,7 @@ function renderChips() {
   c.textContent = '';
   const cmpLabel = { prev: 'Vorperiode', yoy: 'Vorjahr', none: 'aus' }[state.settings.compareMode];
   if (state.period.kind !== 'total') {
-    c.append(h('button', { class: 'chip', type: 'button', onclick: openCompareSheet }, icon('compare'), `Vergleich: ${cmpLabel}`));
+    c.append(h('button', { class: 'chip', type: 'button', 'data-x': '', onclick: openCompareSheet }, icon('compare'), `Vergleich: ${cmpLabel}`));
   }
   const flows = availableFlows();
   if (flows.length > 1) {
@@ -662,7 +711,7 @@ function renderChips() {
   }
   const f = state.filters;
   const active = filtersActive(f);
-  c.append(h('button', { class: 'chip' + (active ? ' chip--on' : ''), type: 'button', onclick: openFilterSheet }, icon('filter'), active ? 'Filter' : 'Filtern'));
+  c.append(h('button', { class: 'chip' + (active ? ' chip--on' : ''), type: 'button', 'data-x': '', onclick: openFilterSheet }, icon('filter'), active ? 'Filter' : 'Filtern'));
   if (state.mps.length > 1 && state.selected.length < state.mps.length) {
     c.append(h('button', {
       class: 'chip chip--active', type: 'button', 'aria-label': 'Alle Zählpunkte anzeigen',
@@ -1008,6 +1057,7 @@ function splitOptions(d) {
 
 function chartTypeFor(d) {
   const bucket = d.v.bucket;
+  if (isSimple()) return charts.autoChartType(bucket);
   let t = state.settings.chartTypes[bucket] || charts.autoChartType(bucket);
   if (t === 'pie' && !splitOptions(d).length) t = charts.autoChartType(bucket);
   return t;
@@ -1678,6 +1728,9 @@ function openSettings() {
     h('h3', { text: 'Namen der Zählpunkte' }),
     h('p', { class: 'hint', text: 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal.' }),
     ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el)),
+    h('h3', { text: 'Ansicht' }),
+    h('p', { class: 'hint', text: 'Einfach zeigt Verbrauch und Kosten, ausführlich alle Auswertungen.' }),
+    modeSeg(),
     h('h3', { text: 'Darstellung' }),
     h('div', { class: 'seg seg--small' }, ...themeBtns),
     h('div', { class: 'sheet-actions' },
@@ -1821,6 +1874,7 @@ function bindDashboard() {
 /* ================================================================ Start */
 async function boot() {
   applyTheme();
+  applyMode();
   fillIcons();
   startIntro();
   bindLogin();
@@ -1839,6 +1893,7 @@ async function boot() {
       state.settings.supplier = { all: { kind: 'dynamic', provider: pv.id, ct: pv.ct ?? 1.8, pct: pv.pct, dgp: pv.gp ?? 4.99, interval: pv.interval, gpOnce: !!pv.gpOnce }, meters: {} };
       state.settings.contract = { supplier: pv.name };
     }
+    if (PARAMS.get('mode')) { state.settings.mode = PARAMS.get('mode') === 'simple' ? 'simple' : 'expert'; applyMode(); }
     if (PARAMS.get('power') === 'scroll') state.scrollTo = 'powerPanel';
     if (PARAMS.get('sel')) localStorage.setItem('nb.selection', JSON.stringify(PARAMS.get('sel') === 'all' ? 'all' : PARAMS.get('sel').split(',')));
     applyTheme();
