@@ -20,7 +20,7 @@ import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, tariffClassOf, projectCost, anyDynamic } from './costs.js';
 import { SpotStore } from './spot.js';
-import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
+import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 
 // Web-Vorschau (ohne native Schicht): nur Demo-Daten möglich, da der Browser die Portal-API blockiert
@@ -667,7 +667,7 @@ async function refresh({ force = false } = {}) {
       flow: state.flow,
       period: state.period,
       compareMode: state.settings.compareMode,
-      // Monatsspitzen für den Leistungspreis ab 2027 (das Leistungsdiagramm lädt den Rest selbst nach)
+      // Monatsspitzen für den Leistungspreis ab 2028 (das Leistungsdiagramm lädt den Rest selbst nach)
       peaksFrom: state.flow === 'consumption' ? POWER_TARIFF.since : null,
     }, { force });
     if (seq !== state.loadSeq) return;
@@ -1079,7 +1079,7 @@ function renderPowerBox(d) {
   const box = $('powerBox');
   box.textContent = '';
   const limit = POWER_TARIFF.limitKw;
-  const lp = GRID[2027].nm.lpKw;
+  const lp = GRID[POWER_YEAR].nm.lpKw;
   const gross = (x) => x * 1.2;
   const list = h('ul', { class: 'power-list' });
   for (const s of powerStats(d)) {
@@ -1095,8 +1095,8 @@ function renderPowerBox(d) {
         s.interruptible ? ' Unterbrechbar: laut Entwurf ohne Leistungspreis.' : '')));
   }
   box.append(list,
-    h('p', { class: 'note', text: `Ab 2027 zählt fürs Netz auch die höchste Viertelstunde jedes Monats, je Zählpunkt: bis ${limit} kW ${euro(gross(lp.low))}, darüber ${euro(gross(lp.high))} je kW und Monat (brutto, ${POWER_TARIFF.status}).` }),
-    h('button', { type: 'button', class: 'link-btn', onclick: () => goto('power') }, icon('gauge'), 'Monatsspitzen und Kosten ab 2027'));
+    h('p', { class: 'note', text: `Ab Jänner ${POWER_YEAR} zählt fürs Netz auch die höchste Viertelstunde jedes Monats, je Zählpunkt: bis ${limit} kW ${euro(gross(lp.low))}, darüber ${euro(gross(lp.high))} je kW und Monat (brutto, ${POWER_TARIFF.status}).` }),
+    h('button', { type: 'button', class: 'link-btn', onclick: () => goto('power') }, icon('gauge'), `Monatsspitzen und Kosten ab ${POWER_YEAR}`));
   fillIcons(box);
 }
 

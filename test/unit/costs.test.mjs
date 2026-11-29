@@ -113,7 +113,7 @@ test('Kosten: Hochrechnung skaliert Menge und Fixkosten getrennt', () => {
   near(p, (c.total - c.fixedGross) * 3 + c.fixedGross * 3.1);
 });
 
-/* ------------------------------------------------------------------ Leistungspreis ab 2027 */
+/* ------------------------------------------------------------------ Leistungspreis ab 2028 */
 const Q = 900000;
 /** Viertelstunden eines Monats mit gleichmäßiger Last, optional eine Spitze */
 function monthQuarters(y, m, baseKw, peak) {
@@ -124,7 +124,7 @@ function monthQuarters(y, m, baseKw, peak) {
 }
 
 test('Leistungspreis: bis 10 kW niedriger Satz, Anteil darüber höherer Satz', () => {
-  const lp = GRID[2027].nm.lpKw;
+  const lp = GRID[2028].nm.lpKw;
   near(powerCharge(7.4, lp), 7.4 * 3.4);
   near(powerCharge(10, lp), 34);
   near(powerCharge(12, lp), 34 + 2 * 5.1);
@@ -145,31 +145,32 @@ test('Leistungspreis: höchste Viertelstunde je Monat', () => {
   near(ms[0].share, 11 / 31);
 });
 
-test('Kosten 2027: Leistungspreis statt Pauschale und Messentgelt, Monat für Monat', () => {
-  const pts = monthQuarters(2027, 0, 0.5, { index: 2000, kw: 12 });
-  const c = meterCost(pts, { fine: true, from: new Date(2027, 0, 1), to: new Date(2027, 1, 1) });
+test('Kosten 2028: Leistungspreis statt Pauschale und Messentgelt, Monat für Monat', () => {
+  const pts = monthQuarters(2028, 0, 0.5, { index: 2000, kw: 12 });
+  const c = meterCost(pts, { fine: true, from: new Date(2028, 0, 1), to: new Date(2028, 1, 1) });
   near(c.grid.power, 34 + 2 * 5.1);
   assert.equal(c.grid.base, 0);
   assert.equal(c.grid.metering, 0);
   assert.equal(c.peakKw, 12);
   assert.equal(c.draft, true);
   const kwh = pts.reduce((a, p) => a + p.v, 0);
-  near(c.grid.usage, (kwh * 6.6) / 100, 1e-9);
+  assert.ok(c.winapKwh > 0); // Jänner 2028: nachts schon Winter-Niedertarif
+  near(c.grid.usage + c.winapSaving / 1.2, (kwh * 6.6) / 100, 1e-9);
   // Teilmonat: anteilig nach Tagen
-  const part = meterCost(pts.filter((p) => p.t < new Date(2027, 0, 11)), { fine: true, from: new Date(2027, 0, 1), to: new Date(2027, 0, 11) });
+  const part = meterCost(pts.filter((p) => p.t < new Date(2028, 0, 11)), { fine: true, from: new Date(2028, 0, 1), to: new Date(2028, 0, 11) });
   near(part.grid.power, 0.5 * 3.4 * (10 / 31)); // Spitze erst am 21., bis dahin 0,5 kW
   // unterbrechbar: kein Leistungspreis
-  const u = meterCost(pts, { fine: true, tariffClass: 'u', from: new Date(2027, 0, 1), to: new Date(2027, 1, 1) });
+  const u = meterCost(pts, { fine: true, tariffClass: 'u', from: new Date(2028, 0, 1), to: new Date(2028, 1, 1) });
   assert.equal(u.grid.power, 0);
   assert.equal(u.peakUnknown, false);
 });
 
-test('Kosten 2027: ohne Viertelstundenwerte Spitzen von außen, sonst als unbekannt markiert', () => {
-  const days = [{ t: new Date(2027, 2, 5), v: 12 }];
-  const unknown = meterCost(days, { fine: false, from: new Date(2027, 2, 1), to: new Date(2027, 3, 1) });
+test('Kosten 2028: ohne Viertelstundenwerte Spitzen von außen, sonst als unbekannt markiert', () => {
+  const days = [{ t: new Date(2028, 2, 5), v: 12 }];
+  const unknown = meterCost(days, { fine: false, from: new Date(2028, 2, 1), to: new Date(2028, 3, 1) });
   assert.equal(unknown.peakUnknown, true);
   assert.equal(unknown.grid.power, 0);
-  const known = meterCost(days, { fine: false, from: new Date(2027, 2, 1), to: new Date(2027, 3, 1), peaks: new Map([['2027-03', 8.5]]) });
+  const known = meterCost(days, { fine: false, from: new Date(2028, 2, 1), to: new Date(2028, 3, 1), peaks: new Map([['2028-03', 8.5]]) });
   near(known.grid.power, 8.5 * 3.4);
   assert.equal(known.peakUnknown, false);
   // 2026 kennt keinen Leistungspreis
@@ -187,23 +188,38 @@ test('Kosten 2027: Winter-Niedertarif erst ab 1. Oktober 2027, 23–5 Uhr', () =
   assert.equal(inWinapWindow(new Date(2028, 2, 31, 2, 0)), true);
   assert.equal(inWinapWindow(new Date(2028, 3, 1, 2, 0)), false);
   const night = meterCost([{ t: new Date(2027, 10, 2, 23, 15), v: 1 }], { fine: true });
-  near(night.grid.usage, 0.0528);
+  near(night.grid.usage, 0.0675);
   assert.equal(night.winapKwh, 1);
-  near(night.winapSaving, (0.066 - 0.0528) * 1.2);
+  near(night.winapSaving, (0.0844 - 0.0675) * 1.2);
   const jan = meterCost([{ t: new Date(2027, 0, 2, 23, 15), v: 1 }], { fine: true });
-  near(jan.grid.usage, 0.066);
+  near(jan.grid.usage, 0.0844);
+  const night28 = meterCost([{ t: new Date(2028, 0, 5, 1, 0), v: 1 }], { fine: true });
+  near(night28.grid.usage, 0.0528);
 });
 
-test('Kosten 2027: Jahreshochrechnung mit gleicher Monatsspitze', () => {
-  const c = yearCost(3500, { year: 2027, peakKw: 5 });
+test('Kosten 2027: Übergang mit Pauschale samt Messentgelt, noch kein Leistungspreis', () => {
+  const pts = monthQuarters(2027, 0, 0.5, { index: 2000, kw: 12 });
+  const c = meterCost(pts, { fine: true, from: new Date(2027, 0, 1), to: new Date(2027, 1, 1) });
+  assert.equal(c.grid.power, 0);
+  assert.equal(c.peakUnknown, false);
+  near(c.grid.base, 82.8 * (31 / 365));
+  assert.equal(c.grid.metering, 0);
+  assert.equal(c.draft, true);
+  const kwh = pts.reduce((a, p) => a + p.v, 0);
+  near(c.grid.usage, (kwh * 8.44) / 100, 1e-9);
+  assert.equal(POWER_TARIFF.since.getTime(), new Date(2028, 0, 1).getTime());
+});
+
+test('Kosten 2028: Jahreshochrechnung mit gleicher Monatsspitze', () => {
+  const c = yearCost(3500, { year: 2028, peakKw: 5 });
   near(c.grid.power, 12 * 5 * 3.4);
   near(c.grid.usage, 3500 * 0.066);
   assert.equal(c.grid.base + c.grid.metering, 0);
   assert.equal(c.snapUnknown, false);
-  const none = yearCost(3500, { year: 2027 });
+  const none = yearCost(3500, { year: 2028 });
   assert.equal(none.peakUnknown, true);
   // sumCosts übernimmt Leistung und höchste Spitze
-  const s = sumCosts([c, yearCost(1000, { year: 2027, peakKw: 11, tariffClass: 'nm' })]);
+  const s = sumCosts([c, yearCost(1000, { year: 2028, peakKw: 11, tariffClass: 'nm' })]);
   near(s.grid.power, 12 * 5 * 3.4 + 12 * (34 + 5.1));
   assert.equal(s.peakKw, 11);
 });

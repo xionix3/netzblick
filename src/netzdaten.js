@@ -1,7 +1,7 @@
-// Feste Daten von Netz Burgenland (nur Strom), Stand 18.11.2026.
+// Feste Daten von Netz Burgenland (nur Strom), Stand 29.11.2026.
 // Bei neuen Preisblättern hier ergänzen; die Tests prüfen Aufbau und Plausibilität.
 
-export const STAND = '18.11.2026';
+export const STAND = '29.11.2026';
 
 /* ------------------------------------------------------------------ Netzentgelte
  * Quelle: Preisblatt der Netz Burgenland GmbH, Bereich Strom, gültig ab 01.01.2025 bzw. 01.01.2026
@@ -13,13 +13,17 @@ export const STAND = '18.11.2026';
  *  metering  Messentgelt in Euro je Monat (Drehstrom / Wechselstrom)
  *  Klassen: nm = nicht gemessene Leistung (Haushalt), u = unterbrechbar (z. B. Wärmepumpe)
  *
- * Ab 2027 Leistungspreis statt Pauschale (siehe POWER_TARIFF):
+ * 2027: Übergangsentgelt bis zur Umstellung (SNE-T-V 2027, Begutachtungsentwurf der E-Control vom 29.10.2026,
+ *  § 5 Abs. 2, Bereich Burgenland, nicht gemessene Leistung): Pauschale 82,80 Euro pro Jahr, darin ist das bisherige
+ *  Messentgelt enthalten (metering daher 0); SNAP und WiNAP gleich hoch.
+ *
+ * Ab 1.1.2028 Leistungspreis statt Pauschale (siehe POWER_TARIFF). Netz Burgenland stellt laut Verordnungsentwurf
+ *  der E-Control vom 19.11.2026 mit den meisten Netzbereichen am 1. Jänner 2028 um (Kärnten 1.7.2027, Salzburg 1.10.2027).
  *  lpKw    Euro je kW und Monat: low für den Anteil bis 10 kW, high für den Anteil darüber
  *  winap   Winter-Niedertarif in Cent/kWh (1.10.–31.3., 23–5 Uhr), ab 1.10.2027
- *  Quelle 2027: Begutachtungsentwurf der SNE-T-V 2027 der E-Control vom 29.10.2026,
- *  § 5 Abs. 1 Z 6 lit. a, Bereich Burgenland; Messentgelt entfällt (Erläuterungen).
- *  Netz Burgenland stellt laut eigener Ankündigung ab Jänner 2027 um. Die endgültige Verordnung
- *  erscheint Mitte Dezember 2026; dann hier die Werte prüfen und draft entfernen.
+ *  Die Preise 2028 sind noch nicht verordnet. Bis dahin rechnet Netzblick mit dem neuen System aus dem Entwurf
+ *  der SNE-T-V 2027 (§ 5 Abs. 1 Z 6 lit. a, Bereich Burgenland) als Annahme (assumed).
+ *  Die endgültige SNE-T-V 2027 erscheint Mitte Dezember 2026, die Preise 2028 im Herbst 2027; dann hier nachziehen.
  */
 export const GRID = {
   2025: {
@@ -34,6 +38,13 @@ export const GRID = {
   },
   2027: {
     draft: true,
+    nm: { lp: 82.8, ap: 8.44, snap: 6.75, winap: 6.75, loss: 0 },
+    u: { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0 },
+    metering: { three: 0, single: 0 },
+  },
+  2028: {
+    draft: true,
+    assumed: true,
     nm: { lp: 0, ap: 6.6, snap: 5.28, winap: 5.28, loss: 0, lpKw: { low: 3.4, high: 5.1 } },
     u: { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0, lpKw: null },
     metering: { three: 0, single: 0 },
@@ -48,18 +59,20 @@ export const SNAP_WINDOW = { fromMonth: 3, toMonth: 8, fromHour: 10, toHour: 16 
 /** Winter-Niedertarif: Oktober bis März, 23 bis 5 Uhr, erstmals ab 1. Oktober 2027 */
 export const WINAP_WINDOW = { fromMonth: 9, toMonth: 2, fromHour: 23, toHour: 5, since: new Date(2027, 9, 1) };
 
-/* ------------------------------------------------------------------ Leistungspreis ab 2027
+/* ------------------------------------------------------------------ Leistungspreis ab 2028
  * Verrechnet wird je Zählpunkt und Monat die höchste Viertelstunde (kWh × 4 = kW), auf zwei
  * Kommastellen gerundet. Der Anteil bis 10 kW kostet lpKw.low, der Anteil darüber lpKw.high.
  * Quellen: SNE-T-V 2027 (Begutachtungsentwurf, § 2 Z 4 und § 5), FAQ der E-Control zur neuen Tarifstruktur,
- * Presseartikel „Leistungstarif 2027“ von Netz Burgenland.
+ * Verordnungsentwurf der E-Control vom 19.11.2026 zu den Umstellungsterminen je Netzbereich.
  */
+export const POWER_YEAR = 2028;
 export const POWER_TARIFF = {
-  since: new Date(2027, 0, 1),
+  since: new Date(POWER_YEAR, 0, 1),
   limitKw: 10,
-  status: 'Entwurf der E-Control vom 29.10.2026',
+  status: 'Preise aus dem Entwurf der E-Control für 2027, für 2028 noch nicht verordnet',
+  when: 'Netz Burgenland stellt laut Entwurf der E-Control vom 19.11.2026 am 1. Jänner 2028 um. 2027 gilt noch eine Pauschale.',
   sources: [
-    { label: 'Leistungstarif 2027 (Netz Burgenland)', url: 'https://netzburgenland.at/unternehmen/presse-artikel-leistungstarif2027/' },
+    { label: 'Umstellung je Netzbereich: Leistungspreise ab 2028 (ORF, 19.11.2026)', url: 'https://orf.at/stories/3448651/' },
     { label: 'Fragen und Antworten zur neuen Tarifstruktur (E-Control)', url: 'https://www.e-control.at/konsumenten/faq-neue-tarifstruktur' },
     { label: 'Entwurf SNE-T-V 2027 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/snt-v-2027-begutachtungsentwurf-pdf' },
   ],

@@ -4,7 +4,7 @@ import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
 import { yearCost, meterCost, sumCosts, supplierFor, forYear, powerCharge, tariffClassOf } from './costs.js';
-import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE } from './netzdaten.js';
+import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE } from './netzdaten.js';
 import { dynamicPrice, SPOT_SOURCE } from './spot.js';
 import { currentFactor } from './kundenportal.js';
 import { reminderIcs, reminderTime } from './reminder.js';
@@ -622,7 +622,7 @@ export function renderTariff(body, ctx) {
       const r = await state.store.load(mp, 'consumption', from, today, 'daily');
       const pts = r.points.filter((p) => p.v != null);
       if (!pts.length) continue;
-      // Ab 2027: Leistungspreis mit den Monatsspitzen derselben 12 Monate
+      // Ab 2028: Leistungspreis mit den Monatsspitzen derselben 12 Monate
       let peaks = null;
       if (forYear(GRID, today.getFullYear()).data.nm.lpKw) {
         const mp12 = await state.store.monthlyPeaks(mp, 'consumption', new Date(from.getFullYear(), from.getMonth() + 1, 1), today).catch(() => []);
@@ -664,10 +664,10 @@ export function renderTariff(body, ctx) {
         g.nm.snap != null ? priceRow('Sommer-Niedertarif je kWh', both(g.nm.snap, g.u.snap, (x) => ct(gross(x))), '1. April bis 30. September, 10–16 Uhr') : null,
         priceRow('Netznutzung Pauschale', both(g.nm.lp, g.u.lp, (x) => (x ? `${euro(gross(x))} / Jahr` : '–'))),
         priceRow('Netzverlust je kWh', both(g.nm.loss, g.u.loss, (x) => ct(gross(x)))),
-        priceRow('Messentgelt', [`${euro(gross(g.metering.three))} / Monat`, `${euro(gross(g.metering.three))} / Monat`], `Drehstrom; Wechselstrom ${euro(gross(g.metering.single))}`)))),
+        g.metering.three > 0 ? priceRow('Messentgelt', [`${euro(gross(g.metering.three))} / Monat`, `${euro(gross(g.metering.three))} / Monat`], `Drehstrom; Wechselstrom ${euro(gross(g.metering.single))}`) : priceRow('Messentgelt', ['in der Pauschale', '–'], g.nm.lpKw ? 'entfällt mit dem Leistungspreis' : 'seit 2027 in der Pauschale enthalten')))),
     assign.length && pods.length ? h('p', { class: 'hint', text: `Deine Zählpunkte: ${assign.join(', ')}.` }) : null,
-    gy < 2027 ? h('div', { class: 'notice notice--quiet' }, icon('gauge'),
-      h('div', { class: 'notice-text' }, h('b', { text: 'Ab 2027 kommt der Leistungspreis.' }), h('span', { text: `Die Pauschale fällt weg, dafür zählt die höchste Viertelstunde jedes Monats: bis ${POWER_TARIFF.limitKw} kW ${euro(gross(GRID[2027].nm.lpKw.low))}, darüber ${euro(gross(GRID[2027].nm.lpKw.high))} je kW und Monat (Entwurf).` })),
+    gy < POWER_YEAR ? h('div', { class: 'notice notice--quiet' }, icon('gauge'),
+      h('div', { class: 'notice-text' }, h('b', { text: `Ab Jänner ${POWER_YEAR} kommt der Leistungspreis.` }), h('span', { text: `Die Pauschale fällt weg, dafür zählt die höchste Viertelstunde jedes Monats: bis ${POWER_TARIFF.limitKw} kW ${euro(gross(GRID[POWER_YEAR].nm.lpKw.low))}, darüber ${euro(gross(GRID[POWER_YEAR].nm.lpKw.high))} je kW und Monat (Entwurf).` })),
       h('div', { class: 'notice-actions' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.goto('power') }, 'Deine Spitzen ansehen'))) : null));
 
   /* ---- 5) Steuern und Abgaben */
@@ -963,15 +963,15 @@ function shareCostsCsv(r, months, per, T) {
   shareFile(name, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8', 'Kosten teilen').catch(() => toast('Teilen nicht möglich'));
 }
 
-/* ================================================================ Leistung (Leistungspreis ab 2027) */
+/* ================================================================ Leistung (Leistungspreis ab 2028) */
 export function renderPower(body, ctx) {
   const { state, names } = ctx;
   const limit = POWER_TARIFF.limitKw;
-  const g27 = GRID[2027];
+  const g27 = GRID[POWER_YEAR];
   const lp = g27.nm.lpKw;
   const gross = (x) => x * (1 + VAT);
   const mps = state.mps.filter((m) => m.flows.consumption);
-  body.append(h('p', { class: 'page-lead', text: 'Ab 2027 zahlst du fürs Netz auch nach Leistung. Es zählt die höchste Viertelstunde jedes Monats, für jeden Zählpunkt extra.' }));
+  body.append(h('p', { class: 'page-lead', text: `Ab Jänner ${POWER_YEAR} zahlst du fürs Netz auch nach Leistung. Es zählt die höchste Viertelstunde jedes Monats, für jeden Zählpunkt extra. 2027 bleibt es noch bei der Pauschale.` }));
 
   /* ---- 1) Monatsspitzen */
   const peaksBox = h('div', {}, h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Monatsspitzen …'));
@@ -979,20 +979,20 @@ export function renderPower(body, ctx) {
 
   /* ---- 2) Vergleich */
   const cmpBox = h('div', {}, h('p', { class: 'hint', text: 'Rechne …' }));
-  body.append(section('Netzkosten: 2026 und ab 2027', 'Deine letzten 12 Monate, einmal mit den Netzpreisen 2026 und einmal mit dem neuen Leistungspreis. Brutto, ohne Niedertarife, Steuern und Abgaben.', cmpBox));
+  body.append(section(`Netzkosten: 2026 und ab ${POWER_YEAR}`, 'Deine letzten 12 Monate, einmal mit den Netzpreisen 2026 und einmal mit dem neuen Leistungspreis. Brutto, ohne Niedertarife, Steuern und Abgaben.', cmpBox));
 
   /* ---- 3) So wird gerechnet */
   const u = g27.u;
-  body.append(section('So rechnet Netz Burgenland ab 2027', `Netzebene 7, brutto inklusive 20 % USt. ${POWER_TARIFF.status}.`,
+  body.append(section(`So rechnet Netz Burgenland ab ${POWER_YEAR}`, `Netzebene 7, brutto inklusive 20 % USt. ${POWER_TARIFF.status}.`,
     dl(
       row(`Leistungspreis bis ${limit} kW`, `${euro(gross(lp.low))} je kW und Monat`),
       row(`Anteil über ${limit} kW`, `${euro(gross(lp.high))} je kW und Monat`),
       row('Arbeitspreis Netz', `${ct(gross(g27.nm.ap))} je kWh (2026: ${ct(gross(GRID[2026].nm.ap))})`),
-      row('Niedertarife', `${ct(gross(g27.nm.snap))} je kWh im Sommer (1.4.–30.9., 10–16 Uhr), ab Oktober 2027 auch im Winter (1.10.–31.3., 23–5 Uhr)`),
+      row('Niedertarife', `${ct(gross(g27.nm.snap))} je kWh im Sommer (1.4.–30.9., 10–16 Uhr) und im Winter (1.10.–31.3., 23–5 Uhr)`),
       row('Unterbrechbar (z. B. Wärmepumpe)', `${ct(gross(u.ap))} je kWh, kein Leistungspreis`),
-      row('Pauschale und Messentgelt', `entfallen (2026: ${euro(gross(GRID[2026].nm.lp))} und bis zu ${euro(gross(METERING.three * 12))} im Jahr)`),
+      row('Pauschale und Messentgelt', `entfallen (2026: ${euro(gross(GRID[2026].nm.lp))} und bis zu ${euro(gross(METERING.three * 12))} im Jahr, 2027 zusammen ${euro(gross(GRID[2027].nm.lp))})`),
       stack(row('Beispiel', `Spitze 6 kW: 6 × ${euro(gross(lp.low))} = ${euro(gross(powerCharge(6, lp)))} im Monat. Spitze 12 kW: ${limit} × ${euro(gross(lp.low))} + 2 × ${euro(gross(lp.high))} = ${euro(gross(powerCharge(12, lp)))} im Monat.`))),
-    h('p', { class: 'note', text: 'Gezählt wird die mittlere Leistung einer ganzen Viertelstunde, auf zwei Kommastellen gerundet. Kurze Spitzen beim Einschalten fallen kaum ins Gewicht. Die endgültigen Preise legt die E-Control Mitte Dezember 2026 fest; Netz Burgenland kündigt die Umstellung für Jänner 2027 an.' })));
+    h('p', { class: 'note', text: `Gezählt wird die mittlere Leistung einer ganzen Viertelstunde, auf zwei Kommastellen gerundet. Kurze Spitzen beim Einschalten fallen kaum ins Gewicht. ${POWER_TARIFF.when} Die Preise für ${POWER_YEAR} legt die E-Control erst fest; bis dahin rechnet Netzblick mit dem Entwurf für 2027.` })));
 
   /* ---- 4) Tipps */
   body.append(section(`So bleibst du unter ${limit} kW`, null,
@@ -1053,7 +1053,7 @@ function renderPeaks(box, data, { from, thisMonth, limit, lp, gross }) {
       kpiTile('Höchste Spitze', best ? kw(best.kw) : '–', best && best.t ? `${dateNum(best.t)}, ${time(best.t)} Uhr` : 'letzte 12 Monate'),
       kpiTile(`Über ${limit} kW`, done.length ? (over ? `${over} von ${done.length}` : 'nie') : '–', over ? 'Monaten' : `in ${done.length} Monaten`),
       kpiTile('Dieser Monat bisher', cur && cur.kw != null ? kw(cur.kw) : '–', cur && cur.t ? `${dateNum(cur.t)}, ${time(cur.t)} Uhr` : MONTHS_LONG[thisMonth.getMonth()]),
-      kpiTile('Leistungspreis ab 2027', x.interruptible ? 'keiner' : yearLp == null ? '–' : `${euro(gross(yearLp))}`, x.interruptible ? 'unterbrechbarer Zählpunkt' : 'im Jahr mit diesen Spitzen'));
+      kpiTile(`Leistungspreis ab ${POWER_YEAR}`, x.interruptible ? 'keiner' : yearLp == null ? '–' : `${euro(gross(yearLp))}`, x.interruptible ? 'unterbrechbarer Zählpunkt' : 'im Jahr mit diesen Spitzen'));
     const rows = [...x.peaks].reverse().map((p) => h('tr', { class: p.kw != null && p.kw > limit ? 'is-over' : '' },
       h('td', { text: monthYear(p.start) }),
       h('td', { class: 'num' }, p.kw != null && p.kw > limit ? h('span', { class: 'over-mark', title: `über ${limit} kW`, 'aria-label': `über ${limit} kW` }, '▲ ') : null, p.kw == null ? '–' : kw(p.kw)),
@@ -1066,7 +1066,7 @@ function renderPeaks(box, data, { from, thisMonth, limit, lp, gross }) {
         h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' },
           h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Monat' }), h('th', { scope: 'col', class: 'num', text: 'Spitze' }), h('th', { scope: 'col', text: 'Zeitpunkt' }), h('th', { scope: 'col', class: 'num', text: 'Leistungspreis' }))),
           h('tbody', {}, ...rows))),
-        h('p', { class: 'note', text: 'Leistungspreis brutto, mit den Preisen ab 2027 (Entwurf) auf diese Spitzen gerechnet.' }))));
+        h('p', { class: 'note', text: 'Leistungspreis brutto, mit den Preisen aus dem Entwurf der E-Control auf diese Spitzen gerechnet.' }))));
   }
   box.append(cards);
   const T = charts.tokens();
@@ -1087,7 +1087,7 @@ function renderPowerCompare(box, data, kwhs, { thisMonth, lp, gross, ctx }) {
     const peaks = new Map(done.map((p) => [String(p.start.getMonth() + 1).padStart(2, '0'), p.kw != null ? p.kw : fill]));
     const opts = ctx.costOptions(x.mp);
     const old = yearCost(kwhs[i], { year: 2026, ...opts }).gridGross;
-    const neu = yearCost(kwhs[i], { year: 2027, peakKw: peaks, ...opts }).gridGross;
+    const neu = yearCost(kwhs[i], { year: POWER_YEAR, peakKw: peaks, ...opts }).gridGross;
     sumOld += old; sumNew += neu;
     rows.push(h('tr', {}, h('th', { scope: 'row' }, data.length > 1 ? h('span', { class: 'lg-key', style: `background:${x.color}` }) : null, data.length > 1 ? ` ${x.name}` : 'Netz', h('small', { text: `${kwh(kwhs[i])}${x.interruptible ? ', unterbrechbar' : ''}` })),
       h('td', { class: 'num', text: euro(old) }), h('td', { class: 'num', text: euro(neu) }), h('td', { class: 'num', text: signedEuro(neu - old) })));
@@ -1098,7 +1098,7 @@ function renderPowerCompare(box, data, kwhs, { thisMonth, lp, gross, ctx }) {
   box.append(
     h('p', { class: 'big-label' }, h('b', { text: Math.abs(diff) < 1 ? 'Etwa gleich viel' : `Rund ${euro(Math.abs(diff))} ${diff < 0 ? 'weniger' : 'mehr'}` }), ' im Jahr fürs Netz, wenn deine Spitzen so bleiben.'),
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--costs' },
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }), h('th', { scope: 'col', class: 'num', text: '2026' }), h('th', { scope: 'col', class: 'num', text: 'ab 2027' }), h('th', { scope: 'col', class: 'num', text: 'Unterschied' }))),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }), h('th', { scope: 'col', class: 'num', text: '2026' }), h('th', { scope: 'col', class: 'num', text: `ab ${POWER_YEAR}` }), h('th', { scope: 'col', class: 'num', text: 'Unterschied' }))),
       h('tbody', {}, ...rows))),
     h('p', { class: 'note', text: `Jedes kW weniger Monatsspitze spart ${euro(gross(lp.low))} im Monat, über ${POWER_TARIFF.limitKw} kW ${euro(gross(lp.high))}.${partial ? ' Für Monate ohne Viertelstundenwerte rechnet Netzblick mit der höchsten bekannten Spitze.' : ''}` }));
 }
