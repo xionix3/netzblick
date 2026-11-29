@@ -109,7 +109,7 @@ All images show demo mode with made-up sample data.
 |---|---|
 | **Electricity price** | Fixed price (energy price and base fee) or a **dynamic tariff**: EPEX Spot Austria exchange price plus a markup in cents and/or percent, per quarter hour or hour. Presets for aWATTar, smartENERGY, VERBUND and oekostrom. A fixed price per meter (e.g. a heat pump) is possible. |
 | **Earlier tariffs** | Prices change and suppliers switch: for each earlier tariff you enter when it started, the supplier and the price (fixed or dynamic). Netzblick prices every quarter hour with the tariff valid at the time, even after a switch in the middle of the year. |
-| **Feed-in** | With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. |
+| **Feed-in** | Its own menu item. With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. What you give to your energy community follows with the EDA portal. |
 | **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Grid costs** | Calculated from Netz Burgenland's price sheet, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. 2027 with the transitional flat fee, from 2028 with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). Whether a meter is a household or interruptible tariff comes from the customer portal. |
 | **Taxes and levies** | Electricity tax, renewable energy flat fee and renewable energy contribution, 20 % VAT. |
@@ -127,13 +127,13 @@ On first start you choose your grid operator. Only **Netz Burgenland** is connec
 | | |
 |---|---|
 | **Installations** | Metering point number, address, meter number, device, grid tariff, grid level, load profile, supplier, contract start, last bill. |
-| **Energy community** | All memberships: type, community ID, market partner, direction, allocation model, status, participation factor per meter and history. |
+| **Energy community** | All memberships: type, community ID, market partner, direction, allocation model, status, participation factor per meter and history. Energy received from and given to each EEG and BEG is prepared and arrives with the EDA portal. |
 | **Power outage** | Call the fault service or emergency line directly, tips before calling, outage map, online report. |
 | **Contact** | Customer hotline, e-mail, contact form, service centres with map links, topic links. |
 
 ### Convenience
 
-**Simple or detailed view** (simple: just consumption and costs), portrait and landscape, built for phones and tablets, dark mode, offline display of the last loaded values, automatic re-login, demo mode with sample data, animated logo on start.
+**Simple or detailed view** (simple: consumption, costs and the 10 kW limit), explanatory notes can be switched off, portrait and landscape, built for phones and tablets, dark mode, offline display of the last loaded values, automatic re-login, demo mode with sample data, animated logo on start.
 
 ## Installation
 

@@ -135,20 +135,21 @@
               </div>
               <div class="chart chart--main" id="mainChart"></div>
               <div id="splitBox" class="split" hidden></div>
-              <p class="note" id="mainNote" hidden></p>
+              <p class="note" id="mainNote" hidden data-keep></p>
             </section>
 
-            <section class="panel panel--power" id="powerPanel" aria-labelledby="powerTitle" hidden data-x>
+            <section class="panel panel--power" id="powerPanel" aria-labelledby="powerTitle" hidden>
               <div class="panel-head">
                 <div>
                   <h2 id="powerTitle">Leistung</h2>
                   <p class="panel-sub" id="powerSub"></p>
                 </div>
-                <div id="powerTools"></div>
+                <div id="powerTools" data-x></div>
               </div>
               <div class="legend legend--static" id="powerLegend" hidden></div>
               <div class="chart chart--power" id="powerChart"></div>
-              <div id="powerBox" class="power-box"></div>
+              <div id="powerBox" class="power-box" data-x></div>
+              <div id="powerGauges" class="gauges" data-simple></div>
             </section>
 
             <section class="kpis" id="kpis" aria-label="Kennzahlen" data-x></section>

@@ -5,6 +5,20 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.10.1] – 2026-11-29
+
+### Neu
+- **Leistung in der einfachen Ansicht:** Das Leistungsdiagramm mit der 10-kW-Linie wie in der ausführlichen Ansicht, darunter je Zählpunkt ein Balken mit der höchsten Viertelstunde und der 10-kW-Grenze und ein Satz dazu, was ab Jänner 2028 über 10 kW mehr kostet.
+- **Schalter „Hinweise anzeigen“:** Im Menü unten und in den Einstellungen. Ausgeschaltet verschwinden Erklärtexte und Zusatzinfos unter den Überschriften; Werte, Ladeanzeigen und Warnungen bleiben.
+- **Menüpunkt Einspeisung:** Einspeisetarif und Erlös haben eine eigene Seite (vorher unter Strompreis). In der einfachen Ansicht erscheint sie nur mit PV-Anlage.
+- **Energiegemeinschaft je Gemeinschaft:** Für jede EEG und BEG ist Platz für „aus der Gemeinschaft bezogen“ und „an die Gemeinschaft abgegeben“, mit Anteil an Verbrauch und Einspeisung. Die Mengen liefert nur das EDA-Portal; bis Netzblick es anbindet, sind die Felder ausgegraut.
+
+### Behoben
+- Diagramme: Der Hinweiskasten beim Antippen oder Überfahren blieb stehen, wenn man danach woanders hintippte, scrollte oder die Seite wechselte (vor allem auf dem Handy). Er verschwindet jetzt.
+
+### Geändert
+- Nimmt ein Zählpunkt in beiden Richtungen an derselben Gemeinschaft teil, steht er dort nur einmal, mit „Bezug und Einspeisung“.
+
 ## [1.10.0] – 2026-11-29
 
 ### Neu

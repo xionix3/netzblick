@@ -319,6 +319,7 @@ const NAV = [
   { id: 'power', label: 'Leistung', icon: 'gauge', x: true },
   { id: 'costs', label: 'Kosten', icon: 'wallet' },
   { id: 'tariff', label: 'Strompreis', icon: 'euro' },
+  { id: 'feedin', label: 'Einspeisung', icon: 'sun', pv: true },
   { id: 'spot', label: 'Börsenpreis', icon: 'spot', x: true },
   { id: 'billing', label: 'Abrechnung', icon: 'receipt' },
   { sep: true, x: true },
@@ -339,6 +340,23 @@ const isSimple = () => state.settings.mode === 'simple';
 
 function applyMode() {
   document.body.classList.toggle('mode-simple', isSimple());
+  document.body.classList.toggle('no-hints', state.settings.hints === false);
+}
+
+/** Hinweise und Erklärtexte ein- oder ausblenden (alle Schalter gleich halten) */
+function setHints(on) {
+  state.settings.hints = on;
+  saveSettings(state.settings);
+  applyMode();
+  document.querySelectorAll('.hints-toggle').forEach((i) => { i.checked = on; });
+}
+
+/** Schalter „Hinweise anzeigen“ */
+function hintsSwitch(sub = null) {
+  const input = h('input', { type: 'checkbox', class: 'hints-toggle', onchange: (e) => setHints(e.target.checked) });
+  input.checked = state.settings.hints !== false;
+  return h('label', { class: 'switch' }, input, h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
+    h('span', { class: 'switch-text' }, 'Hinweise anzeigen', sub ? h('small', { text: sub }) : null));
 }
 
 /** Ansicht wechseln; Auswertungen, die es einfach nicht gibt, zurücksetzen */
@@ -376,8 +394,8 @@ function openModeChoice(title = 'Wie viel möchtest du sehen?') {
     onclick: () => { closeSheet(); setMode(id); },
   }, h('b', { text: head }), h('span', { text }));
   openSheet(title, h('div', { class: 'mode-choice' },
-    card('simple', 'Einfach', 'Verbrauch und Kosten für Tag, Woche, Monat und Jahr. Dazu Strompreis, Abrechnung, Störung und Kontakt.'),
-    card('expert', 'Ausführlich', 'Alles: Vergleiche und Filter, Leistung und Leistungspreis, Börsenpreis, Kennzahlen, Tabellen, Anlagen und Energiegemeinschaft.'),
+    card('simple', 'Einfach', 'Verbrauch, Kosten und die 10-kW-Grenze für Tag, Woche, Monat und Jahr. Dazu Strompreis, Abrechnung, Störung und Kontakt, mit PV-Anlage auch die Einspeisung.'),
+    card('expert', 'Ausführlich', 'Alles: Vergleiche und Filter, Leistungsverlauf und Leistungspreis, Börsenpreis, Kennzahlen, Tabellen, Anlagen und Energiegemeinschaft.'),
     h('p', { class: 'hint', text: 'Umstellen kannst du jederzeit im Menü unten oder in den Einstellungen.' })));
 }
 
@@ -389,7 +407,7 @@ function buildNav() {
   nav.append(
     h('div', { class: 'nav-brand' }, navMark,
       h('div', { class: 'nav-brand-text' }, h('span', { class: 'nav-name', text: 'Netzblick' }), h('span', { class: 'nav-by', text: 'von geister-it' }))),
-    h('ul', { class: 'nav-list', role: 'list' }, ...NAV.map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true', 'data-x': it.x ? '' : null }) : h('li', { 'data-x': it.x ? '' : null },
+    h('ul', { class: 'nav-list', role: 'list' }, ...NAV.map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true', 'data-x': it.x ? '' : null }) : h('li', { 'data-x': it.x ? '' : null, 'data-pv': it.pv ? '' : null },
       h('button', {
         type: 'button', class: 'nav-item', 'data-nav': it.id,
         onclick: () => { if (it.sheet) { closeNav(); openSettings(); } else goto(it.id); },
@@ -397,6 +415,7 @@ function buildNav() {
     h('div', { class: 'nav-foot' },
       h('p', { class: 'nav-user', id: 'navUser' }),
       h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav())),
+      h('div', { class: 'nav-switch' }, hintsSwitch()),
       isDesktop && DONATE.length ? h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => goto('info') }, icon('coffee'), h('span', { text: 'Kaffee spendieren' })) : null,
       h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: logout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
       h('p', { class: 'nav-version', text: `Version ${APP_VERSION}` })),
@@ -419,6 +438,7 @@ function syncNav() {
 
 const navPermanent = () => window.matchMedia('(min-width: 1024px) and (min-height: 560px)').matches;
 function openNav() {
+  charts.hideTips();
   if (navPermanent()) return;
   const nav = $('nav');
   $('navScrim').hidden = false;
@@ -434,9 +454,10 @@ function closeNav() {
   return true;
 }
 
-const PAGE_TITLES = { power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
+const PAGE_TITLES = { power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
 function goto(page) {
   closeNav();
+  charts.hideTips();
   if (state.page === page && page !== 'usage') { renderPage(); return; }
   state.page = page;
   syncNav();
@@ -451,7 +472,7 @@ function goto(page) {
   $('pageTitle').textContent = PAGE_TITLES[page] || '';
   $('pageRefresh').hidden = ['info', 'outage', 'contact'].includes(page);
   renderPage();
-  if (['plants', 'billing', 'account', 'community', 'tariff', 'power', 'costs'].includes(page)) ensureKp().catch(() => {});
+  if (['plants', 'billing', 'account', 'community', 'tariff', 'feedin', 'power', 'costs'].includes(page)) ensureKp().catch(() => {});
 }
 
 function pageCtx() {
@@ -464,6 +485,15 @@ function pageCtx() {
       if (opts.power) state.scrollTo = 'powerPanel';
       if (period) state.period = period;
       if (!availableFlows().includes(state.flow)) state.flow = availableFlows()[0] || 'consumption';
+      goto('usage');
+      renderHeader();
+      renderControls();
+      refresh();
+    },
+    showFeedin: () => {
+      const ids = state.mps.filter((m) => m.flows.feedin).map((m) => m.id);
+      if (!ids.some((id) => state.selected.includes(id))) { state.selected = normalizeSelection(ids, state.mps); saveSelection(); }
+      state.flow = 'feedin';
       goto('usage');
       renderHeader();
       renderControls();
@@ -486,7 +516,7 @@ function renderPage() {
   body.querySelectorAll('.chart').forEach((c) => charts.dispose(c));
   body.textContent = '';
   const ctx = pageCtx();
-  const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
+  const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
 }
@@ -538,6 +568,7 @@ function toggleMeter(id) {
 /* ================================================================ Übersicht */
 function enterDashboard() {
   state.mps = meterPointsFrom(state.accounts);
+  document.body.classList.toggle('has-feedin', state.mps.some((m) => m.flows.feedin));
   state.selected = normalizeSelection(loadSelection(), state.mps);
   if (!availableFlows().includes(state.flow)) state.flow = availableFlows()[0] || 'consumption';
   hideBoot();
@@ -622,9 +653,9 @@ function showWhatsNew() {
   try { prev = localStorage.getItem('nb.seenVersion'); if (prev === major) return false; localStorage.setItem('nb.seenVersion', major); } catch { return false; }
   if (!prev && !state.settings.mode) { setTimeout(() => openModeChoice(), 700); return true; }
   const items = [
-    ['eye', 'Einfache Ansicht: nur Verbrauch und Kosten, ohne Vergleiche, Filter und Fachbegriffe. Umschalten im Menü unten oder in den Einstellungen.'],
+    ['eye', 'Einfache Ansicht: Verbrauch, Kosten und die 10-kW-Grenze, ohne Vergleiche, Filter und Fachbegriffe. Umschalten im Menü unten oder in den Einstellungen.'],
     ['euro', 'Frühere Tarife: Preise mit Datum eintragen, auch bei einem Wechsel unter dem Jahr. Die Kosten stimmen dann auch rückwirkend.'],
-    ['sun', 'Einspeisung: Einspeisetarif eintragen, Netzblick zeigt den Erlös.'],
+    ['sun', 'Einspeisung als eigener Menüpunkt: Einspeisetarif eintragen, Netzblick zeigt den Erlös. Bald auch, was du an deine Energiegemeinschaft abgibst.'],
     ['gauge', 'Leistungspreis: Netz Burgenland stellt erst im Jänner 2028 um, 2027 bleibt es bei der Pauschale.'],
     ['chart', 'Ältere Jahre mit lückenhaften Tageswerten werden jetzt aus den Viertelstundenwerten ergänzt.'],
   ];
@@ -1154,7 +1185,7 @@ function renderPower(d) {
   if (!show) return;
   const { v, per } = d;
   const limit = POWER_TARIFF.limitKw;
-  const lineOn = state.settings.powerLimit !== false;
+  const lineOn = isSimple() || state.settings.powerLimit !== false;
   $('powerSub').textContent = v.fine ? 'Mittlere Leistung je Viertelstunde, je Zählpunkt' : 'Höchste Viertelstunde je Monat, je Zählpunkt';
 
   const tools = $('powerTools');
@@ -1177,6 +1208,7 @@ function renderPower(d) {
     charts.render(chartEl, { series: [] });
     box.textContent = '';
     box.append(h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Monatsspitzen …'));
+    $('powerGauges').replaceChildren(h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Monatsspitzen …'));
     return;
   }
 
@@ -1196,6 +1228,39 @@ function renderPower(d) {
   }
   charts.render(chartEl, charts.zoomable(charts.powerOption(T, cfg), T, cfg.axis.length));
   renderPowerBox(d);
+  renderPowerGauges(d);
+}
+
+/** Einfache Ansicht: höchste Viertelstunde je Zählpunkt als Balken mit der 10-kW-Grenze */
+function renderPowerGauges(d) {
+  const limit = POWER_TARIFF.limitKw;
+  const lp = GRID[POWER_YEAR].nm.lpKw;
+  const gross = (x) => x * 1.2;
+  const stats = powerStats(d);
+  const top = Math.max(limit * 1.25, ...stats.map((s) => (s.best ? s.best.kw * 1.1 : 0)));
+  const pct = (x) => `${Math.min(100, (x / top) * 100).toFixed(1)}%`;
+  const items = stats.map((s) => {
+    const name = d.per.length > 1 ? h('span', { class: 'gauge-name', text: s.x.name }) : null;
+    if (!s.best) return h('div', { class: 'gauge' }, h('div', { class: 'gauge-head' }, name, h('span', { class: 'gauge-name', text: 'keine Viertelstundenwerte' })));
+    const over = s.over > 0 && !s.interruptible;
+    const text = s.interruptible
+      ? 'Unterbrechbarer Zählpunkt: laut Entwurf ohne Leistungspreis.'
+      : over
+        ? `Über ${limit} kW: ${d.v.fine ? `${num(s.over, 0)} Viertelstunde${s.over === 1 ? '' : 'n'}` : `${num(s.over, 0)} von ${num(s.units, 0)} Monaten`}.`
+        : `Unter ${limit} kW, gut so.`;
+    const more = s.interruptible ? null
+      : over ? ` Ab Jänner ${POWER_YEAR} kostet jedes kW darüber ${euro(gross(lp.high))} statt ${euro(gross(lp.low))} im Monat.`
+        : ` Ab Jänner ${POWER_YEAR} kostet jedes kW über ${limit} kW mehr.`;
+    return h('div', { class: `gauge${over ? ' is-over' : ''}` },
+      h('div', { class: 'gauge-head' }, name, h('span', {}, 'Höchste Viertelstunde ', h('b', { text: kw(s.best.kw) }))),
+      h('div', { class: 'gauge-track', role: 'img', 'aria-label': `${kw(s.best.kw)} von ${limit} kW Grenze` },
+        h('span', { class: 'gauge-fill', style: `width:${pct(s.best.kw)}` }),
+        h('span', { class: 'gauge-mark', style: `left:${pct(limit)}`, title: `${limit} kW` })),
+      h('div', { class: 'gauge-scale', 'aria-hidden': 'true' }, h('span', { style: 'left:0', text: '0' }), h('span', { style: `left:${pct(limit)}`, text: `${limit} kW` })),
+      h('p', { class: 'gauge-text' }, icon(over ? 'warn' : 'check'), h('span', {}, text, more ? h('span', { 'data-info': '', text: more }) : null)));
+  });
+  $('powerGauges').replaceChildren(...items);
+  fillIcons($('powerGauges'));
 }
 
 function renderPowerBox(d) {
@@ -1534,7 +1599,7 @@ function openMeterSheet() {
     if (state.mps.length > 1) {
       list.append(h('div', { class: 'presets' },
         h('button', { class: 'chip', type: 'button', onclick: () => { sel = state.mps.map((m) => m.id); draw(); } }, 'Alle auswählen'),
-        h('span', { class: 'hint', text: 'Mehrere Zählpunkte werden zusammengezählt und im Diagramm farbig unterschieden.' })));
+        h('span', { class: 'hint', 'data-info': '', text: 'Mehrere Zählpunkte werden zusammengezählt und im Diagramm farbig unterschieden.' })));
     }
     for (const mp of state.mps) {
       const on = sel.includes(mp.id);
@@ -1544,7 +1609,7 @@ function openMeterSheet() {
         draw();
       }, state.mps.length > 1 ? h('button', { type: 'button', class: 'option-only', onclick: () => { sel = [mp.id]; closeSheet(); } }, 'nur dieser') : null));
     }
-    list.append(h('p', { class: 'hint', text: 'Eigene Namen vergibst du in den Einstellungen. Ohne Namen zeigt Netzblick die Zählpunktnummer.' }));
+    list.append(h('p', { class: 'hint', 'data-info': '', text: 'Eigene Namen vergibst du in den Einstellungen. Ohne Namen zeigt Netzblick die Zählpunktnummer.' }));
     fillIcons(list);
   };
   draw();
@@ -1614,7 +1679,7 @@ function openFilterSheet() {
   const presetHours = (a, b) => () => { f.hours = [a, b]; syncHours(); };
 
   const fineHint = state.view && !state.view.fine
-    ? h('p', { class: 'hint', text: 'Die Tageszeit wirkt nur in Tag, Woche, Monat und kurzen Zeiträumen (Viertelstundenwerte).' })
+    ? h('p', { class: 'hint', 'data-info': '', text: 'Die Tageszeit wirkt nur in Tag, Woche, Monat und kurzen Zeiträumen (Viertelstundenwerte).' })
     : null;
 
   body.append(...[
@@ -1680,7 +1745,7 @@ function openCustomRange() {
       quick('Letzte 30 Tage', () => [addDays(today, -30), addDays(today, -1)]),
       quick('Letzte 90 Tage', () => [addDays(today, -90), addDays(today, -1)]),
       quick('Letzte 12 Monate', () => [new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()), addDays(today, -1)])),
-    h('p', { class: 'hint', text: 'Bis 93 Tage gibt es Viertelstundenwerte samt Lastgang-Analyse, darüber Tageswerte.' }),
+    h('p', { class: 'hint', 'data-info': '', text: 'Bis 93 Tage gibt es Viertelstundenwerte samt Lastgang-Analyse, darüber Tageswerte.' }),
     h('div', { class: 'sheet-actions' },
       h('button', {
         class: 'btn btn--primary', type: 'button',
@@ -1723,14 +1788,15 @@ function openSettings() {
   }, label));
   const body = h('div', { class: 'settings' },
     h('h3', { text: 'Kosten' }),
-    h('p', { class: 'hint', text: 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung findest du auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.' }),
+    h('p', { class: 'hint', 'data-info': '', text: 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung findest du auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.' }),
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); goto('tariff'); } }, icon('euro'), 'Strompreis öffnen'),
     h('h3', { text: 'Namen der Zählpunkte' }),
-    h('p', { class: 'hint', text: 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal.' }),
+    h('p', { class: 'hint', 'data-info': '', text: 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal.' }),
     ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el)),
     h('h3', { text: 'Ansicht' }),
-    h('p', { class: 'hint', text: 'Einfach zeigt Verbrauch und Kosten, ausführlich alle Auswertungen.' }),
+    h('p', { class: 'hint', 'data-info': '', text: 'Einfach zeigt Verbrauch, Kosten und die 10-kW-Grenze, ausführlich alle Auswertungen.' }),
     modeSeg(),
+    hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
     h('h3', { text: 'Darstellung' }),
     h('div', { class: 'seg seg--small' }, ...themeBtns),
     h('div', { class: 'sheet-actions' },

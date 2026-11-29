@@ -26,6 +26,33 @@ export function tokens() {
 }
 
 const hosts = new WeakMap();
+const live = new Set();
+
+/**
+ * Tooltip und Achsenzeiger ausblenden. Auf dem Handy bleibt ein angetippter Tooltip sonst stehen, bis man wieder
+ * ins Diagramm tippt, und ein ausgeblendetes Diagramm behält ihn beim nächsten Anzeigen.
+ */
+export function hideTips(except = null) {
+  for (const c of live) {
+    if (c === except) continue;
+    if (c.isDisposed()) { live.delete(c); continue; }
+    c.dispatchAction({ type: 'hideTip' });
+    c.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' });
+  }
+}
+
+function chartAt(node) {
+  for (let n = node; n && n !== document.body; n = n.parentElement) { const c = hosts.get(n); if (c) return c; }
+  return null;
+}
+
+if (typeof document !== 'undefined') {
+  // Tippen oder Klicken außerhalb eines Diagramms, Scrollen, Wegschalten: alle Tooltips weg
+  document.addEventListener('pointerdown', (e) => { if (live.size) hideTips(chartAt(e.target)); }, true);
+  window.addEventListener('scroll', () => { if (live.size) hideTips(); }, { passive: true, capture: true });
+  window.addEventListener('blur', () => hideTips());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideTips(); });
+}
 const ro = typeof ResizeObserver !== 'undefined'
   ? new ResizeObserver((entries) => entries.forEach((e) => { const c = hosts.get(e.target); if (c) c.resize(); }))
   : null;
@@ -35,6 +62,8 @@ export function render(el, option) {
   if (!c) {
     c = echarts.init(el, null, { renderer: 'canvas' });
     hosts.set(el, c);
+    live.add(c);
+    el.addEventListener('mouseleave', () => hideTips());
     if (ro) ro.observe(el);
     // Doppelklick setzt den Zoom zurück
     c.getZr().on('dblclick', () => {
@@ -43,6 +72,7 @@ export function render(el, option) {
     });
     el.addEventListener('wheel', (e) => wheelZoom(c, el, e), { passive: false });
   }
+  hideTips();
   c.setOption(option, true);
   c.off('datazoom');
   const relabel = relabelers.get(option);
@@ -127,7 +157,7 @@ export function zoomable(option, T, count, { min = 48 } = {}) {
 
 export function dispose(el) {
   const c = hosts.get(el);
-  if (c) { c.dispose(); hosts.delete(el); if (ro) ro.unobserve(el); }
+  if (c) { live.delete(c); c.dispose(); hosts.delete(el); if (ro) ro.unobserve(el); }
 }
 
 function baseTooltip(T, extra = {}) {

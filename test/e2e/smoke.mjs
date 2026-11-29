@@ -104,6 +104,11 @@ const MP1 = 'AT0090000000000000000000000012345';
 const expect = (cond, msg) => (cond ? null : msg);
 
 /* ---------- Szenarien ---------- */
+// Nur einzelne Szenarien: ONLY="Tooltip|Hinweise" node test/e2e/smoke.mjs
+const ONLY = process.env.ONLY ? process.env.ONLY.split('|') : null;
+const runScenario = scenario;
+scenario = (name, opts) => (ONLY && !ONLY.some((x) => name.includes(x)) ? null : runScenario(name, opts));
+
 await scenario('Monat, alle Zählpunkte (gestapelt)', {
   query: '&period=month&price=14.9&sel=all',
   shot: 'monat',
@@ -582,7 +587,7 @@ await scenario('Frühere Tarife: Wechsel unter dem Jahr', {
 });
 
 await scenario('Einspeisung mit PV-Anlage: Tarif und Erlös', {
-  query: '&pv=1&page=tariff&price=19.9',
+  query: '&pv=1&page=feedin&price=19.9',
   actions: async (page) => {
     await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Einspeisetarif eintragen')).click());
     await sleep(400);
@@ -598,7 +603,7 @@ await scenario('Einspeisung mit PV-Anlage: Tarif und Erlös', {
     await page.evaluate(() => { document.querySelector('#heroValue').textContent = 'x'; });
   },
   checks: async (s, page) => {
-    const t = await page.evaluate(() => ([...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Einspeisung')) || {}).innerText || '');
+    const t = await page.evaluate(() => ([...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Einspeisetarif')) || {}).innerText || '');
     return [expect(/7,50 ct je kWh/.test(t), `Einspeisetarif fehlt: ${t.slice(0, 200)}`), expect(/Erlös ca\.\s*[\d.,]+\s*€/.test(t), `Erlös fehlt: ${t.slice(-200)}`)];
   },
 });
@@ -652,11 +657,107 @@ await scenario('Einfache Ansicht: nur Verbrauch und Kosten, umschaltbar', {
     const expert = { kpis: await vis('#kpis'), table: await vis('#tablePanel'), total: await vis('#periodTabs [data-kind=total]') };
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}').mode);
     return [
-      expect(!simple.kpis && !simple.power && !simple.table && !simple.total && !simple.navPower, `einfach zeigt zu viel: ${JSON.stringify(simple)}`),
+      expect(!simple.kpis && simple.power && !simple.table && !simple.total && !simple.navPower, `einfach zeigt zu viel: ${JSON.stringify(simple)}`),
       expect(simple.cost, 'Kosten fehlen in der einfachen Ansicht'),
       expect(expert.kpis && expert.table && expert.total, `ausführlich fehlt etwas: ${JSON.stringify(expert)}`),
       expect(saved === 'expert' || saved === undefined, `Ansicht nicht gespeichert: ${saved}`),
     ];
+  },
+});
+
+await scenario('Einfache Ansicht: Leistungsdiagramm mit 10-kW-Grenze, Einspeisung nur mit PV', {
+  query: '&mode=simple&price=19.9&period=year',
+  checks: async (s, page) => {
+    await sleep(2500); // Monatsspitzen
+    const g = await page.evaluate(() => {
+      const el = document.getElementById('powerGauges');
+      const vis = (x) => !!x && getComputedStyle(x).display !== 'none' && !x.closest('[hidden]');
+      return {
+        shown: vis(el), text: el ? el.innerText : '', bars: el ? el.querySelectorAll('.gauge-track').length : 0,
+        chart: vis(document.getElementById('powerChart')) && !!document.querySelector('#powerChart canvas'),
+        tools: vis(document.getElementById('powerTools')), box: vis(document.getElementById('powerBox')),
+      };
+    });
+    const navFeedin = await page.evaluate(() => getComputedStyle(document.querySelector('.nav-item[data-nav=feedin]').closest('li')).display !== 'none');
+    await page.evaluate(() => document.querySelector('.nav-mode [data-mode=expert]').click());
+    await sleep(800);
+    const expert = await page.evaluate(() => ({
+      gauge: getComputedStyle(document.getElementById('powerGauges')).display !== 'none',
+      box: getComputedStyle(document.getElementById('powerBox')).display !== 'none',
+      nav: getComputedStyle(document.querySelector('.nav-item[data-nav=feedin]').closest('li')).display !== 'none',
+    }));
+    return [
+      expect(g.shown && g.bars >= 1 && g.chart && !g.tools && !g.box, `einfach: ${JSON.stringify({ ...g, text: undefined })}`),
+      expect(/Höchste Viertelstunde\s*[\d,]+\s*kW/.test(g.text) && /10 kW/.test(g.text), `Text der 10-kW-Anzeige: ${g.text.slice(0, 200)}`),
+      expect(!navFeedin, 'Einspeisung im Menü ohne PV-Anlage (einfach)'),
+      expect(!expert.gauge && expert.box && expert.nav, `ausführlich: ${JSON.stringify(expert)}`),
+    ];
+  },
+});
+
+await scenario('Einspeisung: Seite mit EEG-Abgabe (kommt mit EDA)', {
+  query: '&pv=1&mode=simple&page=feedin',
+  checks: async (s, page) => {
+    await sleep(1500);
+    const r = await page.evaluate(() => ({
+      nav: getComputedStyle(document.querySelector('.nav-item[data-nav=feedin]').closest('li')).display !== 'none',
+      text: document.getElementById('pageBody').innerText,
+    }));
+    return [
+      expect(r.nav, 'Einspeisung fehlt im Menü trotz PV-Anlage'),
+      expect(/Einspeisetarif/.test(r.text) && /Abgabe an die Energiegemeinschaft/.test(r.text) && /Erneuerbare-Energie-Gemeinschaft/.test(r.text), `Seite unvollständig: ${r.text.slice(0, 300)}`),
+      expect(/EDA-Portal/.test(r.text), 'EDA-Hinweis fehlt'),
+    ];
+  },
+});
+
+await scenario('Hinweise ausschalten: Erklärtexte weg, Werte bleiben', {
+  query: '&price=19.9&period=month',
+  checks: async (s, page) => {
+    const count = () => page.evaluate(() => [...document.querySelectorAll('.panel-sub, .page-lead, .note, [data-info]')].filter((e) => e.offsetParent !== null && e.textContent.trim()).length);
+    const before = await count();
+    if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
+    await page.evaluate(() => document.querySelector('.nav-switch .hints-toggle').click());
+    await sleep(400);
+    const after = await count();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}').hints);
+    const hero = await page.$eval('#heroValue', (e) => e.textContent.trim());
+    return [
+      expect(before > 0 && after === 0, `Hinweise vorher ${before}, nachher ${after}`),
+      expect(saved === false, 'Schalter nicht gespeichert'),
+      expect(hero && hero !== '–', 'Summe verschwunden'),
+    ];
+  },
+});
+
+await scenario('Tooltip verschwindet beim Antippen daneben und beim Seitenwechsel', {
+  query: '&price=19.9&period=month',
+  viewport: { width: 1280, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+  actions: async (page) => {
+    // frühere Szenarien speichern Diagrammart und Ansicht: hier mit frischen Einstellungen (Säulen)
+    await page.evaluate(() => localStorage.removeItem('nb.settings'));
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => document.querySelector('#heroValue')?.textContent.trim().length > 0 && !document.body.classList.contains('is-loading'), { timeout: 20000 });
+  },
+  checks: async (s, page) => {
+    const tipVisible = () => page.evaluate(() => [...document.querySelectorAll('#mainChart > div')].some((d) => d !== d.parentElement.firstElementChild && getComputedStyle(d).display !== 'none' && getComputedStyle(d).visibility !== 'hidden' && Number(getComputedStyle(d).opacity) > 0.05 && d.textContent.trim()));
+    const box = await page.$eval('#mainChart', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(box.x, box.y);
+    await page.mouse.move(box.x + 4, box.y + 2);
+    await sleep(500);
+    const shown = await tipVisible();
+    await page.mouse.click(box.x, 20);
+    await sleep(700);
+    const afterTap = await tipVisible();
+    await page.mouse.move(box.x, box.y);
+    await page.mouse.move(box.x + 4, box.y + 2);
+    await sleep(500);
+    await page.evaluate(() => { document.querySelector('[data-nav=tariff]').click(); });
+    await sleep(300);
+    await page.evaluate(() => { document.querySelector('[data-nav=usage]').click(); });
+    await sleep(700);
+    const afterNav = await tipVisible();
+    return [expect(shown, 'Tooltip ging gar nicht auf (Test prüft nichts)'), expect(!afterTap, 'Tooltip bleibt nach Antippen daneben'), expect(!afterNav, 'Tooltip bleibt nach Seitenwechsel')];
   },
 });
 

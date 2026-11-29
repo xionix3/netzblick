@@ -25,6 +25,8 @@ const section = (title, sub, ...kids) => h('section', { class: 'panel' },
   ...kids);
 /** Nur in der ausführlichen Ansicht sichtbar */
 const expertOnly = (el) => { el.setAttribute('data-x', ''); return el; };
+/** Zusatzinfo: weg, wenn „Hinweise anzeigen“ aus ist */
+const infoOnly = (el) => { el.setAttribute('data-info', ''); return el; };
 const stack = (r) => { if (r) r.classList.add('dl-row--stack'); return r; };
 const dl = (...rows) => h('dl', { class: 'dl' }, ...rows.filter(Boolean));
 const monthYear = (d) => `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
@@ -281,7 +283,7 @@ export function renderAccount(body, ctx) {
   }, label));
 
   const kids = [st, h('div', { class: 'seg seg--small seg--wrap', role: 'group', 'aria-label': 'Zugang zum Kundenportal' }, ...modeBtns)];
-  if (mode === 'auto') kids.push(h('p', { class: 'hint', text: 'Beide Portale nutzen dieselbe Anmeldung von Netz Burgenland. Netzblick verwendet dafür den Zugang des Smart-Meter-Portals, ohne zweites Passwort.' }));
+  if (mode === 'auto') kids.push(h('p', { class: 'hint', 'data-info': '', text: 'Beide Portale nutzen dieselbe Anmeldung von Netz Burgenland. Netzblick verwendet dafür den Zugang des Smart-Meter-Portals, ohne zweites Passwort.' }));
   if (mode === 'own') {
     const email = h('input', { class: 'input', type: 'email', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', placeholder: 'E-Mail-Adresse' });
     const pass = h('input', { class: 'input', type: 'password', autocomplete: 'current-password', placeholder: 'Passwort' });
@@ -313,7 +315,7 @@ export function renderAccount(body, ctx) {
     h('label', { class: 'field' }, h('span', { text: 'Passwort' }), pass),
     err,
     h('button', { class: 'btn btn--primary', type: 'submit' }, 'Verbinden'),
-    h('p', { class: 'hint', text: 'Die Zugangsdaten werden verschlüsselt auf diesem Gerät gespeichert und nur an api.portal.netzburgenland.at geschickt.' }));
+    h('p', { class: 'hint', 'data-info': '', text: 'Die Zugangsdaten werden verschlüsselt auf diesem Gerät gespeichert und nur an api.portal.netzburgenland.at geschickt.' }));
     kids.push(form);
   }
   const p = state.kpData && state.kpData.profile;
@@ -505,7 +507,7 @@ function renderFeedinTariff(ctx) {
     return { start: p.start, title: p.name || 'Abnehmer', text: feedinText(p.tariff, { num }), onEdit: () => open(i) };
   });
   const sum = h('div', {});
-  const box = section('Einspeisung', 'Was du für eingespeisten Strom bekommst. Damit rechnet Netzblick deinen Erlös, auch für frühere Zeiträume.',
+  const box = section('Einspeisetarif', 'Was du für eingespeisten Strom bekommst. Damit rechnet Netzblick deinen Erlös, auch für frühere Zeiträume.',
     list.length ? periodList(rows) : h('p', { class: 'hint', text: 'Noch kein Einspeisetarif eingetragen.' }),
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), list.length ? 'Weiteren Einspeisetarif eintragen' : 'Einspeisetarif eintragen'),
     sum);
@@ -606,7 +608,7 @@ export function renderTariff(body, ctx) {
       h('label', { class: 'field' }, h('span', { text: 'Grundgebühr (Euro pro Monat)' }), dgpIn),
       h('div', { class: 'field' }, h('span', { text: 'Preis gilt je' }), h('div', { class: 'seg seg--small' }, ...ivBtns))),
     state.mps.filter((m) => m.flows.consumption).length > 1 ? h('label', { class: 'check-row' }, onceIn, h('span', { text: 'Grundgebühr nur einmal für die Adresse, nicht je Zählpunkt' })) : null,
-    h('p', { class: 'hint', text: 'Energiepreis = (Börsenpreis + Prozent-Aufschlag) + 20 % USt + Cent-Aufschlag. Den Börsenpreis (EPEX Spot Österreich) holt Netzblick selbst. Brauchst du nur einen Aufschlag, lass den anderen auf 0.' }));
+    h('p', { class: 'hint', 'data-info': '', text: 'Energiepreis = (Börsenpreis + Prozent-Aufschlag) + 20 % USt + Cent-Aufschlag. Den Börsenpreis (EPEX Spot Österreich) holt Netzblick selbst. Brauchst du nur einen Aufschlag, lass den anderen auf 0.' }));
   const tariffBtns = [['fixed', 'Fixpreis'], ['dynamic', 'Dynamisch (Börse)']].map(([id, label]) => h('button', {
     type: 'button', class: tariffKind === id ? 'on' : '', 'aria-pressed': tariffKind === id ? 'true' : 'false',
     onclick: () => setTariffKind(id),
@@ -672,7 +674,7 @@ export function renderTariff(body, ctx) {
             h('label', { class: 'field' }, h('span', { text: 'Arbeitspreis (ct/kWh)' }), x.ap),
             h('label', { class: 'field' }, h('span', { text: 'Grundpreis (€/Monat)' }), x.gp))))) : null,
       h('div', { class: 'field' }, h('span', { text: 'Stromanschluss' }), h('div', { class: 'seg seg--small' }, ...typeBtns)),
-      h('p', { class: 'hint', text: `Davon hängt nur das Messentgelt von Netz Burgenland ab: Drehstrom ${euro(METERING.three * (1 + VAT))}, Wechselstrom ${euro(METERING.single * (1 + VAT))} im Monat. Fast jedes Haus hat Drehstrom (Starkstrom, z. B. für Herd, Wallbox oder Wärmepumpe). Wechselstrom gibt es meist nur bei kleinen Wohnungen, Gartenhäusern oder Garagen. Weißt du es nicht, lass Drehstrom.` }),
+      h('p', { class: 'hint', 'data-info': '', text: `Davon hängt nur das Messentgelt von Netz Burgenland ab: Drehstrom ${euro(METERING.three * (1 + VAT))}, Wechselstrom ${euro(METERING.single * (1 + VAT))} im Monat. Fast jedes Haus hat Drehstrom (Starkstrom, z. B. für Herd, Wallbox oder Wärmepumpe). Wechselstrom gibt es meist nur bei kleinen Wohnungen, Gartenhäusern oder Garagen. Weißt du es nicht, lass Drehstrom.` }),
       h('button', { class: 'btn btn--primary', type: 'button', onclick: saveSupplier }, 'Speichern'))));
 
   /* ---- 1b) Börsenpreis heute und morgen (nur bei dynamischem Tarif) */
@@ -686,8 +688,12 @@ export function renderTariff(body, ctx) {
   /* ---- 1c) Frühere Tarife: Preise ändern sich, Wechsel unter dem Jahr */
   body.append(renderTariffHistory(ctx));
 
-  /* ---- 1d) Einspeisung (PV-Anlage) */
-  body.append(renderFeedinTariff(ctx));
+  /* ---- 1d) Einspeisung: eigene Seite */
+  if (ctx.state.mps.some((m) => m.flows.feedin)) {
+    body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('sun'),
+      h('span', { text: 'Einspeisetarif und Erlös findest du unter „Einspeisung“.' }),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.goto('feedin') }, 'Öffnen'))));
+  }
 
   /* ---- 2) Erinnerung */
   let kind = contract.kind || 'rabatt';
@@ -934,7 +940,7 @@ export function renderCostsPage(body, ctx) {
   const out = h('div', { class: 'costs-out' });
   body.append(pick, out,
     section('Quellen', 'Netzentgelte und Abgaben sind amtlich festgelegt. Hier stehen die Originalquellen.',
-      h('p', { class: 'note', text: GOV_DISCLAIMER }),
+      h('p', { class: 'note', 'data-keep': '', text: GOV_DISCLAIMER }),
       sourceList(OFFICIAL_SOURCES)));
   const renderPick = () => {
     pick.textContent = '';
@@ -1263,14 +1269,61 @@ const kpiTile = (label, value, sub) => h('div', { class: 'kpi' },
   sub ? h('p', { class: 'kpi-sub', text: sub }) : null);
 
 /* ================================================================ Energiegemeinschaft */
+/**
+ * Bezug aus und Abgabe an eine Gemeinschaft (EEG, BEG …). Die Mengen liefert nur das EDA-Portal,
+ * bis dahin ausgegraut mit Platzhaltern. c.direction: 'Bezug' | 'Einspeisung' | ''
+ */
+function communityFlows(c) {
+  const tiles = [];
+  if (c.direction !== 'Einspeisung') tiles.push(['Aus der Gemeinschaft bezogen', '– kWh'], ['Anteil an deinem Verbrauch', '– %']);
+  if (c.direction !== 'Bezug') tiles.push(['An die Gemeinschaft abgegeben', '– kWh'], ['Anteil an deiner Einspeisung', '– %']);
+  return h('div', { class: 'ec-flows' },
+    h('div', { class: 'ec-flows-head' }, h('b', { text: c.direction === 'Einspeisung' ? 'Abgabe an die Gemeinschaft' : c.direction === 'Bezug' ? 'Bezug aus der Gemeinschaft' : 'Bezug und Abgabe' }), h('span', { class: 'soon-tag', text: 'kommt mit dem EDA-Portal' })),
+    h('div', { class: 'ec-flow-grid' }, ...tiles.map(([label, value]) => h('div', { class: 'ec-flow' }, h('span', { text: label }), h('b', { text: value })))));
+}
+
 /** EDA-Portal: geplant, ausgegraut. Zugang haben nur Betreiber von Energiegemeinschaften (Registrierung über ebUtilities). */
 function edaSoon() {
   const msg = h('p', { class: 'hint', role: 'status', hidden: true, text: 'Noch nicht verfügbar. Netzblick bekommt dafür später eine eigene Anbindung.' });
   return h('section', { class: 'panel panel--soon' },
     h('div', { class: 'panel-head' }, h('h2', { text: 'EDA-Portal' }), h('span', { class: 'soon-tag', text: 'kommt später' })),
-    h('p', { class: 'panel-sub', text: 'Über das EDA-Portal laufen die Daten von Energiegemeinschaften: wie viel Strom du aus der Gemeinschaft bekommst und wie viel du ihr gibst, Viertelstunde für Viertelstunde. Zugang hat nur, wer eine Gemeinschaft betreibt. Netzblick soll diese Daten später auch zeigen.' }),
+    h('p', { class: 'panel-sub', text: 'Über das EDA-Portal laufen die Daten von Energiegemeinschaften und Einspeisung: wie viel Strom du je Gemeinschaft (EEG oder BEG) beziehst und abgibst, Viertelstunde für Viertelstunde, für jeden Netzbetreiber gleich. Zugang gibt es auch für Privatpersonen nach einer Registrierung. Netzblick soll diese Daten später auch zeigen.' }),
     h('button', { class: 'btn btn--ghost', type: 'button', 'aria-disabled': 'true', onclick: () => { msg.hidden = false; } }, icon('community'), 'EDA-Portal verbinden'),
     msg);
+}
+
+/* ================================================================ Einspeisung (PV-Anlage) */
+export function renderFeedin(body, ctx) {
+  const { state } = ctx;
+  const pv = state.mps.filter((m) => m.flows.feedin);
+  body.append(h('p', { class: 'page-lead', text: 'Was deine PV-Anlage ins Netz liefert, was du dafür bekommst und was in deine Energiegemeinschaft fließt.' }));
+  if (pv.length) {
+    body.append(renderFeedinTariff(ctx));
+    body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('chart'),
+      h('span', { text: 'Einspeisung als Diagramm, Tag für Tag oder je Viertelstunde.' }),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.showFeedin() }, 'Ansehen'))));
+  } else {
+    body.append(section('Keine Einspeisewerte', null,
+      h('p', { class: 'panel-text', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine PV-Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann trägst du deinen Einspeisetarif ein, auch frühere, und Netzblick zeigt dir den Erlös.' })));
+  }
+  // Energiegemeinschaften mit Einspeisung oder Bezug: Mengen kommen mit dem EDA-Portal
+  const comms = [];
+  const seen = new Set();
+  for (const pod of (state.kpData && state.kpData.pods) || []) {
+    for (const c of pod.communities || []) {
+      if (c.status === 'beendet' || c.direction !== 'Einspeisung' || seen.has(c.id)) continue;
+      seen.add(c.id);
+      comms.push(c);
+    }
+  }
+  body.append(section('Abgabe an die Energiegemeinschaft', comms.length
+    ? 'Wie viel deiner Einspeisung je Gemeinschaft an die Mitglieder geht. Diese Mengen gibt es nur im EDA-Portal.'
+    : 'Gibst du Strom an eine Energiegemeinschaft (EEG oder BEG) ab, zeigt Netzblick hier, wie viel je Gemeinschaft. Diese Mengen gibt es nur im EDA-Portal.',
+    ...(comms.length
+      ? comms.map((c) => h('div', { class: 'ec-mini' }, h('b', { text: ecTypeLabel(c.type) }), communityFlows(c)))
+      : [communityFlows({ direction: 'Einspeisung' })]),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => ctx.goto('community') }, icon('community'), 'Zur Energiegemeinschaft')));
+  body.append(edaSoon());
 }
 
 export function renderCommunity(body, ctx) {
@@ -1283,8 +1336,10 @@ export function renderCommunity(body, ctx) {
   const groups = new Map();
   for (const pod of kp.pods) {
     for (const c of pod.communities || []) {
-      if (!groups.has(c.id)) groups.set(c.id, { c, members: [] });
-      groups.get(c.id).members.push({ pod, c });
+      if (!groups.has(c.id)) groups.set(c.id, { c, members: [], dirs: new Set() });
+      const g = groups.get(c.id);
+      if (c.direction) g.dirs.add(c.direction);
+      if (!g.members.some((m) => m.pod.id === pod.id)) g.members.push({ pod, c });
     }
   }
   if (!groups.size) {
@@ -1302,13 +1357,14 @@ export function renderCommunity(body, ctx) {
   const sorted = [...groups.values()].sort((a, b) => statusOrder[a.c.status] - statusOrder[b.c.status]);
   const cards = h('div', { class: 'cards' });
   body.append(cards);
-  for (const { c, members } of sorted) {
+  for (const { c, members, dirs } of sorted) {
+    const direction = dirs.size === 1 ? [...dirs][0] : '';
     cards.append(h('section', { class: 'panel card' },
       h('div', { class: 'card-head' }, icon('community'), h('h2', { text: ecTypeLabel(c.type) }), h('span', { class: `badge badge--${c.status}`, text: c.status })),
       dl(
         stack(row('Gemeinschafts-ID', h('span', { class: 'idline' }, h('span', { class: 'mono', text: c.id }), h('button', { class: 'icon-btn icon-btn--small', type: 'button', 'aria-label': 'Gemeinschafts-ID kopieren', onclick: () => copy(c.id) }, icon('copy'))))),
         row('Marktpartner', c.partner ? h('span', { class: 'mono', text: c.partner }) : null),
-        row('Richtung', c.direction),
+        row('Richtung', [...dirs].join(' und ') || null),
         row('Aufteilung', c.model === 'dynamisch' ? 'dynamisch, nach dem Verbrauch der Mitglieder' : c.model === 'statisch' ? `statisch${c.share ? `, fester Anteil ${num(c.share, 0)} %` : ''}` : c.model),
         c.status === 'beantragt' && c.requested ? row('Beantragt am', dateNum(c.requested)) : null,
         row(c.status === 'beendet' ? 'Teilnahme' : 'Teilnahme seit', c.since ? `${dateNum(c.since)}${c.until ? ` bis ${dateNum(c.until)}` : ''}` : null),
@@ -1316,6 +1372,7 @@ export function renderCommunity(body, ctx) {
           const f = currentFactor(pod, c.id);
           return h('span', { class: 'member' }, h('span', { class: 'lg-key', style: `background:${colorFor(pod.id)}` }), ` ${labelFor(pod.id)}${f != null ? `: ${num(f, 0)} %` : ''}`);
         })))),
+      communityFlows({ direction }),
     ));
   }
   // Verlauf der Teilnahmefaktoren
@@ -1332,12 +1389,12 @@ export function renderCommunity(body, ctx) {
             h('td', { text: short(x.community) }),
             h('td', { class: 'num', text: x.factor != null ? `${num(x.factor, 0)} %` : '–' })))))))));
   }
-  body.append(section('Gut zu wissen', null,
+  body.append(infoOnly(section('Gut zu wissen', null,
     h('ul', { class: 'plain-list' },
       h('li', { text: 'Den Strom aus der Gemeinschaft rechnet die Gemeinschaft selbst ab, nicht dein Lieferant.' }),
-      h('li', { text: 'Wie viel Strom du aus der Gemeinschaft bekommst, liefern die Portale von Netz Burgenland nicht. Netzblick rechnet die Netzkosten deshalb so, als käme aller Strom aus dem Netz.' }),
+      h('li', { text: 'Wie viel Strom du aus der Gemeinschaft bekommst, liefern die Portale von Netz Burgenland nicht, nur das EDA-Portal. Bis Netzblick das anbindet, rechnet es die Netzkosten so, als käme aller Strom aus dem Netz.' }),
       h('li', { text: 'Teilnahmen beantragst und beendest du über die Gemeinschaft; im Kundenportal stimmst du der Datenfreigabe zu.' })),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(CONTACT.topics.find((t) => /Bürgerenergie/.test(t.label)).url) }, icon('external'), 'Bürgerenergie bei Netz Burgenland')));
+    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(CONTACT.topics.find((t) => /Bürgerenergie/.test(t.label)).url) }, icon('external'), 'Bürgerenergie bei Netz Burgenland'))));
   body.append(edaSoon());
 }
 

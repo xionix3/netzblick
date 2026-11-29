@@ -268,6 +268,8 @@ function handleKp(method, path, data) {
             active: [
               { dataType: 'EnergyCommunityRegistration', energyCommunity: { id: DEMO_EC.beg, direction: 'C', type: 'CC', gcDisModel: 'D', share: 0, factor: 0 }, consent: { dateFrom: '2025-03-01', dateTo: '' }, request: { serviceProvider: 'CC000001', history: [{ status: 1, createdAt: '2025-02-20T09:00:00Z' }] } },
               ...(i === 0 ? [{ dataType: 'EnergyCommunityRegistration', energyCommunity: { id: DEMO_EC.eeg, direction: 'C', type: 'RC_R', gcDisModel: 'D', share: 0, factor: 0 }, consent: { dateFrom: '2026-04-01', dateTo: '' }, request: { serviceProvider: 'RC000002', history: [{ status: 1, createdAt: '2026-03-15T09:00:00Z' }] } }] : []),
+              // mit PV-Anlage: Einspeisung in die regionale EEG
+              ...(i === 0 && PV ? [{ dataType: 'EnergyCommunityRegistration', energyCommunity: { id: DEMO_EC.eeg, direction: 'G', type: 'RC_R', gcDisModel: 'D', share: 0, factor: 0 }, consent: { dateFrom: '2026-04-01', dateTo: '' }, request: { serviceProvider: 'RC000002', history: [{ status: 1, createdAt: '2026-03-15T09:00:00Z' }] } }] : []),
             ],
             open: [],
             terminated: [],

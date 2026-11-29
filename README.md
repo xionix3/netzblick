@@ -107,7 +107,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 |---|---|
 | **Strompreis** | Fixpreis (Arbeitspreis und Grundpreis) oder **dynamischer Tarif**: Börsenpreis EPEX Spot Österreich plus Aufschlag in Cent und/oder Prozent, je Viertelstunde oder Stunde. Vorlagen für aWATTar, smartENERGY, VERBUND und oekostrom. Eigener Fixpreis je Zählpunkt (z. B. Wärmepumpe) möglich. |
 | **Frühere Tarife** | Preise ändern sich und Lieferanten wechseln: Für jeden früheren Tarif trägst du ein, ab wann er galt, den Lieferanten und den Preis (fix oder dynamisch). Netzblick rechnet jede Viertelstunde mit dem damals gültigen Preis, auch bei einem Wechsel unter dem Jahr. |
-| **Einspeisung** | Mit PV-Anlage: Einspeisetarif fest oder nach Börsenpreis (Anteil und Abzug), ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. |
+| **Einspeisung** | Eigener Menüpunkt. Mit PV-Anlage: Einspeisetarif fest oder nach Börsenpreis (Anteil und Abzug), ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. Abgabe an die Energiegemeinschaft folgt mit dem EDA-Portal. |
 | **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Netzkosten** | Rechnet Netzblick selbst nach dem Preisblatt von Netz Burgenland, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. 2027 mit Übergangspauschale, ab 2028 mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt aus dem Kundenportal. |
 | **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag, 20 % USt. |
@@ -125,13 +125,13 @@ Beim ersten Start wählst du deinen Netzbetreiber. Angebunden ist derzeit **Netz
 | | |
 |---|---|
 | **Anlagen** | Zählpunktnummer, Adresse, Zählernummer, Gerät, Netztarif, Netzebene, Lastprofil, Lieferant, Vertragsbeginn, letzte Abrechnung. |
-| **Energiegemeinschaft** | Alle Teilnahmen: Art der Gemeinschaft, Gemeinschafts-ID, Marktpartner, Richtung, Aufteilung, Status, Teilnahmefaktor je Zählpunkt und Verlauf. |
+| **Energiegemeinschaft** | Alle Teilnahmen: Art der Gemeinschaft, Gemeinschafts-ID, Marktpartner, Richtung, Aufteilung, Status, Teilnahmefaktor je Zählpunkt und Verlauf. Bezug aus und Abgabe an jede EEG und BEG sind vorbereitet und kommen mit dem EDA-Portal. |
 | **Störung** | Störungsdienst und Stromnotruf direkt anrufen, Hinweise vor dem Anruf, Störungskarte, Online-Meldung. |
 | **Kontakt** | Kundentelefon, E-Mail, Kontaktformular, Servicezentren mit Karte, Themen-Links. |
 
 ### Komfort
 
-**Einfache oder ausführliche Ansicht** (einfach: nur Verbrauch und Kosten), Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus, Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
+**Einfache oder ausführliche Ansicht** (einfach: Verbrauch, Kosten und 10-kW-Grenze), Hinweise und Erklärtexte abschaltbar, Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus, Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
 
 ## Installation
 
@@ -176,7 +176,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 ## Bedienung
 
 - **Menü:** ☰ oben links oder vom linken Rand wischen. Auf dem Tablet steht es fest am Rand.
-  Verbrauch, Leistung, Kosten, Strompreis, Abrechnung, Anlagen, Energiegemeinschaft, Störung, Kontakt, Konto, Einstellungen, Info, Abmelden.
+  Verbrauch, Leistung, Kosten, Strompreis, Einspeisung, Abrechnung, Anlagen, Energiegemeinschaft, Störung, Kontakt, Konto, Einstellungen, Info, Abmelden.
 - **Zeitraum:** Leiste oben. Das Kalendersymbol öffnet einen eigenen Zeitraum mit Schnellwahl.
 - **Blättern:** Pfeile neben dem Datum oder auf der Summe wischen. Ein Tipp aufs Datum öffnet die Datumsauswahl.
 - **Zählpunkte:** Tipp auf den Namen oben (mehrere ankreuzen oder „nur dieser“), oder in der Diagrammlegende antippen.
@@ -298,7 +298,7 @@ netzblick/
 │   ├── reminder.js      Erinnerung: Zeitpunkt und Kalenderdatei
 │   ├── charts.js        Diagramme (Apache ECharts)
 │   ├── main.js          Start, Anmeldung, Menü, Verbrauchsansicht
-│   ├── pages.js         Seiten Leistung, Kosten, Strompreis, Abrechnung, Anlagen, Energiegemeinschaft, Störung, Kontakt, Konto, Info
+│   ├── pages.js         Seiten Leistung, Kosten, Strompreis, Einspeisung, Abrechnung, Anlagen, Energiegemeinschaft, Störung, Kontakt, Konto, Info
 │   ├── ui.js            DOM-Helfer, Bottom-Sheet, Rollenzählwerk, Markenzeichen
 │   ├── platform.js      Native Brücke: HTTP ohne CORS, sicherer Speicher, Teilen, Benachrichtigungen (Android und Desktop)
 │   ├── update.js        Desktop: Hinweis auf neue Versionen
@@ -348,8 +348,8 @@ flowchart LR
 
 Bei jedem Push laufen auf GitHub drei Stufen ([CI](.github/workflows/ci.yml)):
 
-1. **Unit-Tests** (`test/unit/`, 102 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Leistungspreis ab 2028 mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
-2. **Oberflächentest** (`test/e2e/smoke.mjs`, 31 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
+1. **Unit-Tests** (`test/unit/`, 105 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Leistungspreis ab 2028 mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
+2. **Oberflächentest** (`test/e2e/smoke.mjs`, 40 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, einfache Ansicht, Hinweise aus, Einspeisung, Tooltip schließt, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
 3. **Android-Build**: baut die Debug-APK.
 
 ## Releases
