@@ -18,7 +18,7 @@ import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, cl
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
-import { meterCost, sumCosts, supplierFor, tariffClassOf, projectCost, anyDynamic } from './costs.js';
+import { meterCost, sumCosts, supplierFor, supplierPeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
@@ -810,6 +810,7 @@ function costOptions(mp) {
     tariffClass: tariffClassOf(pod),
     household: !pod || !pod.loadProfileCode || pod.loadProfileCode === 'H0',
     supplier: supplierForMeter(mp),
+    supplierAt: supplierAtForMeter(mp),
     meterType: state.settings.meterType || 'three',
     // dynamischer Tarif: Börsenpreise (vorher mit ensureSpot laden)
     spotAt: state.spot ? (t, iv) => state.spot.at(t, iv) : null,
@@ -824,6 +825,14 @@ function supplierForMeter(mp) {
   const first = state.mps.find((m) => m.flows.consumption);
   if (sup && s.all && s.all.gpOnce && first && mp.id !== first.id && own.gp == null) return { ...sup, gp: 0 };
   return sup;
+}
+
+/** Mit früheren Tarifen: je Zeitpunkt der damals gültige Preis; ohne Historie null (dann gilt supplier) */
+function supplierAtForMeter(mp) {
+  if (supplierPeriods(state.settings).length < 2) return null;
+  const first = state.mps.find((m) => m.flows.consumption);
+  const notFirst = !!first && mp.id !== first.id;
+  return supplierTimeline(state.settings, mp.id, { skipGp: (t) => notFirst && t.kind === 'dynamic' && !!t.gpOnce });
 }
 
 /** Börsenpreise für einen Zeitraum laden, falls ein Zählpunkt einen dynamischen Tarif hat */

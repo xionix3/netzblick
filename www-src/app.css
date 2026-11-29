@@ -233,6 +233,15 @@ h1, h2, h3, p { margin: 0; }
 .op-chosen { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .op-chosen-label { font-size: 14px; color: var(--ink-2); }
 .op-chosen .link-btn { margin-left: auto; padding: 0; }
+/* Zeiträume: frühere Tarife */
+.period-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; }
+.period { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.period:first-child { border-top: 0; }
+.period-when { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.period-what { display: grid; gap: 2px; min-width: 0; }
+.period-what span { color: var(--ink-2); font-size: 14px; }
+.period-tag { font-size: 13px; font-weight: 600; color: var(--series-1); }
+.period--current .period-when { color: var(--ink); font-weight: 600; }
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .field input, .input, .select {

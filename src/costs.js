@@ -106,8 +106,10 @@ export function meterCost(points, o = {}) {
   const cls = o.tariffClass === 'u' ? 'u' : 'nm';
   const household = o.household !== false;
   const sup = o.supplier && (o.supplier.kind === 'dynamic' || isFinite(o.supplier.ap)) ? o.supplier : null;
-  const r = emptyCost(!!sup);
-  if (sup && sup.kind === 'dynamic') r.supplier.dynamic = true;
+  // Tarif-Historie: je Zeitpunkt der damals gültige Tarif (Wechsel unter dem Jahr)
+  const supAt = typeof o.supplierAt === 'function' ? o.supplierAt : null;
+  const r = emptyCost(!!(sup || supAt));
+  if (!supAt && sup && sup.kind === 'dynamic') r.supplier.dynamic = true;
   const finePeaks = new Map();
   for (const p of points) {
     if (p.v == null) continue;
@@ -149,17 +151,19 @@ export function meterCost(points, o = {}) {
     r.levies.eAbgabe += (p.v * (household ? l.data.eAbgabe.household : l.data.eAbgabe.other)) / 100;
     const b = l.data.beitrag[cls];
     r.levies.beitrag += (p.v * (b.ap + b.loss)) / 100;
-    if (sup && sup.kind === 'dynamic') {
-      const spot = o.spotFlat != null ? o.spotFlat : o.spotAt ? o.spotAt(p.t, o.fine ? sup.interval || 15 : 'day') : null;
+    const sp = supAt ? supAt(p.t) : sup;
+    if (sp && sp.kind === 'dynamic') {
+      r.supplier.dynamic = true;
+      const spot = o.spotFlat != null ? o.spotFlat : o.spotAt ? o.spotAt(p.t, o.fine ? sp.interval || 15 : 'day') : null;
       if (spot == null) r.supplier.missingKwh += p.v;
       else {
-        r.supplier.energy += (p.v * dynamicPrice(spot, sup, VAT)) / 100;
+        r.supplier.energy += (p.v * dynamicPrice(spot, sp, VAT)) / 100;
         r.supplier.spotKwh += p.v;
         r.supplier.spotSum += p.v * spot;
         if (!o.fine && o.spotFlat == null) r.supplier.spotApprox = true;
         if (o.spotFlat != null) r.supplier.spotFlat = true;
       }
-    } else if (sup) r.supplier.energy += (p.v * sup.ap) / 100;
+    } else if (sp) r.supplier.energy += (p.v * sp.ap) / 100;
   }
   if (o.from && o.to && o.to > o.from) {
     for (const [y, days] of daysByYear(o.from, o.to)) {
@@ -177,7 +181,14 @@ export function meterCost(points, o = {}) {
       r.levies.pauschale += pauschale;
       r.levies.beitrag += beitragYear;
       r.fixedNet += base + metering + pauschale + beitragYear;
-      if (r.supplier) r.supplier.base += ((sup.gp || 0) * 12) * share;
+      if (r.supplier && !supAt) r.supplier.base += ((sup.gp || 0) * 12) * share;
+    }
+    // Grundpreis Tag für Tag mit dem jeweils gültigen Tarif
+    if (r.supplier && supAt) {
+      for (let d = new Date(o.from.getFullYear(), o.from.getMonth(), o.from.getDate()); d < o.to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+        const x = supAt(d);
+        if (x) r.supplier.base += ((x.gp || 0) * 12) / daysInYear(d.getFullYear());
+      }
     }
     // Leistungspreis: je Monat die höchste Viertelstunde, anteilig nach Tagen im Zeitraum
     for (const m of monthsIn(o.from, o.to)) {
@@ -268,23 +279,65 @@ export function yearCost(kwh, { year = new Date().getFullYear(), peakKw = null, 
   return meterCost([{ t: mid, v: kwh }], { ...o, fine: true, finePeaks: false, peaks, from: new Date(year, 0, 1), to: new Date(year + 1, 0, 1) });
 }
 
-/** Lieferantenpreise eines Zählpunkts: eigene Werte, sonst die für alle */
-export function supplierFor(settings, id) {
-  const s = settings.supplier || {};
-  const all = s.all || {};
-  const own = (s.meters && s.meters[id]) || {};
-  const num = (x) => (x != null && isFinite(x) ? Number(x) : null);
-  // Eigener Fixpreis je Zählpunkt (z. B. Wärmepumpe) geht vor
-  if (num(own.ap) != null) return { kind: 'fixed', ap: num(own.ap), gp: num(own.gp) ?? num(all.gp) ?? 0 };
-  if (all.kind === 'dynamic') {
-    return { kind: 'dynamic', provider: all.provider || 'other', ct: num(all.ct) ?? 0, pct: num(all.pct) ?? 0, gp: num(all.dgp) ?? num(all.gp) ?? 0, interval: all.interval === 60 ? 60 : 15 };
+const num = (x) => (x != null && x !== '' && isFinite(x) ? Number(x) : null);
+
+/** Ein Tarif (aktuell oder früher) als Rechenwerte; eigener Fixpreis je Zählpunkt (z. B. Wärmepumpe) geht vor */
+function supplierOf(t, own = {}) {
+  if (num(own.ap) != null) return { kind: 'fixed', ap: num(own.ap), gp: num(own.gp) ?? num(t.gp) ?? 0 };
+  if (t.kind === 'dynamic') {
+    return { kind: 'dynamic', provider: t.provider || 'other', ct: num(t.ct) ?? 0, pct: num(t.pct) ?? 0, gp: num(t.dgp) ?? num(t.gp) ?? 0, interval: t.interval === 60 ? 60 : 15 };
   }
-  const ap = num(all.ap);
-  return ap != null ? { kind: 'fixed', ap, gp: num(own.gp) ?? num(all.gp) ?? 0 } : null;
+  const ap = num(t.ap);
+  return ap != null ? { kind: 'fixed', ap, gp: num(own.gp) ?? num(t.gp) ?? 0 } : null;
 }
 
-/** Hat irgendein Zählpunkt einen dynamischen Tarif? */
-export const anyDynamic = (settings, ids) => ids.some((id) => { const x = supplierFor(settings, id); return x && x.kind === 'dynamic'; });
+/** Aktueller Lieferantenpreis eines Zählpunkts: eigene Werte, sonst die für alle */
+export function supplierFor(settings, id) {
+  const s = settings.supplier || {};
+  return supplierOf(s.all || {}, (s.meters && s.meters[id]) || {});
+}
+
+const dayOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(`${iso}T00:00:00`) : null);
+
+/**
+ * Alle Tarife mit Beginn, aufsteigend: frühere (settings.supplier.history) und der aktuelle (settings.supplier.all).
+ * Ein Tarif gilt ab seinem Datum bis zum Beginn des nächsten. Ohne Datum beim aktuellen Tarif beginnt er
+ * am 1. Jänner nach dem letzten früheren Tarif. Vor dem ersten Datum gilt der früheste bekannte Tarif.
+ * [{ start: Date|null, tariff, name, current }]
+ */
+export function supplierPeriods(settings) {
+  const s = settings.supplier || {};
+  const past = (s.history || []).map((t) => ({ start: dayOf(t.from), tariff: t, name: t.name || '', current: false })).filter((p) => p.start);
+  past.sort((a, b) => a.start - b.start);
+  const all = s.all || {};
+  let start = dayOf(all.from);
+  if (!start && past.length) start = new Date(past[past.length - 1].start.getFullYear() + 1, 0, 1);
+  const cur = { start, tariff: all, name: (settings.contract && settings.contract.supplier) || '', current: true };
+  const list = [...past.filter((p) => !start || p.start < start), cur];
+  return list;
+}
+
+/** Tarif je Zeitpunkt für einen Zählpunkt: (t) => Rechenwerte, oder null ohne jeden Preis */
+export function supplierTimeline(settings, id, { skipGp = null } = {}) {
+  const s = settings.supplier || {};
+  const own = (s.meters && s.meters[id]) || {};
+  const periods = supplierPeriods(settings)
+    .map((p) => { const x = supplierOf(p.tariff, own); return { start: p.start, sup: x && skipGp && skipGp(p.tariff) && own.gp == null ? { ...x, gp: 0 } : x }; })
+    .filter((p) => p.sup);
+  if (!periods.length) return null;
+  if (periods.length === 1) { const only = periods[0].sup; return () => only; }
+  return (t) => {
+    let r = periods[0].sup;
+    for (const p of periods) if (!p.start || t >= p.start) r = p.sup;
+    return r;
+  };
+}
+
+/** Hat irgendein Zählpunkt (jetzt oder früher) einen dynamischen Tarif? */
+export const anyDynamic = (settings, ids) => ids.some((id) => {
+  const own = ((settings.supplier || {}).meters || {})[id] || {};
+  return supplierPeriods(settings).some((p) => { const x = supplierOf(p.tariff, own); return x && x.kind === 'dynamic'; });
+});
 
 /** Kosten auf einen längeren Zeitraum hochrechnen: Menge skaliert, Fixkosten nach Tagen */
 export function projectCost(c, { kwh, days, coveredDays }) {

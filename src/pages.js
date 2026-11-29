@@ -1,9 +1,10 @@
 // Seiten neben der Verbrauchsansicht: Anlagen, Abrechnung, Konto, Info
 import { h, icon, toast, row, brandMark, spinBrand, fillIcons } from './ui.js';
+import { editPeriod, periodList, suggestFrom } from './periods.js';
 import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
-import { yearCost, meterCost, sumCosts, supplierFor, forYear, powerCharge, tariffClassOf } from './costs.js';
+import { yearCost, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, powerCharge, tariffClassOf } from './costs.js';
 import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE } from './netzdaten.js';
 import { dynamicPrice, SPOT_SOURCE } from './spot.js';
 import { currentFactor } from './kundenportal.js';
@@ -391,6 +392,70 @@ const latestYear = (table) => {
   return Math.max(...Object.keys(table).map(Number));
 };
 
+/** Kurzbeschreibung eines Stromtarifs für Listen */
+export function tariffText(t) {
+  if (!t) return 'noch kein Preis';
+  if (t.kind === 'dynamic') {
+    const parts = [t.ct != null ? `${num(t.ct, 2)} ct` : null, t.pct ? `${num(t.pct, 1)} %` : null].filter(Boolean);
+    return `Dynamisch: Börsenpreis${parts.length ? ` + ${parts.join(' + ')}` : ''}${t.dgp != null ? `, ${euro(t.dgp)} im Monat` : ''}`;
+  }
+  if (t.ap == null) return 'noch kein Preis';
+  return `Fixpreis ${num(t.ap, 2)} ct/kWh${t.gp != null ? `, ${euro(t.gp)} im Monat` : ''}`;
+}
+
+const SUPPLIER_KINDS = [
+  { id: 'fixed', label: 'Fixpreis', fields: [
+    { key: 'ap', label: 'Arbeitspreis (Cent pro kWh)', ph: 'z. B. 14,9', required: true, min: 0 },
+    { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0 }] },
+  { id: 'dynamic', label: 'Dynamisch (Börse)', fields: [
+    { key: 'ct', label: 'Aufschlag (Cent pro kWh)', ph: 'z. B. 1,8', min: 0 },
+    { key: 'pct', label: 'Aufschlag (% auf den Börsenpreis)', ph: '0', min: 0 },
+    { key: 'dgp', label: 'Grundgebühr (Euro pro Monat)', ph: 'z. B. 4,58', min: 0 },
+    { key: 'interval', label: 'Preis gilt je', type: 'seg', options: [[15, 'Viertelstunde'], [60, 'Stunde']] }],
+  check: (o) => (o.ct == null && !o.pct ? 'Bitte den Aufschlag eintragen (Cent oder Prozent).' : null),
+  hint: 'Den Börsenpreis für diese Zeit holt Netzblick selbst.' },
+];
+
+/** Frühere Stromtarife: je Eintrag ab wann, Lieferant und Preis */
+function renderTariffHistory(ctx) {
+  const s = ctx.state.settings;
+  const hist = [...(s.supplier.history || [])].sort((a, b) => (a.from < b.from ? -1 : 1));
+  const periods = supplierPeriods(s);
+  const cur = periods[periods.length - 1];
+  const before = s.supplier.all.from || null;
+  const persist = async (list) => {
+    s.supplier.history = list.sort((a, b) => (a.from < b.from ? -1 : 1));
+    if (!s.supplier.history.length) delete s.supplier.history;
+    ctx.saveSettings();
+    toast('Gespeichert');
+    await ctx.refreshUsage();
+    ctx.renderPage();
+  };
+  const open = (i) => editPeriod({
+    title: i == null ? 'Früherer Tarif' : 'Früheren Tarif ändern',
+    item: i == null ? { kind: 'fixed' } : hist[i],
+    kinds: SUPPLIER_KINDS,
+    nameLabel: 'Lieferant',
+    namePlaceholder: 'z. B. Burgenland Energie',
+    defaultFrom: suggestFrom([...hist.map((x) => x.from), before]),
+    before,
+    intro: 'Brutto, so wie es auf Rechnung oder Preisblatt stand. Gilt bis der nächste Tarif beginnt.',
+    onSave: (o) => persist(i == null ? [...hist, o] : hist.map((x, j) => (j === i ? o : x))),
+    onDelete: i == null ? null : () => persist(hist.filter((_, j) => j !== i)),
+  });
+  const rows = [];
+  rows.push({ start: cur.start, title: cur.name || 'Aktueller Lieferant', text: tariffText(s.supplier.all), current: true });
+  for (let i = hist.length - 1; i >= 0; i--) {
+    if (before && hist[i].from >= before) continue;
+    rows.push({ start: new Date(`${hist[i].from}T00:00:00`), title: hist[i].name || 'Lieferant', text: tariffText(hist[i]), onEdit: () => open(i) });
+  }
+  const noSince = hist.length && !before;
+  return section('Frühere Tarife', 'Preise ändern sich, und vielleicht hast du gewechselt. Trag ein, was du früher gezahlt hast, dann stimmen auch die Kosten vergangener Monate.',
+    hist.length ? periodList(rows) : h('p', { class: 'hint', text: 'Noch keine früheren Tarife. Ohne Eintrag rechnet Netzblick auch die Vergangenheit mit deinem aktuellen Preis.' }),
+    noSince ? h('p', { class: 'note note--warn', text: `Trag oben ein, seit wann dein aktueller Tarif gilt. Bis dahin nimmt Netzblick den 1. Jänner ${cur.start ? cur.start.getFullYear() : ''} an.` }) : null,
+    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), 'Früheren Tarif eintragen'));
+}
+
 export function renderTariff(body, ctx) {
   const { state, names } = ctx;
   const s = state.settings;
@@ -409,6 +474,7 @@ export function renderTariff(body, ctx) {
   const nameIn = h('input', { class: 'input', type: 'text', maxlength: '60', placeholder: 'z. B. Burgenland Energie', value: contract.supplier || kpSupplier });
   const apIn = numIn(all.ap, 'z. B. 14,9');
   const gpIn = numIn(all.gp, 'z. B. 3,9');
+  const sinceIn = h('input', { class: 'input', type: 'date', value: all.from || '' });
   let tariffKind = all.kind === 'dynamic' ? 'dynamic' : 'fixed';
   let provider = all.provider || 'awattar';
   let interval = all.interval === 60 ? 60 : all.interval === 15 ? 15 : (DYNAMIC_PROVIDERS.find((p) => p.id === provider) || {}).interval || 15;
@@ -488,18 +554,21 @@ export function renderTariff(body, ctx) {
   const saveSupplier = async () => {
     const next = {
       kind: tariffKind,
+      ...(sinceIn.value ? { from: sinceIn.value } : {}),
       ap: parseInput(apIn), gp: parseInput(gpIn),
       provider, ct: parseInput(ctIn), pct: parseInput(pctIn), dgp: parseInput(dgpIn), interval,
       gpOnce: tariffKind === 'dynamic' && onceIn.checked,
     };
     if (tariffKind === 'fixed' && next.ap == null) { toast('Bitte den Arbeitspreis eintragen.'); return; }
     if (tariffKind === 'dynamic' && next.ct == null && !next.pct) { toast('Bitte den Aufschlag eintragen (Cent oder Prozent).'); return; }
+    const history = s.supplier.history || [];
+    if (next.from && history.some((x) => x.from >= next.from)) { toast('Ein früherer Tarif beginnt nach diesem Datum. Bitte die Daten prüfen.'); return; }
     const meters = {};
     for (const x of perMeter) {
       const a = parseInput(x.ap), g = parseInput(x.gp);
       if (a != null || g != null) meters[x.mp.id] = { ...(a != null ? { ap: a } : {}), ...(g != null ? { gp: g } : {}) };
     }
-    s.supplier = { all: next, meters };
+    s.supplier = { all: next, meters, ...(history.length ? { history } : {}) };
     s.contract = { ...(s.contract || {}), supplier: nameIn.value.trim() };
     s.meterType = meterType;
     if (next.ap != null || tariffKind === 'dynamic' || Object.keys(meters).length) { delete s.pricePerKwh; delete s.feePerMonth; }
@@ -518,6 +587,7 @@ export function renderTariff(body, ctx) {
         : 'Aus dem Kundenportal von Netz Burgenland. Hast du gerade gewechselt, trag den neuen Lieferanten ein.' }) : null,
       fixedBox,
       dynBox,
+      h('label', { class: 'field' }, h('span', { text: 'Gilt seit (wichtig bei einem Wechsel)' }), sinceIn),
       perMeter.length ? h('details', { class: 'more more--inline' }, h('summary', {}, 'Eigener Fixpreis je Zählpunkt, z. B. für eine Wärmepumpe'),
         ...perMeter.map((x) => h('div', { class: 'field-group' },
           h('p', { class: 'field-title' }, h('span', { class: 'lg-key', style: `background:${ctx.meterColor(x.mp)}` }), ' ', meterLabel(x.mp, names, { compact: !names[x.mp.id] })),
@@ -535,6 +605,9 @@ export function renderTariff(body, ctx) {
     body.append(section('Dein Strompreis heute und morgen', `Energiepreis mit deinem Aufschlag, brutto, je ${dynSup.interval === 60 ? 'Stunde' : 'Viertelstunde'}. Ohne Netzkosten und Abgaben.`, spotBox));
     renderSpotToday(spotBox, dynSup, ctx);
   }
+
+  /* ---- 1c) Frühere Tarife: Preise ändern sich, Wechsel unter dem Jahr */
+  body.append(renderTariffHistory(ctx));
 
   /* ---- 2) Erinnerung */
   let kind = contract.kind || 'rabatt';
@@ -630,7 +703,7 @@ export function renderTariff(body, ctx) {
       }
       const opts = ctx.costOptions(mp);
       const spotAt = opts.spotAt ? (t, iv) => opts.spotAt(realDay(t), iv) : null;
-      list.push(meterCost(pts.map((p) => ({ ...p, t: new Date(today.getFullYear(), p.t.getMonth(), p.t.getDate()) })), { fine: false, peaks, from: new Date(today.getFullYear(), 0, 1), to: new Date(today.getFullYear() + 1, 0, 1), ...opts, spotAt }));
+      list.push(meterCost(pts.map((p) => ({ ...p, t: new Date(today.getFullYear(), p.t.getMonth(), p.t.getDate()) })), { fine: false, peaks, from: new Date(today.getFullYear(), 0, 1), to: new Date(today.getFullYear() + 1, 0, 1), ...opts, supplierAt: null, spotAt }));
     }
     yearBox.textContent = '';
     if (!list.length) { yearBox.append(h('p', { class: 'empty', text: 'Noch keine Messwerte.' })); return; }

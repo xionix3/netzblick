@@ -1,7 +1,7 @@
 import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { meterCost, sumCosts, yearCost, inSnapWindow, inWinapWindow, daysByYear, forYear, supplierFor, tariffClassOf, projectCost, powerCharge, peaksByMonth, monthsIn, billingKw } from '../../src/costs.js';
+import { meterCost, sumCosts, yearCost, inSnapWindow, inWinapWindow, daysByYear, forYear, supplierFor, supplierPeriods, supplierTimeline, anyDynamic, tariffClassOf, projectCost, powerCharge, peaksByMonth, monthsIn, billingKw } from '../../src/costs.js';
 import { GRID, LEVIES, POWER_TARIFF } from '../../src/netzdaten.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
@@ -236,4 +236,36 @@ test('Seite Kosten: Monat für Monat ergibt dieselbe Jahressumme wie das ganze J
     near(parts.grid.power, whole.grid.power, 1e-9);
     near(parts.supplier.base, 36, 1e-9); // 12 × 3 €
   }
+});
+
+/* ------------------------------------------------------------------ Tarif-Historie */
+test('Tarif-Historie: Wechsel unter dem Jahr, je Tag der damals gültige Preis', () => {
+  const settings = {
+    supplier: { all: { kind: 'fixed', ap: 20, gp: 5, from: '2026-07-01' }, history: [{ from: '2025-01-01', kind: 'fixed', ap: 30, gp: 2, name: 'Alt' }] },
+    contract: { supplier: 'Neu' },
+  };
+  const ps = supplierPeriods(settings);
+  assert.deepEqual(ps.map((p) => [p.start.getFullYear(), p.start.getMonth(), p.current, p.name]), [[2025, 0, false, 'Alt'], [2026, 6, true, 'Neu']]);
+  const tl = supplierTimeline(settings, 'x');
+  assert.equal(tl(new Date(2026, 5, 30, 23)).ap, 30);
+  assert.equal(tl(new Date(2026, 6, 1)).ap, 20);
+  assert.equal(tl(new Date(2024, 0, 1)).ap, 30); // vor dem ersten Datum: frühester bekannter Tarif
+  const pts = [{ t: new Date(2026, 5, 15, 12), v: 10 }, { t: new Date(2026, 7, 15, 12), v: 10 }];
+  const c = meterCost(pts, { fine: true, supplierAt: tl, from: new Date(2026, 0, 1), to: new Date(2027, 0, 1) });
+  near(c.supplier.energy, 10 * 0.3 + 10 * 0.2);
+  near(c.supplier.base, 2 * 12 * (181 / 365) + 5 * 12 * (184 / 365));
+  // ohne Datum beim aktuellen Tarif: ab 1. Jänner nach dem letzten früheren
+  const s2 = { supplier: { all: { ap: 20 }, history: [{ from: '2024-03-01', ap: 25 }] } };
+  assert.equal(supplierTimeline(s2, 'x')(new Date(2024, 11, 31)).ap, 25);
+  assert.equal(supplierTimeline(s2, 'x')(new Date(2025, 0, 1)).ap, 20);
+  // eigener Fixpreis je Zählpunkt geht vor, Grundgebühr bei „nur einmal“ auf 0
+  const s3 = { ...settings, supplier: { ...settings.supplier, meters: { wp: { ap: 12 } } } };
+  assert.equal(supplierTimeline(s3, 'wp')(new Date(2025, 5, 1)).ap, 12);
+  const s4 = { supplier: { all: { kind: 'dynamic', ct: 1.8, dgp: 4, gpOnce: true } } };
+  assert.equal(supplierTimeline(s4, 'x', { skipGp: (t) => !!t.gpOnce })(new Date()).gp, 0);
+  // früher dynamisch: Börsenpreise werden gebraucht
+  assert.equal(anyDynamic({ supplier: { all: { ap: 20, from: '2026-01-01' }, history: [{ from: '2025-01-01', kind: 'dynamic', ct: 1.8 }] } }, ['x']), true);
+  assert.equal(anyDynamic({ supplier: { all: { ap: 20 } } }, ['x']), false);
+  // ohne jeden Preis
+  assert.equal(supplierTimeline({}, 'x'), null);
 });
