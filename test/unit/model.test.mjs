@@ -2,7 +2,7 @@ import { quarters, fakeHttp, MemoryStorage } from './setup.mjs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  meterPointsFrom, meterLabel, firstDataDate, DataStore, mergeSum, aggregate, seriesOnAxis, bucketAxis, applyFilters, filtersActive,
+  meterPointsFrom, meterLabel, firstDataDate, DataStore, mergeSum, mergeMax, missingBuckets, aggregate, seriesOnAxis, bucketAxis, applyFilters, filtersActive,
   computeStats, likeForLikeCut, forecast, dailyProfile, carpet, weekdayAverages, monthsByYear, DEFAULT_FILTERS, loadView,
 } from '../../src/model.js';
 import { makePeriod, addDays } from '../../src/time.js';
@@ -276,4 +276,57 @@ test('Auswahl: gespeicherte Zählpunkte prüfen, Reihenfolge wie im Portal, nie 
   assert.deepEqual(normalizeSelection(null, mps), ['X', 'Y', 'Z']);
   assert.equal(compactId('AT0090000000000000000000000012345'), 'AT0090…00012345');
   assert.equal(compactId('kurz'), 'kurz');
+});
+
+/* ------------------------------------------------------------ Lücken zwischen Tages- und Viertelstundenwerten */
+const dayItems = (from, to, value, skip = () => false) => {
+  const out = [];
+  for (let t = new Date(`${from}T00:00:00`); t < new Date(`${to}T00:00:00`); t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)) {
+    if (skip(t)) continue;
+    out.push({ start: t.toISOString(), end: new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1).toISOString(), value });
+  }
+  return out;
+};
+const inRange = (items, u) => {
+  const a = new Date(u.searchParams.get('from'));
+  const b = new Date(u.searchParams.get('to'));
+  return items.filter((x) => new Date(x.start) >= a && new Date(x.start) < b);
+};
+
+test('Laden: Tageswerte beginnen später als die Viertelstundenwerte → Jahr wird aus den Viertelstunden ergänzt', async () => {
+  const { store, http } = storeWith([valueRoute((vid, tp, u) => {
+    if (vid.endsWith('1.8.2*H24')) return seriesResponse(vid, []);
+    if (vid.endsWith('1.8.1*H24')) return seriesResponse(vid, inRange(dayItems('2023-10-01', '2024-01-01', 2), u));
+    return seriesResponse(vid, inRange(dayItems('2023-06-21', '2024-01-01', 2), u)); // 15-min-Register, als Tageswerte
+  })]);
+  const mp = meterPointsFrom([ACCOUNT])[0];
+  const r = await store.load(mp, 'consumption', d('2023-01-01'), d('2024-01-01'), 'daily');
+  assert.equal(r.points.filter((p) => p.v != null).length, 194, '21.6. bis 31.12.');
+  assert.ok(r.source.includes('H15') && r.source.includes('H24'));
+  assert.ok(http.calls.some((c) => new URL(c.url).searchParams.get('valueIdentifier').endsWith('H15')));
+});
+
+test('Laden: Lücke in den Viertelstundenwerten → Tageswerte füllen; ohne Lücke keine zusätzliche Abfrage', async () => {
+  const march = (t) => t.getMonth() === 2;
+  const { store, http } = storeWith([valueRoute((vid, tp, u) => {
+    if (vid.endsWith('1.8.2*H24')) return seriesResponse(vid, []);
+    if (vid.endsWith('1.8.1*H24')) return seriesResponse(vid, inRange(dayItems('2024-01-01', '2025-01-01', 3), u));
+    return seriesResponse(vid, inRange(dayItems('2024-01-01', '2025-01-01', 3, march), u));
+  })]);
+  const mp = meterPointsFrom([ACCOUNT])[0];
+  const r = await store.load(mp, 'consumption', d('2024-01-01'), d('2025-01-01'), 'daily');
+  assert.equal(r.points.filter((p) => p.v != null).length, 366);
+  const { store: s2, http: h2 } = storeWith([valueRoute((vid, tp, u) => seriesResponse(vid, inRange(dayItems('2025-01-01', '2026-01-01', 3), u)))]);
+  const r2 = await s2.load(mp, 'consumption', d('2025-01-01'), d('2026-01-01'), 'daily');
+  assert.equal(r2.points.length, 365);
+  assert.equal(h2.calls.length, 1, 'vollständig: nur die Viertelstundenwerte');
+  assert.ok(http.calls.length >= 2);
+});
+
+test('mergeMax und missingBuckets: Teilmonat aus der einen Quelle, voller Monat aus der anderen', () => {
+  const a = [{ t: new Date(2023, 5, 1), v: 40 }, { t: new Date(2023, 6, 1), v: 300 }];
+  const b = [{ t: new Date(2023, 5, 1), v: 280 }, { t: new Date(2023, 7, 1), v: 310 }];
+  const m = mergeMax(a, b, 'monthly');
+  assert.deepEqual(m.map((p) => p.v), [280, 300, 310]);
+  assert.equal(missingBuckets(m, new Date(2023, 5, 1), new Date(2023, 9, 1), 'monthly'), 1); // September fehlt
 });

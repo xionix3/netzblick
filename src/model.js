@@ -100,7 +100,11 @@ export class DataStore {
     const key = `${mp.id}|${reg.id}|${timeParameter}|${from.getTime()}|${to.getTime()}`;
     const stable = Date.now() - to.getTime() > stableAfter;
     const maxAge = stable ? 30 * 86400000 : 20 * 60000;
-    const hit = cacheGet(key, maxAge);
+    let hit = cacheGet(key, maxAge);
+    // Lückenhafte Tages- oder Monatswerte nicht 30 Tage festhalten, sondern nach 6 Stunden neu fragen
+    const effFrom = reg.start > from ? reg.start : from;
+    const effTo = reg.end < to ? reg.end : to;
+    if (hit && hit.fresh && stable && timeParameter !== 'original' && effFrom < effTo && missingBuckets(hit.value, effFrom, effTo, timeParameter) > 0) hit = cacheGet(key, 6 * 3600000);
     if (hit && (hit.fresh || this.offline) && !force) return hit.value;
     if (this.pending.has(key)) return this.pending.get(key);
     const p = this.api
@@ -132,14 +136,22 @@ export class DataStore {
     const q = f.q15;
     const covers = q && q.start <= from;
     const overlaps = q && q.start < to;
+    const tp = res === 'original' ? 'daily' : res;
+    const dailyIds = f.daily.map((r) => r.id).join('+');
+    const dailySum = async () => mergeSum(await Promise.all(f.daily.map((r) => this.fetchSeries(mp, r, from, to, tp, { force }))));
     if (q && (covers || (res === 'original' && preferFine && overlaps))) {
       const pts = await this.fetchSeries(mp, q, from, to, res, { force });
-      return { points: pts, fine: res === 'original', source: q.id };
+      // Lücken in den Viertelstundenwerten (Tag, Monat, Jahr) mit den Tageswerten füllen
+      if (res === 'original' || !f.daily.length || !missingBuckets(pts, from, to, tp)) return { points: pts, fine: res === 'original', source: q.id };
+      const other = await dailySum().catch(() => []);
+      return { points: mergeMax(pts, other, tp), fine: false, source: `${q.id}+${dailyIds}` };
     }
     if (f.daily.length) {
-      const tp = res === 'original' ? 'daily' : res;
-      const all = await Promise.all(f.daily.map((r) => this.fetchSeries(mp, r, from, to, tp, { force })));
-      return { points: mergeSum(all), fine: false, source: f.daily.map((r) => r.id).join('+') };
+      const pts = await dailySum();
+      // Tageswerte unvollständig (beginnen später oder haben Lücken): wo vorhanden aus den Viertelstundenwerten
+      if (!overlaps || !missingBuckets(pts, from, to, tp)) return { points: pts, fine: false, source: dailyIds };
+      const other = await this.fetchSeries(mp, q, from, to, tp, { force }).catch(() => []);
+      return { points: mergeMax(pts, other, tp), fine: false, source: `${dailyIds}+${q.id}` };
     }
     if (q) {
       const pts = await this.fetchSeries(mp, q, from, to, res, { force });
@@ -209,6 +221,36 @@ export class DataStore {
     }
     return out;
   }
+}
+
+/** Schlüssel eines Tages-, Monats- oder Jahreswerts in Ortszeit */
+const bucketKey = (t, tp) => (tp === 'yearly' ? `${t.getFullYear()}` : tp === 'monthly' ? `${t.getFullYear()}-${t.getMonth()}` : `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`);
+
+/**
+ * Wie viele Tage (Monate, Jahre) zwischen from und to haben keinen Wert?
+ * Die letzten zwei Tage zählen nicht, die liefert das Portal oft erst später.
+ */
+export function missingBuckets(points, from, to, tp) {
+  const have = new Set(points.filter((p) => p.v != null).map((p) => bucketKey(p.t, tp)));
+  const end = Math.min(to.getTime(), addDays(startOfDay(new Date()), -2).getTime());
+  let d = tp === 'yearly' ? new Date(from.getFullYear(), 0, 1) : tp === 'monthly' ? new Date(from.getFullYear(), from.getMonth(), 1) : startOfDay(from);
+  let n = 0;
+  while (d.getTime() < end) {
+    if (!have.has(bucketKey(d, tp))) n++;
+    d = tp === 'yearly' ? new Date(d.getFullYear() + 1, 0, 1) : tp === 'monthly' ? addMonths(d, 1) : addDays(d, 1);
+  }
+  return n;
+}
+
+/** Zwei Quellen für denselben Zähler zusammenführen: je Tag (Monat, Jahr) der größere Wert, so füllen sich Lücken und Teilmonate */
+export function mergeMax(a, b, tp) {
+  const map = new Map();
+  for (const p of [...a, ...b]) {
+    const k = bucketKey(p.t, tp);
+    const e = map.get(k);
+    if (!e || (p.v != null && (e.v == null || p.v > e.v))) map.set(k, p);
+  }
+  return [...map.values()].sort((x, y) => x.t - y.t);
 }
 
 /** Summiert mehrere Reihen nach Zeitstempel (z. B. Tarifregister 1.8.1 + 1.8.2 oder mehrere Zählpunkte) */
