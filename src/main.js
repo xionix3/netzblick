@@ -21,6 +21,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, tariffClassOf, projectCost, anyDynamic } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
+import { OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 
 // Web-Vorschau (ohne native Schicht): nur Demo-Daten möglich, da der Browser die Portal-API blockiert
@@ -113,6 +114,51 @@ function showLogin(message) {
   }
   const err = $('loginError');
   if (message) { err.textContent = message; err.hidden = false; } else err.hidden = true;
+  // Wer noch keinen Netzbetreiber gewählt hat, sieht zuerst die Auswahl
+  if (!message && !operatorChosen(state.settings)) showOperatorPicker();
+  else showLoginForm();
+}
+
+/* ---- Netzbetreiber: angebundene farbig, die anderen grau mit „kommt später“ */
+function showOperatorPicker() {
+  const msg = $('opMsg');
+  msg.hidden = true;
+  const item = (o, why) => {
+    const ready = !!o.ready;
+    const btn = h('button', {
+      type: 'button',
+      class: `op ${ready ? 'op--ready' : 'op--soon'}${ready && state.settings.operator === o.id ? ' is-on' : ''}`,
+      'aria-disabled': ready ? null : 'true',
+      'aria-describedby': ready ? null : 'opMsg',
+    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Auswählen' : 'kommt später' }));
+    btn.addEventListener('click', () => {
+      if (!ready) {
+        msg.textContent = why || `${o.name} ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`;
+        msg.hidden = false;
+        btn.closest('li').append(msg); // direkt unter dem angetippten Eintrag
+        return;
+      }
+      state.settings.operator = o.id;
+      saveSettings(state.settings);
+      showLoginForm();
+      $('user').focus();
+    });
+    return h('li', {}, btn);
+  };
+  $('opList').replaceChildren(...OPERATORS.map((o) => item(o)));
+  $('opFuture').replaceChildren(...FUTURE_SOURCES.map((x) => item(x, `${x.name}: ${x.why}. Netzblick bekommt dafür später eine eigene Anbindung.`)));
+  $('opPick').hidden = false;
+  $('loginForm').hidden = true;
+  $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
+}
+
+function showLoginForm() {
+  const o = currentOperator(state.settings);
+  $('opName').textContent = o.name;
+  $('loginLead').textContent = `Deine Smart-Meter-Daten von ${o.name}, übersichtlich auf Handy, Tablet und Computer.`;
+  $('loginFine').textContent = `Inoffizielle App von geister-it, nicht von ${o.name} und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von ${o.name}.`;
+  $('opPick').hidden = true;
+  $('loginForm').hidden = false;
 }
 
 async function doLogin(username, password, { remember, demo = false, silent = false, kp = null } = {}) {
@@ -124,6 +170,7 @@ async function doLogin(username, password, { remember, demo = false, silent = fa
   state.spot = new SpotStore(demo ? demoHttp : http);
   state.zoneStores = {};
   if (!demo) {
+    if (!state.settings.operator) { state.settings.operator = currentOperator(state.settings).id; saveSettings(state.settings); }
     if (remember) {
       await secure.set('username', username).catch(() => {});
       await secure.set('password', password).catch(() => {});
@@ -183,6 +230,8 @@ function bindLogin() {
     }
   });
   $('demoBtn').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
+  $('opDemo').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
+  $('opChange').addEventListener('click', () => showOperatorPicker());
 }
 
 async function logout() {

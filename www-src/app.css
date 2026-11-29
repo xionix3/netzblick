@@ -200,6 +200,39 @@ h1, h2, h3, p { margin: 0; }
 .login-title { font: 600 44px/1 var(--font-num); letter-spacing: -0.01em; }
 .login-lead { color: var(--ink-2); font-size: 17px; max-width: 32ch; }
 .form { display: grid; gap: 14px; margin-top: 12px; }
+/* Netzbetreiber-Auswahl: angebundene farbig, alle anderen grau */
+.op-pick { display: grid; gap: 10px; margin-top: 12px; }
+.op-title { font: 600 22px/1.2 var(--font-ui); }
+.op-sub { font: 600 15px/1.2 var(--font-ui); color: var(--ink-2); margin-top: 8px; }
+.op-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.op {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name state" "area state";
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--ink);
+}
+.op-name { grid-area: name; font-weight: 600; font-size: 16px; }
+.op-area { grid-area: area; font-size: 13px; color: var(--muted); }
+.op-state { grid-area: state; font-size: 13px; }
+.op--ready { border-color: var(--series-1); box-shadow: inset 4px 0 0 var(--series-1); }
+.op--ready .op-state { color: var(--series-1); font-weight: 600; }
+.op--ready.is-on { background: color-mix(in srgb, var(--series-1) 8%, var(--surface)); }
+.op--soon { background: transparent; color: var(--muted); border-style: dashed; cursor: default; }
+.op--soon .op-name { font-weight: 500; }
+.op--soon .op-state { color: var(--muted); }
+.op:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.op-msg { margin-top: 6px; font-size: 14px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.op-chosen { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.op-chosen-label { font-size: 14px; color: var(--ink-2); }
+.op-chosen .link-btn { margin-left: auto; padding: 0; }
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .field input, .input, .select {

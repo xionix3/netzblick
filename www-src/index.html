@@ -21,8 +21,22 @@
             <p class="brand-by">von geister-it</p>
           </div>
         </div>
-        <p class="login-lead">Deine Smart-Meter-Daten von Netz Burgenland, übersichtlich auf Handy, Tablet und Computer.</p>
+        <p id="loginLead" class="login-lead">Deine Smart-Meter-Daten von Netz Burgenland, übersichtlich auf Handy, Tablet und Computer.</p>
+        <div id="opPick" class="op-pick" hidden>
+          <h2 class="op-title">Wer ist dein Netzbetreiber?</h2>
+          <p class="hint">Steht auf deiner Stromrechnung. Die grauen Netzbetreiber kommen später dazu.</p>
+          <ul id="opList" class="op-list"></ul>
+          <h3 class="op-sub">Weitere Datenquellen</h3>
+          <ul id="opFuture" class="op-list"></ul>
+          <p id="opMsg" class="op-msg" role="status" hidden></p>
+          <button id="opDemo" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
+        </div>
         <form id="loginForm" class="form" novalidate>
+          <div class="op-chosen">
+            <span class="op-chosen-label">Netzbetreiber</span>
+            <b id="opName">Netz Burgenland</b>
+            <button id="opChange" class="link-btn" type="button">Ändern</button>
+          </div>
           <label class="field">
             <span>Benutzername oder E-Mail</span>
             <input id="user" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required />
@@ -52,7 +66,7 @@
           <button id="loginBtn" class="btn btn--primary" type="submit">Anmelden</button>
           <button id="demoBtn" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
         </form>
-        <p class="fineprint">Inoffizielle App von geister-it, nicht von Netz Burgenland und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von Netz Burgenland.</p>
+        <p id="loginFine" class="fineprint">Inoffizielle App von geister-it, nicht von Netz Burgenland und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von Netz Burgenland.</p>
       </div>
     </section>
 
