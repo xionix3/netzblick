@@ -326,8 +326,9 @@ Every push runs three stages on GitHub ([CI](.github/workflows/ci.yml)):
    - exchange prices and dynamic tariff (quarter hour, hourly mean, daily mean, missing prices)
    - exchange price analysis: neighbouring zones, wait times of the service, time windows, typical day
    - reminder and calendar file, version numbers
-2. **UI test** (`test/e2e/smoke.mjs`, 31 scenarios):
+2. **UI test** (`test/e2e/smoke.mjs`, 40 scenarios):
    - all periods, dark mode, filters, multi-select, chart types, power chart with 10 kW line
+   - simple view, notes switched off, feed-in page, chart tooltip closes
    - costs and reminder, exchange prices with neighbouring countries, every page
    - tablet, landscape, tall status bar, sign-out
    - checks for console errors, empty views and broken text
