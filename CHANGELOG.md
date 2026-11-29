@@ -5,6 +5,17 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.9.0] – 2026-11-29
+
+### Neu
+- **Netzbetreiber wählen:** Beim ersten Start wählst du deinen Netzbetreiber. Angebunden ist Netz Burgenland; die anderen österreichischen Netzbetreiber stehen grau in der Liste und kommen später dazu.
+- **Frühere Tarife:** Für jeden früheren Stromtarif trägst du ein, ab wann er galt, den Lieferanten und den Preis. Netzblick rechnet jeden Zeitraum mit dem damals gültigen Preis, auch bei einem Wechsel unter dem Jahr. Beim aktuellen Tarif gibt es dafür das Feld „Gilt seit“.
+- **Einspeisung:** Mit PV-Anlage trägst du deinen Einspeisetarif ein, fest oder nach Börsenpreis, auch frühere. Die Übersicht zeigt bei „Einspeisung“ deinen Erlös, die Seite Strompreis den Erlös der letzten 12 Monate.
+- Energiegemeinschaft: Das EDA-Portal ist als künftige Datenquelle vorgemerkt.
+
+### Geändert
+- **Leistungspreis erst ab Jänner 2028:** Laut Verordnungsentwurf der E-Control vom 19.11.2026 stellt Netz Burgenland am 1. Jänner 2028 um, nicht schon 2027. 2027 rechnet Netzblick mit der Übergangspauschale (82,80 € netto im Jahr, Messentgelt inklusive, Arbeitspreis 8,44 ct, Niedertarife 6,75 ct laut Entwurf der Tarifverordnung 2027).
+
 ## [1.8.9] – 2026-11-24
 
 ### Behoben

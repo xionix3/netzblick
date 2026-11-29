@@ -13,7 +13,7 @@
 
 </div>
 
-**Netzblick** zeigt deine Smart-Meter-Daten von Netz Burgenland übersichtlich auf Handy, Tablet und Computer: Verbrauch in Viertelstunden, Tagen, Monaten und Jahren, deine Leistungsspitzen für den Leistungspreis ab 2027, was dich der Strom kostet, deine Anlagen, Abrechnungen und Energiegemeinschaften. Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide.
+**Netzblick** zeigt deine Smart-Meter-Daten von Netz Burgenland übersichtlich auf Handy, Tablet und Computer: Verbrauch in Viertelstunden, Tagen, Monaten und Jahren, deine Leistungsspitzen für den Leistungspreis ab 2028, was dich der Strom kostet, deine Anlagen, Abrechnungen und Energiegemeinschaften. Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide.
 
 > Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland. Es nutzt dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
 
@@ -43,7 +43,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
     <td align="center" width="25%"><img src="docs/readme/uebersicht.png" width="200" alt="Monatsübersicht mit zwei Zählpunkten" /><br /><sub><b>Übersicht</b><br />Summe, Vergleich, Hochrechnung</sub></td>
     <td align="center" width="25%"><img src="docs/readme/tag.png" width="200" alt="Tagesansicht mit Zählerstand und Leistungskurve" /><br /><sub><b>Tag</b><br />Zählerstand und Viertelstunden</sub></td>
     <td align="center" width="25%"><img src="docs/readme/leistung-monat.png" width="200" alt="Viertelstunden eines Monats in kW mit 10-kW-Linie" /><br /><sub><b>Leistung</b><br />Viertelstunden, 10-kW-Grenze</sub></td>
-    <td align="center" width="25%"><img src="docs/readme/leistung.png" width="200" alt="Monatsspitzen und Leistungspreis ab 2027" /><br /><sub><b>Leistung ab 2027</b><br />Monatsspitzen, Kostenvergleich</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/leistung.png" width="200" alt="Monatsspitzen und Leistungspreis ab 2028" /><br /><sub><b>Leistung ab 2028</b><br />Monatsspitzen, Kostenvergleich</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/kosten.png" width="200" alt="Kostenaufstellung nach Energie, Netz und Abgaben" /><br /><sub><b>Kosten</b><br />Energie, Netz, Abgaben</sub></td>
@@ -82,14 +82,14 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | **Mehrere Zählpunkte** | Beliebig kombinierbar, in der Legende ein- und ausblenden. Ohne eigenen Namen heißt jeder Zählpunkt nach seiner Nummer. |
 | **Werte und Export** | Wertetabelle und CSV-Export (Excel-tauglich). Ersatz-, vorläufige und fehlende Werte sind markiert. |
 
-### Leistung (ab 2027)
+### Leistung (ab 2028)
 
 | | |
 |---|---|
 | **Leistungsdiagramm** | Eigenes Diagramm direkt unter dem Verbrauch: mittlere Leistung jeder Viertelstunde in kW, auch für einen ganzen Monat. Im Jahr und Gesamt die höchste Viertelstunde je Monat. |
-| **10-kW-Linie** | Oben rechts im Diagramm ein- und ausblendbar. Ab 2027 kostet der Anteil der Monatsspitze über 10 kW mehr. Die höchste Spitze ist markiert, darunter steht je Zählpunkt, wie oft sie über 10 kW lag. |
-| **Seite „Leistung“** | Monatsspitzen der letzten 13 Monate je Zählpunkt, Monate über 10 kW, Spitze im laufenden Monat, Leistungspreis pro Jahr, Netzkosten 2026 gegen ab 2027, Tipps. |
-| **Grundlage** | Entwurf der Tarifverordnung 2027 der E-Control (29.10.2026), Netzbereich Burgenland. Netz Burgenland kündigt die Umstellung für Jänner 2027 an. |
+| **10-kW-Linie** | Oben rechts im Diagramm ein- und ausblendbar. Ab Jänner 2028 kostet der Anteil der Monatsspitze über 10 kW mehr. Die höchste Spitze ist markiert, darunter steht je Zählpunkt, wie oft sie über 10 kW lag. |
+| **Seite „Leistung“** | Monatsspitzen der letzten 13 Monate je Zählpunkt, Monate über 10 kW, Spitze im laufenden Monat, Leistungspreis pro Jahr, Netzkosten 2026 gegen ab 2028, Tipps. |
+| **Grundlage** | Entwurf der Tarifverordnung 2027 der E-Control (29.10.2026), Netzbereich Burgenland. Laut Verordnungsentwurf vom 19.11.2026 stellt Netz Burgenland am 1. Jänner 2028 um; 2027 gilt noch eine Pauschale (82,80 € netto im Jahr, Messentgelt inklusive). Die Preise für 2028 sind noch nicht verordnet, Netzblick rechnet bis dahin mit denen aus dem Entwurf. |
 
 ### Börsenpreis
 
@@ -106,13 +106,19 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | | |
 |---|---|
 | **Strompreis** | Fixpreis (Arbeitspreis und Grundpreis) oder **dynamischer Tarif**: Börsenpreis EPEX Spot Österreich plus Aufschlag in Cent und/oder Prozent, je Viertelstunde oder Stunde. Vorlagen für aWATTar, smartENERGY, VERBUND und oekostrom. Eigener Fixpreis je Zählpunkt (z. B. Wärmepumpe) möglich. |
+| **Frühere Tarife** | Preise ändern sich und Lieferanten wechseln: Für jeden früheren Tarif trägst du ein, ab wann er galt, den Lieferanten und den Preis (fix oder dynamisch). Netzblick rechnet jede Viertelstunde mit dem damals gültigen Preis, auch bei einem Wechsel unter dem Jahr. |
+| **Einspeisung** | Mit PV-Anlage: Einspeisetarif fest oder nach Börsenpreis (Anteil und Abzug), ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. |
 | **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
-| **Netzkosten** | Rechnet Netzblick selbst nach dem Preisblatt von Netz Burgenland, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. Ab 2027 mit Leistungspreis aus der Monatsspitze und Winter-Niedertarif (ab Oktober 2027, 23–5 Uhr). Haushalt oder unterbrechbar kommt aus dem Kundenportal. |
+| **Netzkosten** | Rechnet Netzblick selbst nach dem Preisblatt von Netz Burgenland, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. 2027 mit Übergangspauschale, ab 2028 mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt aus dem Kundenportal. |
 | **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag, 20 % USt. |
 | **Kostenaufstellung** | In der Übersicht mit Anteilen; Kosten pro Tag und Hochrechnung auf den Zeitraum. „Was dich ein Jahr kostet“ aus den letzten 12 Monaten. |
 | **Seite „Kosten“** | Letzte 12 Monate oder ein Jahr: Summe und Anteile, Kosten je kWh, pro Monat und pro Tag, Diagramm Monat für Monat (Energie, Netz, Abgaben), Kosten je Zählpunkt, vollständige Aufstellung, Tabelle aller Monate als CSV. Gerechnet aus Viertelstundenwerten, die Niedertarife also genau. |
 | **Erinnerung** | Benachrichtigung und Hinweis, bevor Neukundenrabatt oder Vertragsbindung enden; Kalendereintrag; Link zum Tarifkalkulator der E-Control. |
 | **Abrechnung** | Laufendes Abrechnungsjahr mit Hochrechnung, gemessen gegen abgerechnet, Kosten gegen Teilbeträge, abgerechnete Jahresverbräuche, Rechnungen. |
+
+### Netzbetreiber
+
+Beim ersten Start wählst du deinen Netzbetreiber. Angebunden ist derzeit **Netz Burgenland**; die anderen österreichischen Netzbetreiber stehen grau in der Liste und kommen später dazu. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
 
 ### Netz Burgenland
 
@@ -192,7 +198,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 | **Hochrechnung** | Ø pro Tag × Tage des ganzen Zeitraums; ab 1 Tag Daten (Woche), 3 Tagen (Monat) bzw. 14 Tagen (Jahr). |
 | **Ø pro Tag** | Verbrauch ÷ Tage mit Messwerten; angebrochene Tage zählen anteilig. |
 | **Spitzenleistung** | Höchster Viertelstundenwert × 4 = mittlere Leistung in kW in dieser Viertelstunde. Bei mehreren Zählpunkten der höchste einzelne. |
-| **Leistungspreis (ab 2027)** | Je Zählpunkt und Monat die höchste Viertelstunde, auf zwei Kommastellen gerundet: bis 10 kW × 3,40 €, Anteil darüber × 5,10 € (netto, Entwurf). Beispiel 12 kW: 10 × 3,40 + 2 × 5,10 = 44,20 € netto im Monat. Unterbrechbare Zählpunkte zahlen keinen. |
+| **Leistungspreis (ab 2028)** | Je Zählpunkt und Monat die höchste Viertelstunde, auf zwei Kommastellen gerundet: bis 10 kW × 3,40 €, Anteil darüber × 5,10 € (netto, Entwurf). Beispiel 12 kW: 10 × 3,40 + 2 × 5,10 = 44,20 € netto im Monat. Unterbrechbare Zählpunkte zahlen keinen. |
 | **Grundlast** | 10-%-Wert der Viertelstundenleistung: was praktisch immer läuft. Ein guter Ansatzpunkt zum Sparen. |
 | **Nachts 22–6 Uhr** | Anteil des Verbrauchs zwischen 22 und 6 Uhr. |
 | **Kosten** | **Lieferant:** kWh × Arbeitspreis + Grundpreis anteilig (brutto, wie eingegeben). **Netz Burgenland** (Netzebene 7, netto + 20 % USt): kWh × Netznutzung, Viertelstunden von April bis September zwischen 10 und 16 Uhr zum Sommer-Niedertarif, dazu Pauschale pro Jahr und Messentgelt pro Monat anteilig. **Abgaben:** Elektrizitätsabgabe je kWh, Erneuerbaren-Förderpauschale pro Jahr, Erneuerbaren-Förderbeitrag pro Jahr und je kWh. Preise in [`src/netzdaten.js`](src/netzdaten.js). Eine Schätzung, maßgeblich ist deine Rechnung. |
@@ -282,7 +288,7 @@ netzblick/
 │   ├── api.js           Smart-Meter-API: Anmeldung, Messreihen, Spitzenleistung
 │   ├── kundenportal.js  Kundenportal: Profil, Zählpunkte, Energiegemeinschaften, Verträge, Abrechnung
 │   ├── model.js         Laden, Zwischenspeichern, Filtern, Kennzahlen, Aufteilung
-│   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis ab 2027
+│   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis ab 2028
 │   ├── costview.js      Kostenaufstellung für Übersicht und Seite „Kosten“
 │   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts)
 │   ├── spotstats.js     Auswertung der Börsenpreise: Zeitfenster, Tagesverlauf, Teppich
@@ -342,7 +348,7 @@ flowchart LR
 
 Bei jedem Push laufen auf GitHub drei Stufen ([CI](.github/workflows/ci.yml)):
 
-1. **Unit-Tests** (`test/unit/`, 96 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Leistungspreis 2027 mit Monatsspitzen und Winter-Niedertarif, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
+1. **Unit-Tests** (`test/unit/`, 102 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Leistungspreis ab 2028 mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
 2. **Oberflächentest** (`test/e2e/smoke.mjs`, 31 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
 3. **Android-Build**: baut die Debug-APK.
 

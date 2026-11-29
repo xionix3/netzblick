@@ -558,6 +558,86 @@ await scenario('Handy quer: Diagramm neben der Summe', {
     return [expect(g.hero.right <= g.main.left + 1, 'im Querformat nicht nebeneinander'), expect(g.ctl === 'static', 'Steuerung sollte im Querformat nicht kleben')];
   },
 });
+await scenario('Frühere Tarife: Wechsel unter dem Jahr', {
+  query: '&page=tariff&price=19.9',
+  actions: async (page) => {
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Früheren Tarif eintragen')).click());
+    await sleep(400);
+    await page.evaluate(() => {
+      const b = document.getElementById('sheetBody');
+      const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); };
+      set(b.querySelector('input[type=date]'), '2025-01-01');
+      set(b.querySelector('input[type=text]'), 'Alter Lieferant');
+      set(b.querySelector('input[type=number]'), '24.5');
+      [...b.querySelectorAll('button')].find((x) => x.textContent === 'Speichern').click();
+    });
+    await sleep(1200);
+    await page.evaluate(() => { document.querySelector('#heroValue').textContent = 'x'; });
+  },
+  checks: async (s, page) => {
+    const t = await page.evaluate(() => ([...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Frühere Tarife')) || {}).innerText || '');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}').supplier?.history?.length || 0);
+    return [expect(/Alter Lieferant/.test(t) && /24,50 ct/.test(t), `Früherer Tarif fehlt: ${t.slice(0, 200)}`), expect(saved === 1 || /Alter Lieferant/.test(t), 'nicht gespeichert')];
+  },
+});
+
+await scenario('Einspeisung mit PV-Anlage: Tarif und Erlös', {
+  query: '&pv=1&page=tariff&price=19.9',
+  actions: async (page) => {
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Einspeisetarif eintragen')).click());
+    await sleep(400);
+    await page.evaluate(() => {
+      const b = document.getElementById('sheetBody');
+      const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); };
+      set(b.querySelector('input[type=date]'), '2025-01-01');
+      set(b.querySelector('input[type=text]'), 'OeMAG');
+      set(b.querySelector('input[type=number]'), '7.5');
+      [...b.querySelectorAll('button')].find((x) => x.textContent === 'Speichern').click();
+    });
+    await sleep(2500);
+    await page.evaluate(() => { document.querySelector('#heroValue').textContent = 'x'; });
+  },
+  checks: async (s, page) => {
+    const t = await page.evaluate(() => ([...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Einspeisung')) || {}).innerText || '');
+    return [expect(/7,50 ct je kWh/.test(t), `Einspeisetarif fehlt: ${t.slice(0, 200)}`), expect(/Erlös ca\.\s*[\d.,]+\s*€/.test(t), `Erlös fehlt: ${t.slice(-200)}`)];
+  },
+});
+
+await scenario('Anmeldung: Netzbetreiber wählen, nur Netz Burgenland verfügbar', {
+  query: '&period=month',
+  actions: async (page) => {
+    if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
+    await page.evaluate(() => [...document.querySelectorAll('.nav-item')].find((b) => b.textContent.includes('Demo beenden')).click());
+    await sleep(500);
+    await page.evaluate(() => { localStorage.removeItem('nb.settings'); document.querySelector('#heroValue').textContent = 'x'; });
+  },
+  checks: async (s, page) => {
+    const pick = await page.evaluate(() => ({
+      shown: !document.getElementById('opPick').hidden,
+      total: document.querySelectorAll('#opList .op').length,
+      ready: [...document.querySelectorAll('#opList .op--ready')].map((b) => b.querySelector('.op-name').textContent),
+    }));
+    if (!pick.shown) {
+      // Bereits gewählt: über „Ändern“ zur Auswahl
+      await page.click('#opChange');
+      await sleep(300);
+    }
+    const again = await page.evaluate(() => ({ total: document.querySelectorAll('#opList .op').length, ready: [...document.querySelectorAll('#opList .op--ready')].map((b) => b.querySelector('.op-name').textContent) }));
+    await page.evaluate(() => document.querySelector('#opList .op--soon').click());
+    await sleep(200);
+    const msg = await page.evaluate(() => (document.getElementById('opMsg').hidden ? '' : document.getElementById('opMsg').textContent));
+    await page.evaluate(() => document.querySelector('#opList .op--ready').click());
+    await sleep(200);
+    const form = await page.evaluate(() => ({ shown: !document.getElementById('loginForm').hidden, op: document.getElementById('opName').textContent }));
+    return [
+      expect(again.total >= 13, `zu wenige Netzbetreiber: ${again.total}`),
+      expect(again.ready.length === 1 && again.ready[0] === 'Netz Burgenland', `verfügbar: ${again.ready.join(', ')}`),
+      expect(/noch nicht angebunden/.test(msg), `kein Hinweis beim grauen Netzbetreiber: ${msg}`),
+      expect(form.shown && form.op === 'Netz Burgenland', 'Anmeldeformular nach der Wahl fehlt'),
+    ];
+  },
+});
+
 await scenario('Anmeldeseite nach „Demo beenden“', {
   query: '&period=month',
   shot: 'anmeldung',

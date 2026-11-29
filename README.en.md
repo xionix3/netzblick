@@ -13,7 +13,7 @@
 
 </div>
 
-**Netzblick** shows your smart meter data from Netz Burgenland, the distribution grid operator in Burgenland (Austria), clearly on phone, tablet and computer. It covers consumption in quarter hours, days, months and years, and your power peaks for the power-based grid price from 2027. It also shows what your electricity costs, plus your installations, bills and energy communities. You sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login, and Netzblick combines both.
+**Netzblick** shows your smart meter data from Netz Burgenland, the distribution grid operator in Burgenland (Austria), clearly on phone, tablet and computer. It covers consumption in quarter hours, days, months and years, and your power peaks for the power-based grid price from 2028. It also shows what your electricity costs, plus your installations, bills and energy communities. You sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login, and Netzblick combines both.
 
 > Netzblick is a private project by geister-it and **not an official app** of Netz Burgenland. It uses the same interfaces as the web portals. If Netz Burgenland changes them, the app may stop working for a while.
 >
@@ -45,7 +45,7 @@ All images show demo mode with made-up sample data.
     <td align="center" width="25%"><img src="docs/readme/uebersicht.png" width="200" alt="Monthly overview with two metering points" /><br /><sub><b>Overview</b><br />total, comparison, forecast</sub></td>
     <td align="center" width="25%"><img src="docs/readme/tag.png" width="200" alt="Day view with meter reading and load curve" /><br /><sub><b>Day</b><br />meter reading and quarter hours</sub></td>
     <td align="center" width="25%"><img src="docs/readme/leistung-monat.png" width="200" alt="Quarter hours of a month in kW with the 10 kW line" /><br /><sub><b>Power</b><br />quarter hours, 10 kW limit</sub></td>
-    <td align="center" width="25%"><img src="docs/readme/leistung.png" width="200" alt="Monthly peaks and power price from 2027" /><br /><sub><b>Power from 2027</b><br />monthly peaks, cost comparison</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/leistung.png" width="200" alt="Monthly peaks and power price from 2028" /><br /><sub><b>Power from 2028</b><br />monthly peaks, cost comparison</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/kosten.png" width="200" alt="Cost breakdown into energy, grid and taxes" /><br /><sub><b>Costs</b><br />energy, grid, taxes</sub></td>
@@ -84,14 +84,14 @@ All images show demo mode with made-up sample data.
 | **Several meters** | Combine any metering points and toggle them in the chart legend. Without a custom name, each one is called by its metering point number. |
 | **Values and export** | Value table and CSV export (Excel-friendly). Substitute, provisional and missing values are marked. |
 
-### Power (from 2027)
+### Power (from 2028)
 
 | | |
 |---|---|
 | **Power chart** | Its own chart right below consumption: average power of every quarter hour in kW, even for a whole month. For year and all time the highest quarter hour per month. |
-| **10 kW line** | Shown or hidden at the top right of the chart. From 2027, the part of the monthly peak above 10 kW costs more. The highest peak is marked, and below the chart each meter shows how often it went above 10 kW. |
-| **"Leistung" page** | Monthly peaks of the last 13 months per meter, months above 10 kW, the peak so far this month, yearly power price, grid costs 2026 vs. from 2027, tips. |
-| **Basis** | E-Control's draft tariff regulation 2027 (29 Oct 2026), Burgenland grid area. Netz Burgenland has announced the switch for January 2027. |
+| **10 kW line** | Shown or hidden at the top right of the chart. From January 2028, the part of the monthly peak above 10 kW costs more. The highest peak is marked, and below the chart each meter shows how often it went above 10 kW. |
+| **"Leistung" page** | Monthly peaks of the last 13 months per meter, months above 10 kW, the peak so far this month, yearly power price, grid costs 2026 vs. from 2028, tips. |
+| **Basis** | E-Control's draft tariff regulation 2027 (29 Oct 2026), Burgenland grid area. According to the draft of 19 Nov 2026, Netz Burgenland switches on 1 January 2028; 2027 still has a flat fee (€82.80 net per year, metering included). Prices for 2028 are not set yet, so Netzblick uses the draft values until then. |
 
 ### Exchange price
 
@@ -108,13 +108,19 @@ All images show demo mode with made-up sample data.
 | | |
 |---|---|
 | **Electricity price** | Fixed price (energy price and base fee) or a **dynamic tariff**: EPEX Spot Austria exchange price plus a markup in cents and/or percent, per quarter hour or hour. Presets for aWATTar, smartENERGY, VERBUND and oekostrom. A fixed price per meter (e.g. a heat pump) is possible. |
+| **Earlier tariffs** | Prices change and suppliers switch: for each earlier tariff you enter when it started, the supplier and the price (fixed or dynamic). Netzblick prices every quarter hour with the tariff valid at the time, even after a switch in the middle of the year. |
+| **Feed-in** | With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. |
 | **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur/SMARD, CC BY 4.0. |
-| **Grid costs** | Calculated from Netz Burgenland's price sheet, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. From 2027 including the power price from the monthly peak and the winter low tariff (from October 2027, 11 pm–5 am). Whether a meter is a household or interruptible tariff comes from the customer portal. |
+| **Grid costs** | Calculated from Netz Burgenland's price sheet, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. 2027 with the transitional flat fee, from 2028 with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). Whether a meter is a household or interruptible tariff comes from the customer portal. |
 | **Taxes and levies** | Electricity tax, renewable energy flat fee and renewable energy contribution, 20 % VAT. |
 | **Cost breakdown** | In the overview with shares; cost per day and forecast for the period. "What a year costs you" based on the last 12 months. |
 | **"Kosten" page** | Last 12 months or a calendar year: total and shares, cost per kWh, per month and per day, month-by-month chart (energy, grid, levies), cost per meter, full breakdown, table of all months as CSV. Calculated from quarter-hour values, so low tariffs are exact. |
 | **Reminder** | Notification and in-app hint before a new-customer discount or a minimum term ends; calendar entry; link to E-Control's tariff calculator. |
 | **Billing** | Current billing year with forecast, measured vs. billed, costs vs. instalments, billed annual consumption, bills. |
+
+### Grid operators
+
+On first start you choose your grid operator. Only **Netz Burgenland** is connected so far; the other Austrian grid operators are greyed out in the list and will follow later. The EDA portal for energy communities is planned as a future data source.
 
 ### Netz Burgenland
 
@@ -180,7 +186,7 @@ Download the right file from [**Releases**](https://github.com/xionix3/netzblick
 | **Forecast** | Average per day × days of the whole period; shown from 1 day of data (week), 3 days (month) or 14 days (year). |
 | **Average per day** | Consumption ÷ days with values; partial days count proportionally. |
 | **Peak power** | Highest quarter-hour value × 4 = average power in kW during that quarter hour. With several meters, the highest single meter. |
-| **Power price (from 2027)** | Per meter and month the highest quarter hour, rounded to two decimals: up to 10 kW × €3.40, the part above × €5.10 (net, draft). Example 12 kW: 10 × 3.40 + 2 × 5.10 = €44.20 net per month. Interruptible meters pay none. |
+| **Power price (from 2028)** | Per meter and month the highest quarter hour, rounded to two decimals: up to 10 kW × €3.40, the part above × €5.10 (net, draft). Example 12 kW: 10 × 3.40 + 2 × 5.10 = €44.20 net per month. Interruptible meters pay none. |
 | **Base load** | 10th percentile of quarter-hour power: what is practically always running. A good place to start saving. |
 | **Night 10 pm–6 am** | Share of consumption between 10 pm and 6 am. |
 | **Costs** | **Supplier:** kWh × energy price + base fee pro rata (incl. VAT, as entered). **Netz Burgenland** (grid level 7, net + 20 % VAT): kWh × grid usage price, quarter hours from April to September between 10 am and 4 pm at the summer low tariff, plus the yearly flat fee and the monthly metering fee pro rata. **Levies:** electricity tax per kWh, renewable energy flat fee per year, renewable energy contribution per year and per kWh. Prices live in [`src/netzdaten.js`](src/netzdaten.js). This is an estimate; your bill is what counts. |
@@ -265,7 +271,7 @@ netzblick/
 │   ├── api.js           smart meter API: sign-in, series, peak power
 │   ├── kundenportal.js  customer portal: profile, metering points, energy communities, contracts, billing
 │   ├── model.js         loading, caching, filters, figures, breakdowns
-│   ├── costs.js         cost model: supplier, grid, levies, low tariffs, power price from 2027
+│   ├── costs.js         cost model: supplier, grid, levies, low tariffs, power price from 2028
 │   ├── costview.js      cost breakdown for the overview and the costs page
 │   ├── spot.js          EPEX Spot exchange prices for Austria and neighbours (Energy-Charts)
 │   ├── spotstats.js     exchange price analysis: time windows, typical day, carpet
@@ -315,7 +321,8 @@ Every push runs three stages on GitHub ([CI](.github/workflows/ci.yml)):
    - customer portal and energy communities
    - billing year incl. interim bills
    - cost model, checked against Netz Burgenland's comparison chart
-   - power price 2027 with monthly peaks and winter low tariff
+   - power price from 2028 with monthly peaks, transitional flat fee 2027 and winter low tariff
+   - earlier tariffs and feed-in revenue
    - exchange prices and dynamic tariff (quarter hour, hourly mean, daily mean, missing prices)
    - exchange price analysis: neighbouring zones, wait times of the service, time windows, typical day
    - reminder and calendar file, version numbers
