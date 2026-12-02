@@ -3261,7 +3261,7 @@
    ],
    "note": "April bis September 10 bis 16 Uhr 6,00 ct",
    "lastObs": "2026-08-13",
-   "ended": "2026-12-02"
+   "ended": "2026-08-13"
   },
   "ikb/ikb-comfort-plus": {
    "id": "ikb/ikb-comfort-plus",
@@ -3282,7 +3282,7 @@
     }
    ],
    "lastObs": "2026-08-13",
-   "ended": "2026-12-02"
+   "ended": "2026-08-13"
   },
   "ikb/ikb-flex-plus": {
    "id": "ikb/ikb-flex-plus",
@@ -3305,7 +3305,7 @@
     }
    ],
    "lastObs": "2026-08-13",
-   "ended": "2026-12-02"
+   "ended": "2026-08-13"
   },
   "kelag/strom-bonus": {
    "id": "kelag/strom-bonus",
@@ -3329,7 +3329,7 @@
    ],
    "eco": true,
    "lastObs": "2026-09-05",
-   "ended": "2026-12-02"
+   "ended": "2026-09-05"
   },
   "linzag/mein-strom-ideal": {
    "id": "linzag/mein-strom-ideal",
@@ -3350,7 +3350,7 @@
     }
    ],
    "lastObs": "2024-02-24",
-   "ended": "2026-12-02"
+   "ended": "2024-02-24"
   },
   "linzag/mein-naturstrom-ideal": {
    "id": "linzag/mein-naturstrom-ideal",
@@ -3372,7 +3372,7 @@
    ],
    "eco": true,
    "lastObs": "2024-02-24",
-   "ended": "2026-12-02"
+   "ended": "2024-02-24"
   },
   "gutmann/oekostrom-west": {
    "id": "gutmann/oekostrom-west",
