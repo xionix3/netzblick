@@ -47,7 +47,10 @@ async function toPage(r, url, extra = {}) {
  * Eine Quelle kann Links entdecken: {url, links: RegExp (auf Adresse oder Linktext), max} – dann kommen die
  * gefundenen Seiten (meist Preisblätter) dazu, mit label und from (Adresse der Übersicht).
  */
-export async function loadPages(adapter, fetcher = politeFetch) {
+export async function loadPages(adapter, fetcher = null) {
+  // Manche Lieferanten sperren in robots.txt alle Crawler, veröffentlichen ihre Preise aber für alle.
+  // Für diese liest Netzblick trotzdem, selten (einmal am Tag), wenige Seiten, mit offenem User-Agent.
+  fetcher = fetcher || ((u) => politeFetch(u, { robots: !adapter.ignoreRobots, minGap: adapter.ignoreRobots ? 3000 : 1000 }));
   const pages = [];
   for (const src of adapter.sources) {
     const s = typeof src === 'string' ? { url: src } : src;

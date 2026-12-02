@@ -30,8 +30,23 @@ public class WidgetBridgePlugin extends Plugin {
     @PluginMethod
     public void clear(PluginCall call) {
         Context ctx = getContext();
-        ctx.getSharedPreferences(NetzblickWidget.PREFS, Context.MODE_PRIVATE).edit().remove(NetzblickWidget.KEY).apply();
+        ctx.getSharedPreferences(NetzblickWidget.PREFS, Context.MODE_PRIVATE).edit().remove(NetzblickWidget.KEY).remove(WidgetWorker.CONFIG).apply();
+        WidgetWorker.cancel(ctx);
         NetzblickWidget.updateAll(ctx);
+        call.resolve();
+    }
+
+    /** Zählpunkte für den Abruf im Hintergrund (keine Geheimnisse: Konto-, Zählpunkt- und Register-IDs) */
+    @PluginMethod
+    public void configure(PluginCall call) {
+        String config = call.getString("config");
+        if (config == null) {
+            call.reject("config fehlt");
+            return;
+        }
+        Context ctx = getContext();
+        ctx.getSharedPreferences(NetzblickWidget.PREFS, Context.MODE_PRIVATE).edit().putString(WidgetWorker.CONFIG, config).apply();
+        if (NetzblickWidget.count(ctx) > 0) WidgetWorker.schedule(ctx, false);
         call.resolve();
     }
 }

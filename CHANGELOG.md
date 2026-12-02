@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.11.1] – 2026-12-02
+
+### Geändert
+- **Widget holt selbst:** Etwa alle 4 Stunden (mit Internet) holt das Widget die Werte im Hintergrund, auch ohne die App zu öffnen. Voraussetzung ist „Angemeldet bleiben“; die Zugangsdaten bleiben verschlüsselt im Gerät.
+
 ## [1.11.0] – 2026-12-02
 
 ### Neu

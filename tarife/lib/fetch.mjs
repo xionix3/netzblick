@@ -52,8 +52,8 @@ export function parseRobots(txt) {
 }
 
 /** → {ok, status, url (nach Weiterleitung), type, text | body (PDF), pdf} */
-export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 30000 } = {}) {
-  if (!(await robotsAllows(url))) return { ok: false, status: 'robots', url };
+export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 30000, robots = true } = {}) {
+  if (robots && !(await robotsAllows(url))) return { ok: false, status: 'robots', url };
   const host = new URL(url).host;
   for (let attempt = 0; ; attempt++) {
     const wait = (lastHit.get(host) || 0) + minGap - Date.now();

@@ -26,6 +26,23 @@ public class NetzblickWidget extends AppWidgetProvider {
         for (int id : ids) manager.updateAppWidget(id, build(context));
     }
 
+    /** erstes Widget hinzugefügt: Abruf im Hintergrund einplanen und gleich einmal holen */
+    @Override
+    public void onEnabled(Context context) {
+        WidgetWorker.schedule(context, true);
+    }
+
+    /** letztes Widget entfernt: kein Abruf mehr */
+    @Override
+    public void onDisabled(Context context) {
+        WidgetWorker.cancel(context);
+    }
+
+    static int count(Context context) {
+        int[] ids = AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, NetzblickWidget.class));
+        return ids == null ? 0 : ids.length;
+    }
+
     /** Alle Widgets neu zeichnen */
     static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);

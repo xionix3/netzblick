@@ -28,7 +28,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 | Börsenpreise EPEX Spot Österreich und Nachbarländer (öffentliche Marktdaten) | Seite Börsenpreis, Kosten beim dynamischen Tarif, Preisanzeige für heute und morgen, Tarifvergleich | Zwischenspeicher auf deinem Gerät |
 | Sonnendaten von PVGIS (öffentliche Daten der EU) | PV-Rechner | Zwischenspeicher auf deinem Gerät |
 | Tarifliste der Lieferanten (öffentliche Preise) | Tarif wählen, Tarifvergleich | Zwischenspeicher auf deinem Gerät |
-| Kennzahlen für das Widget (Verbrauch gestern und im Monat, höchste Viertelstunde) | Anzeige am Startbildschirm (Android) | auf deinem Gerät |
+| Kennzahlen für das Widget (Verbrauch gestern und im Monat, höchste Viertelstunde) | Anzeige am Startbildschirm (Android). Ist ein Widget eingerichtet und „Angemeldet bleiben“ aktiv, holt die App diese Werte etwa alle 4 Stunden im Hintergrund beim Smart-Meter-Portal, mit den verschlüsselt gespeicherten Zugangsdaten. | auf deinem Gerät |
 | Eigene Tarifangebote und Angaben im PV-Rechner (Anlagengröße, Kosten, Region) | Tarifvergleich und PV-Rechner auf der Seite Sparen | auf deinem Gerät |
 
 Die Zugangsdaten werden nur an die Portale von Netz Burgenland übertragen, genauso wie bei der Anmeldung im Web-Portal.

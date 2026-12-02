@@ -56,7 +56,7 @@ async function probeSite(site) {
     const { url, depth } = queue.shift();
     if (seen.has(url)) continue;
     seen.add(url);
-    const r = await politeFetch(url).catch((e) => ({ error: e.message }));
+    const r = await politeFetch(url, { robots: process.env.ROBOTS !== '0' }).catch((e) => ({ error: e.message }));
     n++;
     if (r.error || !r.ok) { index.push({ site, url, status: r.status || null, error: r.error || null }); log.push(`!! ${url}: ${r.status || r.error}`); continue; }
     log.push(...(await digest(r)));

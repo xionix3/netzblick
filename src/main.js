@@ -17,7 +17,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -690,6 +690,15 @@ async function updateWidgetData() {
   if (state.demo || !isNative || isIOS) return;
   const mps = state.mps.filter((m) => m.flows.consumption);
   if (!mps.length) return;
+  // für den Abruf im Hintergrund (Widget holt selbst, wenn „Angemeldet bleiben“ aktiv ist)
+  configureWidget({
+    limitKw: POWER_TARIFF.limitKw,
+    meters: mps.map((m) => {
+      const f = m.flows.consumption;
+      const daily = f.daily.length ? f.daily : f.q15 ? [f.q15] : [];
+      return { account: m.accountId, id: m.id, daily: daily.map((r) => r.id), type: (daily[0] || f.q15 || {}).type || 'MeterReadingSequence', ...(f.q15 ? { q15: f.q15.id } : {}) };
+    }),
+  });
   const today = startOfDay(new Date());
   const yesterday = addDays(today, -1);
   const mStart = new Date(today.getFullYear(), today.getMonth(), 1);

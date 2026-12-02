@@ -77,6 +77,26 @@ public class SecureStorePlugin extends Plugin {
         }
     }
 
+    /** Für das Widget (Hintergrund): einen Wert entschlüsseln, ohne Plugin-Aufruf. null, wenn nicht vorhanden. */
+    static String read(Context context, String key) {
+        String packed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null);
+        if (packed == null) return null;
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            KeyStore.Entry entry = keyStore.getEntry(KEY_ALIAS, null);
+            if (!(entry instanceof KeyStore.SecretKeyEntry)) return null;
+            String[] parts = packed.split(":", 2);
+            byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
+            byte[] encrypted = Base64.decode(parts[1], Base64.NO_WRAP);
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(Cipher.DECRYPT_MODE, ((KeyStore.SecretKeyEntry) entry).getSecretKey(), new GCMParameterSpec(128, iv));
+            return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @PluginMethod
     public void get(PluginCall call) {
         String key = call.getString("key");

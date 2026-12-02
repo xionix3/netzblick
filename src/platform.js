@@ -130,6 +130,12 @@ export async function shareFile(filename, text, mime, dialogTitle = 'Teilen') {
 /* ------------------------------------------------------------ Startbildschirm-Widget (nur Android) */
 const WidgetBridge = registerPlugin('WidgetBridge');
 
+/** Zählpunkte für den Abruf im Hintergrund (nur IDs; die Zugangsdaten liest das Widget verschlüsselt selbst) */
+export async function configureWidget(config) {
+  if (!isNative || isIOS) return;
+  try { await WidgetBridge.configure({ config: JSON.stringify(config) }); } catch { /* ältere App */ }
+}
+
 /** Kennzahlen an das Widget geben (Texte fertig formatiert); null löscht sie (Abmelden) */
 export async function updateWidget(data) {
   if (!isNative || isIOS) return;
