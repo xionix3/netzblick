@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T21:51:17.376Z",
+ "updated": "2026-12-02T21:53:07.322Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -1035,6 +1035,18 @@
      ],
      "src": "https://www.post.at/p/postenergie",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 18.12,
+     "gp": 7.19,
+     "rabatt1": 31.51,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.post.at/p/postenergie",
+     "from": "2026-12-03",
      "to": null
     }
    ],

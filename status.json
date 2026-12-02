@@ -1,7 +1,7 @@
 {
  "date": "2026-12-02",
- "ok": 62,
- "failed": 1,
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -298,10 +298,6 @@
    "tariffs": 1,
    "problems": []
   },
-  "post": {
-   "ok": false,
-   "error": "num is not defined"
-  },
   "stw-muerzzuschlag": {
    "ok": true,
    "tariffs": 2,
@@ -315,6 +311,11 @@
   "voltino": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "post": {
+   "ok": true,
+   "tariffs": 1,
    "problems": []
   }
  }
