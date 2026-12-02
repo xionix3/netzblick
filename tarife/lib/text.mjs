@@ -40,7 +40,8 @@ let pdfjs = null;
 /** PDF → Text; Zeilen nach der Höhe auf der Seite zusammengesetzt */
 export async function pdfToText(buffer) {
   if (!pdfjs) pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer).slice(), // Kopie: pdf.js übernimmt den Speicher
+    isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
