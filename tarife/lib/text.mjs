@@ -39,6 +39,35 @@ export function jsonScripts(html) {
 let pdfjs = null;
 /** PDF → Text; Zeilen nach der Höhe auf der Seite zusammengesetzt */
 export async function pdfToText(buffer) {
+  const text = await pdfText(buffer);
+  // gescannte Preisblätter (kaum Text): Texterkennung mit pdftoppm + tesseract, wenn vorhanden
+  if (text.replace(/\s+/g, '').length < 80 && process.env.OCR !== '0') {
+    const ocr = await ocrPdf(buffer).catch(() => '');
+    if (ocr.replace(/\s+/g, '').length > text.replace(/\s+/g, '').length) return ocr;
+  }
+  return text;
+}
+
+async function ocrPdf(buffer) {
+  const { execFile } = await import('node:child_process');
+  const { mkdtemp, writeFile, readdir, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const run = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 32 << 20 }, (e, out) => (e ? rej(e) : res(out))));
+  const dir = await mkdtemp(join(tmpdir(), 'ocr-'));
+  try {
+    await writeFile(join(dir, 'in.pdf'), Buffer.from(buffer));
+    await run('pdftoppm', ['-r', '250', '-png', '-l', '6', join(dir, 'in.pdf'), join(dir, 'p')]);
+    const imgs = (await readdir(dir)).filter((f) => f.endsWith('.png')).sort();
+    const parts = [];
+    for (const f of imgs) parts.push(await run('tesseract', [join(dir, f), '-', '-l', 'deu', '--psm', '6']));
+    return parts.join('\n');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function pdfText(buffer) {
   if (!pdfjs) pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer).slice(), // Kopie: pdf.js übernimmt den Speicher
     isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;

@@ -3,7 +3,7 @@
 // Aufruf: node tarife/probe.mjs <ausgabe-ordner> [url …]
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { politeFetch } from './lib/fetch.mjs';
+import { politeFetch, renderFetch, closeBrowser } from './lib/fetch.mjs';
 import { htmlToText, pdfToText } from './lib/text.mjs';
 
 const out = process.argv[2] || 'probe-out';
@@ -56,7 +56,8 @@ async function probeSite(site) {
     const { url, depth } = queue.shift();
     if (seen.has(url)) continue;
     seen.add(url);
-    const r = await politeFetch(url, { robots: process.env.ROBOTS !== '0' }).catch((e) => ({ error: e.message }));
+    const render = process.env.RENDER === '1' && !/\.pdf(\?|$)/i.test(url);
+    const r = await (render ? renderFetch(url) : politeFetch(url, { robots: process.env.ROBOTS !== '0' })).catch((e) => ({ error: e.message }));
     n++;
     if (r.error || !r.ok) { index.push({ site, url, status: r.status || null, error: r.error || null }); log.push(`!! ${url}: ${r.status || r.error}`); continue; }
     log.push(...(await digest(r)));
@@ -88,5 +89,6 @@ const queue = [...start];
 await Promise.all(Array.from({ length: Number(process.env.PARALLEL || 8) }, async () => {
   while (queue.length) await probeSite(queue.shift());
 }));
+await closeBrowser();
 for (const site of start) console.log((logs.get(site) || [`# ${site}: –`]).join('\n'));
 await writeFile(join(out, 'index.json'), JSON.stringify(index, null, 1));

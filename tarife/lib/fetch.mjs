@@ -1,4 +1,6 @@
 // Höfliches Laden: eigener User-Agent, robots.txt, höchstens eine Abfrage je Sekunde und Host, zwei Wiederholungen.
+import { statSync } from 'node:fs';
+
 export const USER_AGENT = 'Netzblick-Tarifcrawler/1.0 (+https://github.com/xionix3/netzblick; Strompreise fuer Verbraucher)';
 const lastHit = new Map();
 const robotsCache = new Map();
@@ -79,3 +81,37 @@ export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 3
     }
   }
 }
+
+// Seiten, die ihre Preise erst per Skript laden: mit einem Chrome ohne Fenster öffnen und das fertige HTML lesen.
+// Nur für Quellen mit „render: true“; der Chrome des Runners (CHROME_PATH oder üblicher Pfad) wird verwendet.
+let browser = null;
+let launching = null;
+const CHROME = () => process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => { try { return statSync(p).isFile(); } catch { return false; } });
+
+export async function renderFetch(url, { wait = 2500, timeout = 45000 } = {}) {
+  const host = new URL(url).host;
+  const gap = (lastHit.get(host) || 0) + 3000 - Date.now();
+  if (gap > 0) await sleep(gap);
+  lastHit.set(host, Date.now());
+  if (!browser) {
+    launching = launching || (async () => {
+      const { default: puppeteer } = await import('puppeteer-core');
+      const executablePath = CHROME();
+      if (!executablePath) throw new Error('kein Chrome für Seiten mit Skript gefunden (CHROME_PATH setzen)');
+      return puppeteer.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    })();
+    browser = await launching;
+  }
+  const page = await browser.newPage();
+  try {
+    await page.setExtraHTTPHeaders({ 'accept-language': 'de-AT,de;q=0.9' });
+    const res = await page.goto(url, { waitUntil: 'networkidle2', timeout });
+    await sleep(wait);
+    const html = await page.content();
+    return { ok: !!res && res.ok(), status: res ? res.status() : 'render', url: page.url(), type: 'text/html', pdf: false, text: html };
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+export async function closeBrowser() { if (browser) { await browser.close().catch(() => {}); browser = null; launching = null; } }

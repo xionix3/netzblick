@@ -3,7 +3,7 @@
 // Schreibt <daten-ordner>/store.json (alles, auch für den nächsten Lauf), tarife.json (für die App) und status.json.
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { politeFetch } from './lib/fetch.mjs';
+import { politeFetch, renderFetch, closeBrowser } from './lib/fetch.mjs';
 import { htmlToText, pdfToText } from './lib/text.mjs';
 import { emptyStore, addObservations, publicView, iso } from './lib/store.mjs';
 import { validate } from './lib/validate.mjs';
@@ -50,11 +50,12 @@ async function toPage(r, url, extra = {}) {
 export async function loadPages(adapter, fetcher = null) {
   // Manche Lieferanten sperren in robots.txt alle Crawler, veröffentlichen ihre Preise aber für alle.
   // Für diese liest Netzblick trotzdem, selten (einmal am Tag), wenige Seiten, mit offenem User-Agent.
+  const custom = !!fetcher;
   fetcher = fetcher || ((u) => politeFetch(u, { robots: !adapter.ignoreRobots, minGap: adapter.ignoreRobots ? 3000 : 1000 }));
   const pages = [];
   for (const src of adapter.sources) {
     const s = typeof src === 'string' ? { url: src } : src;
-    const r = await fetcher(s.url);
+    const r = s.render && !custom ? await renderFetch(s.url) : await fetcher(s.url);
     if (!r.ok) {
       if (s.optional) continue;
       throw new Error(`${s.url}: ${r.status}`);
@@ -79,6 +80,11 @@ async function main() {
   try { store = JSON.parse(await readFile(join(dir, 'store.json'), 'utf8')); } catch { store = emptyStore(); }
   const adapters = (await loadAdapters()).filter((a) => !only || only.has(a.id));
   const status = { date: today, ok: 0, failed: 0, suppliers: {} };
+  // Bei Teil-Läufen (--only) bleibt der Stand der übrigen Lieferanten erhalten
+  if (only) {
+    try { status.suppliers = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; } catch { /* erster Lauf */ }
+    for (const id of only) delete status.suppliers[id];
+  }
   for (const a of adapters) {
     store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
     try {
@@ -106,8 +112,11 @@ async function main() {
   store.updated = new Date().toISOString();
   await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
   await writeFile(join(dir, 'tarife.json'), JSON.stringify(publicView(store)));
+  const run = { ok: status.ok, failed: status.failed };
+  if (only) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
   await writeFile(join(dir, 'status.json'), JSON.stringify(status, null, 1));
-  console.log(`${status.ok} Lieferanten gelesen, ${status.failed} fehlgeschlagen`);
+  await closeBrowser();
+  console.log(`${run.ok} Lieferanten gelesen, ${run.failed} fehlgeschlagen`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: tarife
@@ -43,6 +44,10 @@ jobs:
 
       - run: npm ci --prefix tarife
 
+      # Texterkennung für gescannte Preisblätter (pdftoppm + tesseract)
+      - name: Texterkennung installieren
+        run: sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-deu >/dev/null
+
       - name: Datenzweig holen
         run: |
           git config user.name "Netzblick Tarife"
@@ -56,6 +61,9 @@ jobs:
             git rm -rfq .
             cp ../tarife/DATEN-README.md README.md
           fi
+
+      - name: Alten Stand merken
+        run: cp daten/status.json /tmp/status-alt.json 2>/dev/null || echo '{}' > /tmp/status-alt.json
 
       - name: Tarife lesen
         env:
@@ -77,6 +85,19 @@ jobs:
           if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
           git commit -qm "Tarife $(date -u +%F)"
           git push origin tarife-daten
+
+      # Administrator informieren: Issue mit Fehlern und den Befehlen zum Reparieren (schließt sich von selbst)
+      - name: Admin informieren
+        if: ${{ always() && github.event.inputs.archiv != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUR: ${{ github.event.inputs.nur }}
+          OWNER: ${{ github.repository_owner }}
+          OUT: /tmp/meldung
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node tarife/melden.mjs daten /tmp/status-alt.json --out=$OUT --lauf=$LAUF ${NUR:+--only=$NUR}
+          bash tarife/melden.sh
 
       - name: Zusammenfassung
         if: always()
