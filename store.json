@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T15:17:03.542Z",
+ "updated": "2026-12-02T15:19:37.018Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -20,7 +20,8 @@
    "id": "gutmann",
    "name": "Gutmann",
    "web": "https://www.gutmann.cc",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
   },
   "stw-klagenfurt": {
    "id": "stw-klagenfurt",
@@ -36,6 +37,40 @@
    "areas": [
     "tirol"
    ],
+   "lastOk": "2026-12-02"
+  },
+  "awattar": {
+   "id": "awattar",
+   "name": "aWATTar",
+   "web": "https://www.awattar.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "disk": {
+   "id": "disk",
+   "name": "disk.energy",
+   "web": "https://www.disk.energy",
+   "areas": null
+  },
+  "oekostrom": {
+   "id": "oekostrom",
+   "name": "oekostrom AG",
+   "web": "https://oekostrom.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "post": {
+   "id": "post",
+   "name": "Post ENERGIE",
+   "web": "https://www.post.at/p/postenergie",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "voltino": {
+   "id": "voltino",
+   "name": "VOLTINO",
+   "web": "https://www.voltino-gastino.at",
+   "areas": null,
    "lastOk": "2026-12-02"
   }
  },
@@ -56,13 +91,49 @@
      "validFrom": "2025-10-01",
      "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Waerme_2024_10_257566391c.pdf",
      "from": "2025-10-01",
+     "to": "2025-12-31"
+    },
+    {
+     "ap": 14.7412,
+     "gp": 0,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Waerme_2025_01_4bc6e07faa.pdf",
+     "from": "2026-01-01",
+     "to": "2026-03-31"
+    },
+    {
+     "ap": 14.5124,
+     "gp": 0,
+     "seen": [
+      "2026-04-01",
+      "2026-04-01"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Waerme_2026_04_e8d9ea1220.pdf",
+     "from": "2026-04-01",
+     "to": "2026-06-30"
+    },
+    {
+     "ap": 15.025,
+     "gp": 0,
+     "seen": [
+      "2026-07-01",
+      "2026-07-01"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Waerme_2025_07_370f6d14b6.pdf",
+     "from": "2026-07-01",
      "to": null
     }
    ],
    "note": "Zusatztarif für einen eigenen Zähler (Heizung, Wärmepumpe)",
    "newCustomers": false,
-   "lastObs": "2025-10-01",
-   "ended": "2025-10-01"
+   "lastObs": "2026-07-01",
+   "ended": "2026-07-01"
   },
   "burgenlandenergie/optima12": {
    "id": "burgenlandenergie/optima12",
@@ -80,12 +151,36 @@
      "validFrom": "2025-10-01",
      "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_2024_10_5a5fbed839.pdf",
      "from": "2025-10-01",
+     "to": "2025-12-31"
+    },
+    {
+     "ap": 16.847,
+     "gp": 5.8407,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_2025_01_76ccf7c174.pdf",
+     "from": "2026-01-01",
+     "to": "2026-06-30"
+    },
+    {
+     "ap": 17.1714,
+     "gp": 5.8544,
+     "seen": [
+      "2026-07-01",
+      "2026-07-01"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_2025_07_ac8cb93a03.pdf",
+     "from": "2026-07-01",
      "to": null
     }
    ],
    "newCustomers": false,
-   "lastObs": "2025-10-01",
-   "ended": "2025-10-01"
+   "lastObs": "2026-07-01",
+   "ended": "2026-07-01"
   },
   "burgenlandenergie/optima-basis": {
    "id": "burgenlandenergie/optima-basis",
@@ -346,6 +441,207 @@
      "to": null
     }
    ],
+   "lastObs": "2026-12-02"
+  },
+  "awattar/hourly": {
+   "id": "awattar/hourly",
+   "supplier": "awattar",
+   "name": "HOURLY",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.75,
+     "ct": 1.8,
+     "pct": 0,
+     "interval": 60,
+     "gpOnce": true,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.awattar.at/tariffs/hourly",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "gutmann/oekostrom-floater": {
+   "id": "gutmann/oekostrom-floater",
+   "supplier": "gutmann",
+   "name": "Ökostrom Floater",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 34.0207,
+     "gp": 2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://wechseln.gutmann.cc/downloads/informationsblatt-floater-oekostrom",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach EEX-Terminmarkt",
+   "lastObs": "2026-12-02"
+  },
+  "gutmann/oekostrom-spot": {
+   "id": "gutmann/oekostrom-spot",
+   "supplier": "gutmann",
+   "name": "Ökostrom Spot",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6,
+     "ct": 1.8,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-06-01",
+     "src": "https://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-spot",
+     "from": "2026-06-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "oekostrom/oeko-fair": {
+   "id": "oekostrom/oeko-fair",
+   "supplier": "oekostrom",
+   "name": "oeko Fair",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18.9,
+     "gp": 4.5,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://oekostrom.at/strom/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "oekostrom/oeko-fix": {
+   "id": "oekostrom/oeko-fix",
+   "supplier": "oekostrom",
+   "name": "oeko Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 21.24,
+     "gp": 6,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://oekostrom.at/strom/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "oekostrom/oeko-flow-1-0": {
+   "id": "oekostrom/oeko-flow-1-0",
+   "supplier": "oekostrom",
+   "name": "oeko Flow 1.0",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 28.98,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://oekostrom.at/strom/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "oekostrom/oeko-spot": {
+   "id": "oekostrom/oeko-spot",
+   "supplier": "oekostrom",
+   "name": "oeko Spot+",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 2.16,
+     "ct": 1.8,
+     "pct": 0,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://oekostrom.at/strom/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Aufschlag laut Preisblatt 1,50 ct netto",
+   "lastObs": "2026-12-02"
+  },
+  "post/strom-bonus": {
+   "id": "post/strom-bonus",
+   "supplier": "post",
+   "name": "Post Strom BONUS",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18.12,
+     "gp": 7.19,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.post.at/p/postenergie",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "im ersten Jahr 31,51 % Rabatt auf den Energiepreis",
+   "lastObs": "2026-12-02"
+  },
+  "voltino/voltino-fix-waerme-26-02": {
+   "id": "voltino/voltino-fix-waerme-26-02",
+   "supplier": "voltino",
+   "name": "VOLTINO Fix Wärme 26/02",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.28,
+     "gp": 5.4,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/Preisblatt_VOLTINO_Fix_26_02_und_Fix_Waerme_26_02_01.10.2026_V2.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "für Heizung und Wärmepumpe",
    "lastObs": "2026-12-02"
   }
  }

@@ -1,18 +1,21 @@
 {
  "date": "2026-12-02",
- "ok": 4,
+ "ok": 9,
  "failed": 1,
  "suppliers": {
+  "awattar": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "burgenlandenergie": {
    "ok": true,
-   "tariffs": 8,
-   "problems": [
-    "Optima12+: doppelt",
-    "Optima12 Wärme: doppelt",
-    "Optima12+: doppelt",
-    "Optima12 Wärme: doppelt",
-    "Optima12 Wärme: doppelt"
-   ]
+   "tariffs": 13,
+   "problems": []
+  },
+  "disk": {
+   "ok": false,
+   "error": "keine Tarife erkannt"
   },
   "gruenwelt": {
    "ok": true,
@@ -20,8 +23,19 @@
    "problems": []
   },
   "gutmann": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "oekostrom": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "post": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
   },
   "stw-klagenfurt": {
    "ok": true,
@@ -31,6 +45,11 @@
   "stadtwerke-woergl": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "voltino": {
+   "ok": true,
+   "tariffs": 1,
    "problems": []
   }
  }
