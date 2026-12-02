@@ -13,7 +13,7 @@ export default {
     if (!ap) return [];
     const n = (s) => parseFloat(s.replace(',', '.'));
     const out = { id: 'strom-bonus', name: 'Post Strom BONUS', kind: 'fixed', ap: n(ap[1]), gp: gp ? n(gp[1]) : 0, eco: true, src: pages[0].url };
-    if (pct) { out.note = `im ersten Jahr ${pct[1]} % Rabatt auf den Energiepreis`; out.rabatt1 = num(pct[1]); }
+    if (pct) { out.note = `im ersten Jahr ${pct[1]} % Rabatt auf den Energiepreis`; out.rabatt1 = n(pct[1]); }
     return [out];
   },
 };

@@ -5,6 +5,15 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.12.1] – 2026-12-02
+
+### Geändert
+- **Neukundenrabatte:** Tarife mit Rabatt im ersten Jahr (z. B. VERBUND 12 statt 18 ct, Gratistage, Prozent-Rabatte) rechnet der Tarifvergleich jetzt fürs erste Jahr ein; darunter steht, was der Tarif ab dem zweiten Jahr kostet.
+- **Eigener Tarif:** Neues Feld „Im 1. Jahr (Neukundenpreis)“. Übernimmst du einen Tarif aus der Liste, ist es schon ausgefüllt. Netzblick rechnet ab Vertragsbeginn zwölf Monate mit diesem Preis, danach mit dem regulären.
+
+### Behoben
+- **Desktop-Updates:** Windows und Linux aktualisieren sich im Programm selbst, auch wenn der Build für macOS ausfällt.
+
 ## [1.12.0] – 2026-12-02
 
 ### Neu
