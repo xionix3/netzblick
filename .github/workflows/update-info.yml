@@ -1,0 +1,25 @@
+# Update-Beschreibung (latest.json) und Prüfsummen eines bestehenden Releases neu erzeugen, z. B. wenn ein
+# Desktop-Build ausgefallen ist. Die Programme für Windows und Linux holen sich Updates über latest.json.
+name: Update-Info
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag, z. B. v1.12.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  info:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prüfsummen und Update-Beschreibung
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: bash scripts/release-pruefsummen.sh
