@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T16:33:47.730Z",
+ "updated": "2026-12-02T16:37:14.380Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -230,6 +230,27 @@
     "noe",
     "burgenland"
    ],
+   "lastOk": "2026-12-02"
+  },
+  "hofer": {
+   "id": "hofer",
+   "name": "HOFER GRÜNSTROM",
+   "web": "https://www.hofer-grünstrom.at/tarife-zum-geld-sparen",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "smartenergy": {
+   "id": "smartenergy",
+   "name": "smartENERGY",
+   "web": "https://www.smartenergy.at/smartcontrol",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "spotty": {
+   "id": "spotty",
+   "name": "spotty.app",
+   "web": "https://spotty.app/at/haushalte",
+   "areas": null,
    "lastOk": "2026-12-02"
   }
  },
@@ -801,7 +822,8 @@
     }
    ],
    "note": "für Heizung und Wärmepumpe",
-   "lastObs": "2026-12-02"
+   "lastObs": "2026-12-02",
+   "ended": "2026-12-02"
   },
   "energie-steiermark/steirerstrom-fix": {
    "id": "energie-steiermark/steirerstrom-fix",
@@ -3147,6 +3169,19 @@
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "gp": 5.5519,
+     "ct": 1.704,
+     "pct": 7,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -3174,6 +3209,19 @@
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "gp": 5.1887,
+     "ct": 1.704,
+     "pct": 7,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -3310,6 +3358,351 @@
    ],
    "eco": true,
    "lastObs": "2024-02-24"
+  },
+  "gutmann/oekostrom-west": {
+   "id": "gutmann/oekostrom-west",
+   "supplier": "gutmann",
+   "name": "Ökostrom West",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.48,
+     "gp": 4,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-06",
+     "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-west",
+     "from": "2026-10-06",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "areas": [
+    "tirol",
+    "innsbruck",
+    "vorarlberg"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "gutmann/oekostrom-ost": {
+   "id": "gutmann/oekostrom-ost",
+   "supplier": "gutmann",
+   "name": "Ökostrom Ost",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.94,
+     "gp": 4,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-06",
+     "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-ost",
+     "from": "2026-10-06",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "areas": [
+    "burgenland",
+    "wien",
+    "noe",
+    "ooe",
+    "linz",
+    "salzburg",
+    "steiermark",
+    "graz",
+    "kaernten",
+    "klagenfurt"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "hofer/fix": {
+   "id": "hofer/fix",
+   "supplier": "hofer",
+   "name": "HOFER GRÜNSTROM FIX",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.49,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2025-06-01",
+      "2026-01-07"
+     ],
+     "validFrom": "2025-06-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2601.pdf",
+     "from": "2025-06-01",
+     "to": "2026-02-19"
+    },
+    {
+     "ap": 12.59,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-02-20",
+      "2026-02-20"
+     ],
+     "validFrom": "2026-02-20",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2603.pdf",
+     "from": "2026-02-20",
+     "to": "2026-06-30"
+    },
+    {
+     "ap": 13.49,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-07-01",
+      "2026-07-01"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2607.pdf",
+     "from": "2026-07-01",
+     "to": "2026-08-31"
+    },
+    {
+     "ap": 12.59,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-09-01",
+      "2026-09-01"
+     ],
+     "validFrom": "2026-09-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2609.pdf",
+     "from": "2026-09-01",
+     "to": "2026-09-30"
+    },
+    {
+     "ap": 15.29,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-10-01",
+      "2026-10-01"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2610.pdf",
+     "from": "2026-10-01",
+     "to": "2026-10-31"
+    },
+    {
+     "ap": 19.49,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-11-01",
+      "2026-11-01"
+     ],
+     "validFrom": "2026-11-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2611.pdf",
+     "from": "2026-11-01",
+     "to": "2026-11-30"
+    },
+    {
+     "ap": 21.8,
+     "gp": 4.95,
+     "bindung": 12,
+     "seen": [
+      "2026-12-01",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2612.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Festpreis, danach FAIR",
+   "lastObs": "2026-12-02"
+  },
+  "hofer/fair": {
+   "id": "hofer/fair",
+   "supplier": "hofer",
+   "name": "HOFER GRÜNSTROM FAIR",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.95,
+     "gp": 4.95,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-09-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fair2.pdf",
+     "from": "2025-09-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "jährlich 20 € HOFER-Gutschein",
+   "lastObs": "2026-12-02"
+  },
+  "hofer/spot": {
+   "id": "hofer/spot",
+   "supplier": "hofer",
+   "name": "HOFER GRÜNSTROM SPOT",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 4.95,
+     "ct": 1.9,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-02-01",
+     "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-spot3.pdf",
+     "from": "2026-02-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "smartenergy/smartcontrol": {
+   "id": "smartenergy/smartcontrol",
+   "supplier": "smartenergy",
+   "name": "smartCONTROL",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 2.99,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.smartenergy.at/smartcontrol",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "spotty/smart-active": {
+   "id": "spotty/smart-active",
+   "supplier": "spotty",
+   "name": "Smart Active",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 2.4,
+     "ct": 1.79,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://cdn.prod.website-files.com/6a5e4144f0a44968203f1114/6af5736b63f3473395ffa600_Tarifblatt_Smart%20Active_01.07.2026.pdf",
+     "from": "2026-07-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "spotty/smart-active-pro": {
+   "id": "spotty/smart-active-pro",
+   "supplier": "spotty",
+   "name": "Smart Active Pro",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 2.4,
+     "ct": 1.79,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://cdn.prod.website-files.com/6a5e4144f0a44968203f1114/6af5731fd85a421e725ead8a_Tarifblatt_Smart%20Active%20Pro_01.07.2026.pdf",
+     "from": "2026-07-01",
+     "to": null
+    }
+   ],
+   "note": "zusätzlich monatlicher Ausgleichsenergiebeitrag",
+   "lastObs": "2026-12-02"
+  },
+  "voltino/voltino-fix-26-02": {
+   "id": "voltino/voltino-fix-26-02",
+   "supplier": "voltino",
+   "name": "VOLTINO Fix 26/02",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.28,
+     "gp": 5.88,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/Preisblatt_VOLTINO_Fix_26_02_und_Fix_Waerme_26_02_01.10.2026_V2.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "12 Monate Preisgarantie; 30 Gratis-Energietage für Neukunden",
+   "lastObs": "2026-12-02"
+  },
+  "voltino/voltino-flexi-26-02": {
+   "id": "voltino/voltino-flexi-26-02",
+   "supplier": "voltino",
+   "name": "VOLTINO Flexi 26/02",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 33.25,
+     "gp": 5.88,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/VOLTINO_Flexi_26_02_und_Flexi_Waerme_26_02_4.Quartal.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Preis je Quartal nach EEX",
+   "lastObs": "2026-12-02"
+  },
+  "voltino/voltino-flexi-26": {
+   "id": "voltino/voltino-flexi-26",
+   "supplier": "voltino",
+   "name": "VOLTINO Flexi 26",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 32.05,
+     "gp": 5.88,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/VOLTINO_Flexi_26_und_Flexi_Waerme_26_4.Quartal.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Preis je Quartal nach EEX",
+   "newCustomers": false,
+   "lastObs": "2026-12-02"
   }
  }
 }
