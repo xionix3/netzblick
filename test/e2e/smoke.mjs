@@ -829,6 +829,35 @@ await scenario('Speicher-Rechner mit vorhandener PV-Anlage', {
   },
 });
 
+await scenario('Tarifliste: Tarif wählen, früheren Tarif wählen, Neukundentarife im Vergleich', {
+  query: '&page=tariff',
+  checks: async (s, page) => {
+    const click = (re) => page.evaluate((src) => [...document.querySelectorAll('#pageBody button, #sheetBody button')].find((b) => new RegExp(src).test(b.textContent)).click(), re);
+    await click('Tarif aus der Liste wählen');
+    await page.waitForFunction(() => document.querySelectorAll('#sheetBody .cat-item').length > 0, { timeout: 10000 });
+    const items = await page.evaluate(() => [...document.querySelectorAll('#sheetBody .cat-item')].map((b) => b.textContent));
+    await click('^Fix 12');
+    await sleep(500);
+    const ap = await page.evaluate(() => [...document.querySelectorAll('#pageBody input[type=number]')][0].value);
+    const name = await page.evaluate(() => document.querySelector('#pageBody input[type=text]').value);
+    // früherer Tarif: ältester Preis von „Fix 12“
+    await click('Aus der Tarifliste');
+    await page.waitForFunction(() => document.querySelectorAll('#sheetBody .cat-item').length > 0, { timeout: 10000 });
+    await page.evaluate(() => { const d = document.querySelector('#sheetBody input[type=date]'); d.value = `${new Date().getFullYear() - 2}-06-01`; d.dispatchEvent(new Event('change')); });
+    await sleep(300);
+    const old = await page.evaluate(() => [...document.querySelectorAll('#sheetBody .cat-item')].map((b) => b.textContent).join(' | '));
+    await click('^Fix 12');
+    await sleep(800);
+    const hist = await page.evaluate(() => document.getElementById('pageBody').innerText);
+    return [
+      expect(items.some((x) => /Heimatstrom/.test(x)) && !items.some((x) => /Wasserkraft/.test(x)), `Netzgebiet nicht gefiltert: ${items.join(' | ')}`),
+      expect(ap === '15.9' && /Musterstrom Fix 12/.test(name), `Formular nicht ausgefüllt (${ap}, ${name})`),
+      expect(/24,90 ct/.test(old), `Früherer Preis fehlt: ${old.slice(0, 200)}`),
+      expect(/Musterstrom Fix 12/.test(hist) && /24,9/.test(hist), 'Früherer Tarif nicht eingetragen'),
+    ];
+  },
+});
+
 await scenario('Anmeldeseite nach „Demo beenden“', {
   query: '&period=month',
   shot: 'anmeldung',

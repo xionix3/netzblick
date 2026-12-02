@@ -22,6 +22,7 @@ const ALLOWED_HOSTS: &[&str] = &[
     "api.portal.netzburgenland.at", // Kundenportal
     "api.energy-charts.info",       // Börsenpreise
     "re.jrc.ec.europa.eu",          // PVGIS (Sonnendaten für den PV-Rechner)
+    "raw.githubusercontent.com",    // Tarifliste (Netzblick-Tarifcrawler)
     "api.github.com",               // Prüfung auf neue Versionen
 ];
 

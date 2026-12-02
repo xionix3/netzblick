@@ -10,6 +10,8 @@ import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, O
 import { dynamicPrice, SPOT_SOURCE } from './spot.js';
 import { currentFactor } from './kundenportal.js';
 import { reminderIcs, reminderTime } from './reminder.js';
+import { openCatalogPicker } from './tariffpicker.js';
+import { formValues } from './catalog.js';
 import { makePeriod, addDays, startOfDay, daysBetween } from './time.js';
 import { num, kwh, kw, euro, pct, dateNum, dateLong, time, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
@@ -521,8 +523,21 @@ function renderTariffHistory(ctx) {
   return section('Frühere Tarife', 'Preise ändern sich, und vielleicht hast du gewechselt. Trag ein, was du früher gezahlt hast, dann stimmen auch die Kosten vergangener Monate.',
     hist.length ? periodList(rows) : h('p', { class: 'hint', text: 'Noch keine früheren Tarife. Ohne Eintrag rechnet Netzblick auch die Vergangenheit mit deinem aktuellen Preis.' }),
     noSince ? h('p', { class: 'note note--warn', text: `Trag oben ein, seit wann dein aktueller Tarif gilt. Bis dahin nimmt Netzblick den 1. Jänner ${cur.start ? cur.start.getFullYear() : ''} an.` }) : null,
-    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), 'Früheren Tarif eintragen'));
+    h('div', { class: 'btn-row' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => open(null) }, icon('plus'), 'Früheren Tarif eintragen'),
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openCatalogPicker({
+        title: 'Früheren Tarif wählen',
+        operator: s.operator || 'burgenland',
+        date: suggestFrom([...hist.map((x) => x.from), before]),
+        dateLabel: 'Abgeschlossen am',
+        maxDate: before ? isoDay(addDays(new Date(`${before}T00:00:00`), -1)) : null,
+        onPick: ({ tariff, period, date, supplierName }) => {
+          if (before && date >= before) { toast('Ein früherer Tarif muss vor deinem aktuellen beginnen.'); return; }
+          persist([...hist.filter((x) => x.from !== date), { from: date, name: `${supplierName} ${tariff.name}`, ...formValues(tariff, period), catalog: tariff.id }]);
+        },
+      }) }, icon('list'), 'Aus der Tarifliste')));
 }
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const FEEDIN_KINDS = [
   { id: 'fixed', label: 'Fester Preis', fields: [
@@ -618,6 +633,7 @@ export function renderTariff(body, ctx) {
   const gpIn = numIn(all.gp, 'z. B. 3,9');
   const sinceIn = h('input', { class: 'input', type: 'date', value: all.from || '' });
   let tariffKind = all.kind === 'dynamic' ? 'dynamic' : 'fixed';
+  let catalogId = all.catalog || null; // Verweis auf die Tarifliste (für spätere Preisänderungen)
   let provider = all.provider || 'awattar';
   let interval = all.interval === 60 ? 60 : all.interval === 15 ? 15 : (DYNAMIC_PROVIDERS.find((p) => p.id === provider) || {}).interval || 15;
   const ctIn = numIn(all.ct, 'z. B. 1,8');
@@ -700,6 +716,7 @@ export function renderTariff(body, ctx) {
       ap: parseInput(apIn), gp: parseInput(gpIn),
       provider, ct: parseInput(ctIn), pct: parseInput(pctIn), dgp: parseInput(dgpIn), interval,
       gpOnce: tariffKind === 'dynamic' && onceIn.checked,
+      ...(catalogId ? { catalog: catalogId } : {}),
     };
     if (tariffKind === 'fixed' && next.ap == null) { toast('Bitte den Arbeitspreis eintragen.'); return; }
     if (tariffKind === 'dynamic' && next.ct == null && !next.pct) { toast('Bitte den Aufschlag eintragen (Cent oder Prozent).'); return; }
@@ -722,6 +739,32 @@ export function renderTariff(body, ctx) {
   body.append(section('Dein Stromlieferant', 'Nur der Energiepreis, ohne Netzkosten. Preise brutto, so wie sie im Vertrag oder auf dem Preisblatt stehen.',
     s.pricePerKwh != null ? h('p', { class: 'note note--warn', text: `Bisher war ein Gesamtpreis von ${num(s.pricePerKwh * 100, 2)} ct/kWh eingetragen. Netzblick rechnet die Netzkosten jetzt selbst; trag hier nur noch den Preis deines Lieferanten ein.` }) : null,
     h('div', { class: 'form form--inline' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openCatalogPicker({
+        title: 'Deinen Tarif wählen',
+        operator: s.operator || 'burgenland',
+        date: sinceIn.value || isoDay(new Date()),
+        dateLabel: 'Abgeschlossen am',
+        onPick: ({ tariff, period, date, supplierName }) => {
+          const v = formValues(tariff, period);
+          setTariffKind(v.kind === 'dynamic' ? 'dynamic' : 'fixed');
+          if (v.kind === 'dynamic') {
+            provider = 'other';
+            provSel.value = 'other';
+            ctIn.value = v.ct != null ? String(v.ct) : '';
+            pctIn.value = String(v.pct || 0);
+            dgpIn.value = v.dgp != null ? String(v.dgp) : '';
+            setInterval_(v.interval);
+            provInfo.textContent = `Aus der Tarifliste: ${supplierName} ${tariff.name}.`;
+          } else {
+            apIn.value = String(v.ap);
+            gpIn.value = v.gp != null ? String(v.gp) : '';
+          }
+          nameIn.value = `${supplierName} ${tariff.name}`;
+          sinceIn.value = date;
+          catalogId = tariff.id;
+          toast('Eingetragen. Bitte prüfen und speichern.');
+        },
+      }) }, icon('list'), 'Tarif aus der Liste wählen'),
       h('div', { class: 'field' }, h('span', { text: 'Tarif' }), h('div', { class: 'seg seg--small' }, ...tariffBtns)),
       h('label', { class: 'field' }, h('span', { text: 'Lieferant (optional)' }), nameIn),
       kpSupplier ? h('p', { class: 'hint', text: contract.supplier && contract.supplier.toLowerCase() !== kpSupplier.toLowerCase()

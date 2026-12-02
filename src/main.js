@@ -16,6 +16,7 @@ import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
 import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, closeSheet, toast, brandMark, spinBrand } from './ui.js';
 import { peakStats } from './analysis.js';
+import { useDemoCatalog } from './catalog.js';
 import * as savings from './savings.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
@@ -166,6 +167,7 @@ function showLoginForm() {
 
 async function doLogin(username, password, { remember, demo = false, silent = false, kp = null } = {}) {
   state.demo = demo;
+  useDemoCatalog(demo);
   state.api = new PortalApi(demo ? demoHttp : http);
   const accounts = await state.api.login(username, password);
   state.accounts = accounts;

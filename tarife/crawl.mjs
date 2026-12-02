@@ -1,0 +1,72 @@
+// Tarif-Crawler: liest die Tarife aller Lieferanten (tarife/anbieter/*.mjs) und trägt sie mit Verlauf ein.
+// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--date=JJJJ-MM-TT]
+// Schreibt <daten-ordner>/store.json (alles, auch für den nächsten Lauf), tarife.json (für die App) und status.json.
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { politeFetch } from './lib/fetch.mjs';
+import { htmlToText, pdfToText } from './lib/text.mjs';
+import { emptyStore, addObservations, publicView, iso } from './lib/store.mjs';
+import { validate } from './lib/validate.mjs';
+
+const dir = process.argv[2] || 'tarife-daten';
+const opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const today = opt.date || iso(Date.now());
+const only = opt.only ? new Set(opt.only.split(',')) : null;
+
+/** Alle Leser laden */
+export async function loadAdapters() {
+  const base = new URL('./anbieter/', import.meta.url);
+  const files = (await readdir(base)).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).sort();
+  const list = [];
+  for (const f of files) list.push((await import(new URL(f, base))).default);
+  return list;
+}
+
+/** Quellen eines Lesers laden → [{url, text, html|null, pdf}] */
+export async function loadPages(adapter, fetcher = politeFetch) {
+  const pages = [];
+  for (const src of adapter.sources) {
+    const s = typeof src === 'string' ? { url: src } : src;
+    const r = await fetcher(s.url);
+    if (!r.ok) {
+      if (s.optional) continue;
+      throw new Error(`${s.url}: ${r.status}`);
+    }
+    if (r.pdf) pages.push({ url: s.url, finalUrl: r.url, pdf: true, html: null, text: await pdfToText(r.body) });
+    else pages.push({ url: s.url, finalUrl: r.url, pdf: false, html: r.text, text: htmlToText(r.text) });
+  }
+  return pages;
+}
+
+async function main() {
+  await mkdir(dir, { recursive: true });
+  let store;
+  try { store = JSON.parse(await readFile(join(dir, 'store.json'), 'utf8')); } catch { store = emptyStore(); }
+  const adapters = (await loadAdapters()).filter((a) => !only || only.has(a.id));
+  const status = { date: today, ok: 0, failed: 0, suppliers: {} };
+  for (const a of adapters) {
+    store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
+    try {
+      const pages = await loadPages(a);
+      const raw = await a.parse(pages, { date: today });
+      const { tariffs, problems } = validate(raw, a);
+      if (!tariffs.length) throw new Error(`keine Tarife erkannt${problems.length ? `: ${problems.join('; ')}` : ''}`);
+      addObservations(store, a, tariffs.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true });
+      store.suppliers[a.id].lastOk = today;
+      status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems };
+      status.ok++;
+      console.log(`✔ ${a.name}: ${tariffs.length} Tarife${problems.length ? ` (${problems.length} verworfen)` : ''}`);
+    } catch (e) {
+      status.suppliers[a.id] = { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) };
+      status.failed++;
+      console.log(`✖ ${a.name}: ${status.suppliers[a.id].error}`);
+    }
+  }
+  store.updated = new Date().toISOString();
+  await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
+  await writeFile(join(dir, 'tarife.json'), JSON.stringify(publicView(store)));
+  await writeFile(join(dir, 'status.json'), JSON.stringify(status, null, 1));
+  console.log(`${status.ok} Lieferanten gelesen, ${status.failed} fehlgeschlagen`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

@@ -970,3 +970,15 @@ body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([dat
 .forecast--banner .forecast-text { flex: 1; display: grid; gap: 2px; }
 .forecast--banner b { font: 600 19px/1.2 var(--font-num); }
 .forecast--banner > .ic:last-child { color: var(--muted); }
+
+/* Tarifliste */
+.cat-list { display: grid; gap: 14px; max-height: 55vh; overflow-y: auto; margin-top: 4px; }
+.cat-group { display: grid; gap: 4px; }
+.cat-supplier { font-size: 13px; color: var(--muted); font-weight: 600; }
+.cat-item { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.cat-item:hover, .cat-item:focus-visible { border-color: var(--series-1); }
+.cat-name { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cat-tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+.cat-price { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cat-compare { margin-top: 16px; display: grid; gap: 10px; }
+.sub-head { font-size: 16px; margin: 4px 0 0; }

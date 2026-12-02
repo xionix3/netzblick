@@ -14,6 +14,7 @@ import { addDays, startOfDay, daysBetween } from './time.js';
 import { num, kwh, kw, watt, euro, pct, dateNum, time, WEEKDAYS_SHORT, WEEKDAYS_LONG } from './format.js';
 import { scheduleReminder, isNative, http, openExternal } from './platform.js';
 import { feedinPeriods } from './feedin.js';
+import { loadCatalog, offersFor, periodAt, supplierOf, timelineOf, priceText } from './catalog.js';
 import { loadPvYield, regionFor, regionByName, REGION_NAMES, ORIENTATIONS, PVGIS_SOURCE, pvAtFrom, yieldPerKwp } from './pvgis.js';
 
 const VAT = 1.2;
@@ -322,7 +323,7 @@ function tariffSection(ctx, mp, data) {
     h('div', { class: 'btn-row' },
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => editOffer(null) }, icon('plus'), 'Angebot eintragen'),
       mine ? null : h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.goto('tariff') }, 'Deinen Tarif eintragen')),
-    h('div', { class: 'soon-row' }, h('span', { text: 'Aktuelle Neukundentarife aller Anbieter in deinem Netz' }), h('span', { class: 'soon-tag', text: 'kommt bald' })),
+    catalogBox(ctx, mp, data, base, mine),
     infoOnly(h('p', { class: 'note', text: 'Börsentarife sind mit deinen echten Viertelstunden und den Börsenpreisen dieser Zeit gerechnet, die Vorlagen mit den Werten aus den Preisblättern der Anbieter (Stand siehe Strompreis). Bindungen, Rabatte und Preisänderungen der Anbieter sind nicht berücksichtigt.' })));
 }
 
@@ -592,3 +593,47 @@ function pvResults(ctx, mp, data, q, { feed, yieldArr }) {
   return outs;
 }
 
+
+/* ---- Neukundentarife aller Lieferanten im Netzgebiet (Tarifliste) */
+function catalogBox(ctx, mp, data, base, mine) {
+  const box = h('div', { class: 'cat-compare' }, spinnerLine('Lade die Tarife aller Lieferanten …'));
+  const operator = ctx.state.settings.operator || 'burgenland';
+  (async () => {
+    const catalog = await loadCatalog(http);
+    const offers = offersFor(catalog, operator);
+    const rows = [];
+    for (let i = 0; i < offers.length; i++) {
+      const t = offers[i];
+      const cur = periodAt(t, new Date()) || t.periods[t.periods.length - 1];
+      // variable Tarife (Monatspreis): mit den Preisen der Zeit; sonst der heutige Neukundenpreis fürs ganze Jahr
+      const c = t.kind === 'variable' && t.periods.length > 1
+        ? supplierYearCost(data.points, base, null, data.days, { supplierAt: timelineOf(t) })
+        : supplierYearCost(data.points, base, supplierOf(t, cur), data.days);
+      if (c && c.missingKwh < c.kwh * 0.05) rows.push({ t, cur, cost: c });
+      if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0));
+      if (!box.isConnected) return;
+    }
+    rows.sort((a, b) => a.cost.total - b.cost.total);
+    box.textContent = '';
+    if (!rows.length) { box.append(h('p', { class: 'empty', text: 'Für dein Netzgebiet kennt die Tarifliste gerade keine Tarife.' })); return; }
+    const shown = 8;
+    const row = (r) => h('tr', {},
+      h('td', {}, h('b', { text: r.t.supplierName }), ` ${r.t.name}`, h('br'),
+        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}` })),
+      h('td', { class: 'num', text: euro(r.cost.total) }),
+      mine ? h('td', { class: `num ${r.cost.total < mine.total ? 'is-better' : 'is-worse'}`, text: signedEuro(r.cost.total - mine.total) }) : null);
+    const tbody = h('tbody', {}, ...rows.slice(0, shown).map(row));
+    const more = rows.length > shown ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: (e) => { tbody.append(...rows.slice(shown).map(row)); e.currentTarget.remove(); } }, `Alle ${rows.length} Tarife zeigen`) : null;
+    box.append(
+      h('h3', { class: 'sub-head', text: `Neukundentarife in deinem Netz (${rows.length})` }),
+      h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--tariffs' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Lieferant und Tarif' }), h('th', { scope: 'col', class: 'num', text: 'pro Jahr' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
+        tbody)),
+      more,
+      h('p', { class: 'note', text: `Preise der Lieferanten, Stand ${catalog.updated ? dateNum(new Date(catalog.updated)) : '–'}, gelesen von deren Seiten und Preisblättern (Netzblick-Tarifcrawler), ohne Gewähr. Neukundenrabatte und Bindungen sind nicht eingerechnet.` }));
+  })().catch((e) => {
+    box.textContent = '';
+    box.append(h('p', { class: 'empty', text: e && e.message ? e.message : 'Die Tarifliste ist gerade nicht erreichbar.' }));
+  });
+  return box;
+}
