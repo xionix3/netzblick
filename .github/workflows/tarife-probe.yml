@@ -8,6 +8,14 @@ on:
         description: 'Startadressen, durch Leerzeichen getrennt (leer = tarife/start.json)'
         required: false
         default: ''
+      full:
+        description: 'Ganzen Text ins Protokoll (nur für einzelne Adressen)'
+        type: boolean
+        default: false
+      seiten:
+        description: 'Höchstens so viele Seiten je Lieferant'
+        required: false
+        default: '45'
 
 permissions:
   contents: read
@@ -21,9 +29,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: npm ci --prefix tarife
       - name: Erkunden
         env:
           URLS: ${{ github.event.inputs.urls }}
+          FULL: ${{ github.event.inputs.full == 'true' && '1' || '0' }}
+          MAX_PAGES: ${{ github.event.inputs.seiten }}
         run: node tarife/probe.mjs probe-out $URLS
       - uses: actions/upload-artifact@v7
         with:
