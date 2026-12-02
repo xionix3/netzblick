@@ -15,7 +15,7 @@ export default {
   // Landesversorger, beliefert Haushalte nur im eigenen Netzgebiet
   areas: ['salzburg'],
   sources: ['Produktblatt_StromPrivat24.pdf', 'Produktblatt_Strom_Preisfix_Privat.pdf', 'Produktblatt_Strom_Index_Privat.pdf', 'Produktblatt_Strom_FlexSpot.pdf'].map((f) => BASE + f)
-    .concat([{ url: 'https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html', optional: true }]),
+    .concat([{ url: 'https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html', optional: true }, { url: `${BASE}Preisblatt_Strom_Index_Privat.pdf`, optional: true }]),
   parse(pages) {
     const out = [];
     for (const p of pages) {
@@ -28,7 +28,14 @@ export default {
         const c = columnPairs(t);
         const until = /Preisgarantie auf den\s+Arbeitspreis und das Grundentgelt bis zum\s+(\d{1,2}\.\s*[a-zäöü]+\s+\d{4})/i.exec(t) || /bis zum\s+(\d{1,2}\.\s*[a-zäöü]+\s+\d{4})\s+eine Preisgarantie/i.exec(t);
         if (c) out.push({ id: 'strom-preisfix-privat', name: 'Strom Preisfix Privat', kind: 'fixed', ap: c.ap, gp: r4(c.gpYear / 12), eco: true, validFrom: vf, note: until ? `Preisgarantie bis ${until[1].replace(/\s+/g, ' ')}` : undefined, src: p.url });
+      } else if (/Preisblatt_Strom_Index/i.test(p.url)) {
+        // Monatsblatt „Der aktuelle Energiepreis im Dezember 2026“ (im Webarchiv je Monat → Verlauf)
+        const c = columnPairs(t);
+        const m = /Energiepreis im ([A-Za-zäÄ]+) (\d{4})/.exec(t);
+        const mi = m ? MONTHS.findIndex((x) => x.toLowerCase() === m[1].toLowerCase().replace('januar', 'jänner')) : -1;
+        if (c) out.push({ id: 'strom-index-privat', name: 'Strom Index Privat', kind: 'variable', ap: c.ap, gp: r4(c.gpYear / 12), eco: true, note: 'Monatspreis nach ÖSPI', validFrom: mi >= 0 ? `${m[2]}-${String(mi + 1).padStart(2, '0')}-01` : undefined, src: p.url });
       } else if (/strom-index-privat\.html/.test(p.url)) {
+        if (pages.some((x) => x.pdf && /Preisblatt_Strom_Index/i.test(x.url))) continue; // Monatsblatt ist genauer
         // Tarifseite: „Arbeitspreis Dezember 2026 brutto 15,97 Cent/kWh … Grundentgelt brutto 36,00 €/Jahr“
         const ap = /Arbeitspreis\s*\n\s*[A-Za-zäöüÄÖÜ]+ \d{4} brutto\s*\n\s*([\d,]+)\s*\n\s*Cent\/kWh/.exec(t);
         const gpY = numberAfter(t, /Grundentgelt\s*\n\s*brutto\s*\n/, { within: 20, max: 300 });
