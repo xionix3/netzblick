@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T15:19:37.018Z",
+ "updated": "2026-12-02T15:53:01.595Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -70,6 +70,101 @@
    "id": "voltino",
    "name": "VOLTINO",
    "web": "https://www.voltino-gastino.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "energie-steiermark": {
+   "id": "energie-steiermark",
+   "name": "Energie Steiermark",
+   "web": "https://www.e-steiermark.com",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "energieag": {
+   "id": "energieag",
+   "name": "Energie AG",
+   "web": "https://www.energieag.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "evn": {
+   "id": "evn",
+   "name": "EVN",
+   "web": "https://www.evn.at/home/strom",
+   "areas": [
+    "noe"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "ikb": {
+   "id": "ikb",
+   "name": "IKB",
+   "web": "https://www.ikb.at/energie/stromtarife-privat",
+   "areas": [
+    "innsbruck"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "kelag": {
+   "id": "kelag",
+   "name": "Kelag",
+   "web": "https://www.kelag.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "naturkraft": {
+   "id": "naturkraft",
+   "name": "Naturkraft",
+   "web": "https://www.naturkraft.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "salzburgag": {
+   "id": "salzburgag",
+   "name": "Salzburg AG",
+   "web": "https://www.salzburg-ag.at/strom/privat/stromprodukte.html",
+   "areas": [
+    "salzburg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "switch": {
+   "id": "switch",
+   "name": "switch",
+   "web": "https://www.switch.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "tiwag": {
+   "id": "tiwag",
+   "name": "TIWAG",
+   "web": "https://www.tiwag.at/privat/strom/stromprodukte/",
+   "areas": [
+    "tirol",
+    "innsbruck"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "verbund": {
+   "id": "verbund",
+   "name": "VERBUND",
+   "web": "https://www.verbund.com/de/privat/strom/verbund-strom",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "vkw": {
+   "id": "vkw",
+   "name": "vkw",
+   "web": "https://www.vkw.at/produkte/strom",
+   "areas": [
+    "vorarlberg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "web": {
+   "id": "web",
+   "name": "W.E.B Grünstrom",
+   "web": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
    "areas": null,
    "lastOk": "2026-12-02"
   }
@@ -642,6 +737,925 @@
     }
    ],
    "note": "für Heizung und Wärmepumpe",
+   "lastObs": "2026-12-02"
+  },
+  "energie-steiermark/steirerstrom-fix": {
+   "id": "energie-steiermark/steirerstrom-fix",
+   "supplier": "energie-steiermark",
+   "name": "SteirerStrom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 17.88,
+     "gp": 6.24,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.e-steiermark.com/privat/produkte/strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 31. Dezember 2027",
+   "lastObs": "2026-12-02"
+  },
+  "energie-steiermark/steirerstrom-flex": {
+   "id": "energie-steiermark/steirerstrom-flex",
+   "supplier": "energie-steiermark",
+   "name": "SteirerStrom Flex",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 33.77,
+     "gp": 4.2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.e-steiermark.com/privat/produkte/strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach EEX-Terminmarkt",
+   "lastObs": "2026-12-02"
+  },
+  "energie-steiermark/steirerstrom-spot": {
+   "id": "energie-steiermark/steirerstrom-spot",
+   "supplier": "energie-steiermark",
+   "name": "SteirerStrom Spot",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 3.82,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.e-steiermark.com/privat/produkte/strom/spottarif",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "energieag/oekostrom-spot": {
+   "id": "energieag/oekostrom-spot",
+   "supplier": "energieag",
+   "name": "Ökostrom SPOT",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.4,
+     "ct": 3,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energieag.at/privat/strom/flexible-tarife/spot",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "im 1. Jahr 1 ct Feel-Good-Bonus",
+   "lastObs": "2026-12-02"
+  },
+  "energieag/feel-good-one": {
+   "id": "energieag/feel-good-one",
+   "supplier": "energieag",
+   "name": "Feel Good One",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18.84,
+     "gp": 6.3,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energieag.at/privat/strom/standard-tarife/feelgoodone",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "40 Gratistage für Neukunden",
+   "lastObs": "2026-12-02"
+  },
+  "evn/optima-garant": {
+   "id": "evn/optima-garant",
+   "supplier": "evn",
+   "name": "Optima Garant",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 27,
+     "gp": 7.2,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.evn.at/home/strom/optimagarantstrom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "evn/optima-aktiv": {
+   "id": "evn/optima-aktiv",
+   "supplier": "evn",
+   "name": "Optima Aktiv",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 40.764,
+     "gp": 6.6242,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.evn.at/home/strom/optimaaktivstrom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach ÖSPI",
+   "lastObs": "2026-12-02"
+  },
+  "evn/optima-garant-sonne": {
+   "id": "evn/optima-garant-sonne",
+   "supplier": "evn",
+   "name": "Optima Garant Sonne",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 12.6,
+     "gp": 7.2,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.evn.at/home/strom/optimagarantsonnestrom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Sonnenzeit April bis September 10 bis 16 Uhr 8,28 ct",
+   "lastObs": "2026-12-02"
+  },
+  "ikb/ikb-dual-fix": {
+   "id": "ikb/ikb-dual-fix",
+   "supplier": "ikb",
+   "name": "IKB-dual fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.36,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.ikb.at/energie/stromtarife-privat",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "April bis September 10 bis 16 Uhr 7,68 ct",
+   "lastObs": "2026-12-02"
+  },
+  "ikb/ikb-comfort": {
+   "id": "ikb/ikb-comfort",
+   "supplier": "ikb",
+   "name": "IKB-comfort",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.36,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.ikb.at/energie/stromtarife-privat",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "ikb/ikb-flex": {
+   "id": "ikb/ikb-flex",
+   "supplier": "ikb",
+   "name": "IKB-flex",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 3,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.ikb.at/energie/stromtarife-privat",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "kelag/strom-klassik": {
+   "id": "kelag/strom-klassik",
+   "supplier": "kelag",
+   "name": "Strom Klassik",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15,
+     "gp": 5.4,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-10-01",
+     "src": "https://www.kelag.at/privatkunden/strom.htm",
+     "from": "2025-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "kelag/strom-energiezukunft": {
+   "id": "kelag/strom-energiezukunft",
+   "supplier": "kelag",
+   "name": "Strom Energiezukunft",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15,
+     "gp": 5.4,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-10-01",
+     "src": "https://www.kelag.at/privatkunden/strom.htm",
+     "from": "2025-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "nur mit Wärmepumpe oder E-Auto; ab 3.501 kWh 11,40 ct",
+   "lastObs": "2026-12-02"
+  },
+  "kelag/strom-pro": {
+   "id": "kelag/strom-pro",
+   "supplier": "kelag",
+   "name": "Strom Pro",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.4,
+     "ct": 1.92,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-06-29",
+     "src": "https://www.kelag.at/privatkunden/strom.htm",
+     "from": "2026-06-29",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "naturkraft/oekostrom-garant": {
+   "id": "naturkraft/oekostrom-garant",
+   "supplier": "naturkraft",
+   "name": "ÖkoStrom Garant 8.0",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 24,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "naturkraft/oekostrom-aktiv": {
+   "id": "naturkraft/oekostrom-aktiv",
+   "supplier": "naturkraft",
+   "name": "ÖkoStrom Aktiv 1.0",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 43.296,
+     "gp": 6.6242,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach ÖSPI",
+   "lastObs": "2026-12-02"
+  },
+  "naturkraft/naturstrom-garant": {
+   "id": "naturkraft/naturstrom-garant",
+   "supplier": "naturkraft",
+   "name": "NaturStrom Garant 8.0",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 24.6,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "naturkraft/naturstrom-aktiv": {
+   "id": "naturkraft/naturstrom-aktiv",
+   "supplier": "naturkraft",
+   "name": "NaturStrom Aktiv 1.0",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 43.896,
+     "gp": 6.6242,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach ÖSPI",
+   "lastObs": "2026-12-02"
+  },
+  "naturkraft/oekostrom-voll-aktiv": {
+   "id": "naturkraft/oekostrom-voll-aktiv",
+   "supplier": "naturkraft",
+   "name": "ÖkoStrom Voll Aktiv 1.0",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6.6242,
+     "ct": 1.704,
+     "pct": 7,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "salzburgag/strom-index-privat": {
+   "id": "salzburgag/strom-index-privat",
+   "supplier": "salzburgag",
+   "name": "Strom Index Privat",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 13.1479,
+     "gp": 3,
+     "seen": [
+      "2025-01-01",
+      "2025-01-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-01-01",
+     "to": "2025-01-31"
+    },
+    {
+     "ap": 13.3495,
+     "gp": 3,
+     "seen": [
+      "2025-02-01",
+      "2025-02-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-02-01",
+     "approx": true,
+     "to": "2025-02-28"
+    },
+    {
+     "ap": 13.5307,
+     "gp": 3,
+     "seen": [
+      "2025-03-01",
+      "2025-03-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-03-01",
+     "approx": true,
+     "to": "2025-03-31"
+    },
+    {
+     "ap": 13.6505,
+     "gp": 3,
+     "seen": [
+      "2025-04-01",
+      "2025-04-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-04-01",
+     "approx": true,
+     "to": "2025-04-30"
+    },
+    {
+     "ap": 13.693,
+     "gp": 3,
+     "seen": [
+      "2025-05-01",
+      "2025-05-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-05-01",
+     "approx": true,
+     "to": "2025-05-31"
+    },
+    {
+     "ap": 13.4178,
+     "gp": 3,
+     "seen": [
+      "2025-06-01",
+      "2025-06-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-06-01",
+     "approx": true,
+     "to": "2025-06-30"
+    },
+    {
+     "ap": 13.4011,
+     "gp": 3,
+     "seen": [
+      "2025-07-01",
+      "2025-07-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-07-01",
+     "approx": true,
+     "to": "2025-07-31"
+    },
+    {
+     "ap": 13.517,
+     "gp": 3,
+     "seen": [
+      "2025-08-01",
+      "2025-08-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-08-01",
+     "approx": true,
+     "to": "2025-08-31"
+    },
+    {
+     "ap": 13.2889,
+     "gp": 3,
+     "seen": [
+      "2025-09-01",
+      "2025-09-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-09-01",
+     "approx": true,
+     "to": "2025-09-30"
+    },
+    {
+     "ap": 13.2586,
+     "gp": 3,
+     "seen": [
+      "2025-10-01",
+      "2025-10-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-10-01",
+     "approx": true,
+     "to": "2025-10-31"
+    },
+    {
+     "ap": 13.2298,
+     "gp": 3,
+     "seen": [
+      "2025-11-01",
+      "2025-11-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-11-01",
+     "approx": true,
+     "to": "2025-11-30"
+    },
+    {
+     "ap": 12.947,
+     "gp": 3,
+     "seen": [
+      "2025-12-01",
+      "2025-12-01"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "from": "2025-12-01",
+     "approx": true,
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis nach ÖSPI",
+   "lastObs": "2025-12-01",
+   "ended": "2026-12-02"
+  },
+  "salzburgag/strom-privat-24": {
+   "id": "salzburgag/strom-privat-24",
+   "supplier": "salzburgag",
+   "name": "Strom Privat 24",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.28,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-01",
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_StromPrivat24.pdf",
+     "from": "2026-11-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "salzburgag/strom-preisfix-privat": {
+   "id": "salzburgag/strom-preisfix-privat",
+   "supplier": "salzburgag",
+   "name": "Strom Preisfix Privat",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 11.88,
+     "gp": 6,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Preisfix_Privat.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 30. Juni 2028",
+   "lastObs": "2026-12-02"
+  },
+  "salzburgag/strom-flexspot": {
+   "id": "salzburgag/strom-flexspot",
+   "supplier": "salzburgag",
+   "name": "Strom FlexSpot",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5,
+     "ct": 2.16,
+     "pct": 3,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_FlexSpot.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Börse EXAA, Stundenpreis",
+   "lastObs": "2026-12-02"
+  },
+  "switch/nur-sicher": {
+   "id": "switch/nur-sicher",
+   "supplier": "switch",
+   "name": "Nur Sicher",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 23.4,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.switch.at/strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "switch/nur-flexibel": {
+   "id": "switch/nur-flexibel",
+   "supplier": "switch",
+   "name": "Nur Flexibel",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 38.15,
+     "gp": 6.6242,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.switch.at/strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Monatspreis",
+   "lastObs": "2026-12-02"
+  },
+  "switch/nur-dynamisch": {
+   "id": "switch/nur-dynamisch",
+   "supplier": "switch",
+   "name": "Nur Dynamisch",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6.6242,
+     "ct": 1.46,
+     "pct": 7,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.switch.at/strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "tiwag/dual-fix-privat": {
+   "id": "tiwag/dual-fix-privat",
+   "supplier": "tiwag",
+   "name": "TIWAG-dual fix privat",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.36,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "April bis September 10 bis 16 Uhr 7,68 ct",
+   "lastObs": "2026-12-02"
+  },
+  "tiwag/comfort-privat": {
+   "id": "tiwag/comfort-privat",
+   "supplier": "tiwag",
+   "name": "TIWAG-comfort privat",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.36,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "tiwag/flex-privat": {
+   "id": "tiwag/flex-privat",
+   "supplier": "tiwag",
+   "name": "TIWAG-flex privat",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 3,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "verbund/v-strom-oesterreich": {
+   "id": "verbund/v-strom-oesterreich",
+   "supplier": "verbund",
+   "name": "V-Strom ÖSTERREICH",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18,
+     "gp": 5.04,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Neukunden im 1. Jahr 12,00 ct",
+   "lastObs": "2026-12-02"
+  },
+  "vkw/strom-duo": {
+   "id": "vkw/strom-duo",
+   "supplier": "vkw",
+   "name": "Strom Duo",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 11.28,
+     "gp": 3.6,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.vkw.at/produkte/strom/strom-duo",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Sommertarif 10,08 ct; Preisgarantie bis 31.03.2027",
+   "lastObs": "2026-12-02"
+  },
+  "vkw/strom-flex": {
+   "id": "vkw/strom-flex",
+   "supplier": "vkw",
+   "name": "Strom Flex",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 34.29,
+     "gp": 3.72,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.vkw.at/produkte/strom/strom-flex",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Monatspreis nach EEX-Terminmarkt",
+   "lastObs": "2026-12-02"
+  },
+  "vkw/strom-dynamisch": {
+   "id": "vkw/strom-dynamisch",
+   "supplier": "vkw",
+   "name": "Strom Dynamisch",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 3.72,
+     "ct": 1.49,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.vkw.at/produkte/strom/strom-dynamisch",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "web/floater-q": {
+   "id": "web/floater-q",
+   "supplier": "web",
+   "name": "Grünstrom floater Q",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 29.95,
+     "gp": 7.2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preis je Quartal",
+   "lastObs": "2026-12-02"
+  },
+  "web/basic": {
+   "id": "web/basic",
+   "supplier": "web",
+   "name": "Grünstrom basic",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 21.48,
+     "gp": 7.2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
    "lastObs": "2026-12-02"
   }
  }

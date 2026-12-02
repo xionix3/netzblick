@@ -1,55 +1,66 @@
 {
  "date": "2026-12-02",
- "ok": 9,
- "failed": 1,
+ "ok": 12,
+ "failed": 0,
  "suppliers": {
-  "awattar": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "burgenlandenergie": {
-   "ok": true,
-   "tariffs": 13,
-   "problems": []
-  },
-  "disk": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
-  },
-  "gruenwelt": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "gutmann": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "oekostrom": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "post": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-klagenfurt": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stadtwerke-woergl": {
+  "energie-steiermark": {
    "ok": true,
    "tariffs": 3,
    "problems": []
   },
-  "voltino": {
+  "energieag": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "evn": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "ikb": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "kelag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "naturkraft": {
+   "ok": true,
+   "tariffs": 5,
+   "problems": []
+  },
+  "salzburgag": {
+   "ok": true,
+   "tariffs": 15,
+   "problems": []
+  },
+  "switch": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "verbund": {
    "ok": true,
    "tariffs": 1,
+   "problems": []
+  },
+  "vkw": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "web": {
+   "ok": true,
+   "tariffs": 2,
    "problems": []
   }
  }
