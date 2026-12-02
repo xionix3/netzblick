@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T16:37:14.380Z",
+ "updated": "2026-12-02T18:08:43.858Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -1786,9 +1786,9 @@
      "gp": 3,
      "seen": [
       "2025-06-01",
-      "2025-06-01"
+      "2025-06-15"
      ],
-     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
+     "src": "https://web.archive.org/web/20250615161536/https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Preisblatt_Strom_Index_Privat.pdf",
      "from": "2025-06-01",
      "approx": true,
      "to": "2025-06-30"
@@ -1863,6 +1863,30 @@
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Index_Privat.pdf",
      "from": "2025-12-01",
      "approx": true,
+     "to": "2026-08-10"
+    },
+    {
+     "ap": 13.99,
+     "gp": 3,
+     "seen": [
+      "2026-08-11",
+      "2026-08-11"
+     ],
+     "src": "https://web.archive.org/web/20260811103625/https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html",
+     "from": "2026-08-11",
+     "approx": true,
+     "to": "2026-09-19"
+    },
+    {
+     "ap": 14.13,
+     "gp": 3,
+     "seen": [
+      "2026-09-20",
+      "2026-09-20"
+     ],
+     "src": "https://web.archive.org/web/20260920041323/https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html",
+     "from": "2026-09-20",
+     "approx": true,
      "to": "2026-12-01"
     },
     {
@@ -1875,6 +1899,18 @@
      "src": "https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html",
      "from": "2026-12-02",
      "approx": true,
+     "to": "2026-12-01"
+    },
+    {
+     "ap": 15.9654,
+     "gp": 3,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Preisblatt_Strom_Index_Privat.pdf",
+     "from": "2026-12-02",
      "to": null
     }
    ],
@@ -1892,12 +1928,12 @@
      "ap": 20.28,
      "gp": 3,
      "seen": [
-      "2026-12-02",
+      "2025-01-17",
       "2026-12-02"
      ],
-     "validFrom": "2026-11-01",
+     "validFrom": "2025-01-01",
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_StromPrivat24.pdf",
-     "from": "2026-11-01",
+     "from": "2025-01-01",
      "to": null
     }
    ],
@@ -1938,11 +1974,11 @@
      "pct": 3,
      "interval": 60,
      "seen": [
-      "2026-12-02",
+      "2025-11-29",
       "2026-12-02"
      ],
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_FlexSpot.pdf",
-     "from": "2026-12-02",
+     "from": "2025-11-29",
      "to": null
     }
    ],
@@ -3017,12 +3053,11 @@
      "ap": 13.8,
      "gp": 5.99,
      "seen": [
-      "2026-12-02",
+      "2026-04-17",
       "2026-12-02"
      ],
-     "validFrom": "2026-03-01",
      "src": "https://www.stw.at/wp-content/uploads/2026/06/260519_preisblatt_strom-loyal_o-netz.pdf",
-     "from": "2026-03-01",
+     "from": "2026-04-17",
      "to": null
     }
    ],
@@ -3551,16 +3586,30 @@
    "kind": "dynamic",
    "periods": [
     {
+     "gp": 4.99,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 60,
+     "seen": [
+      "2022-01-18",
+      "2023-06-05"
+     ],
+     "src": "https://web.archive.org/web/20230605223615/https://www.smartenergy.at/smartcontrol",
+     "from": "2022-01-18",
+     "to": "2023-09-01"
+    },
+    {
      "gp": 2.99,
      "ct": 1.44,
      "pct": 0,
      "interval": 60,
      "seen": [
-      "2026-12-02",
+      "2023-09-02",
       "2026-12-02"
      ],
      "src": "https://www.smartenergy.at/smartcontrol",
-     "from": "2026-12-02",
+     "from": "2023-09-02",
+     "approx": true,
      "to": null
     }
    ],

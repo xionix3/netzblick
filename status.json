@@ -1,8 +1,13 @@
 {
  "date": "2026-12-02",
- "ok": 6,
- "failed": 0,
+ "ok": 7,
+ "failed": 1,
  "suppliers": {
+  "disk": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "gutmann": {
    "ok": true,
    "tariffs": 4,
@@ -11,6 +16,11 @@
   "hofer": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "salzburgag": {
+   "ok": true,
+   "tariffs": 16,
    "problems": []
   },
   "smartenergy": {
@@ -23,15 +33,14 @@
    "tariffs": 2,
    "problems": []
   },
-  "voltino": {
+  "stw-klagenfurt": {
    "ok": true,
-   "tariffs": 3,
+   "tariffs": 2,
    "problems": []
   },
-  "wienenergie": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+  "voltino": {
+   "ok": false,
+   "error": "fetch failed"
   }
  }
 }
