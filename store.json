@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:46:53.095Z",
+ "updated": "2026-12-02T19:57:25.590Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -464,7 +464,8 @@
    "id": "erste-energie",
    "name": "E1 Erste Energie",
    "web": "https://www.erste-energie.at/tarife/strom",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
   },
   "rz-oekostrom": {
    "id": "rz-oekostrom",
@@ -5178,6 +5179,54 @@
     }
    ],
    "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "energie-ried/power-plus": {
+   "id": "energie-ried/power-plus",
+   "supplier": "energie-ried",
+   "name": "Power+26",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 22.39,
+     "gp": 3.96,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-ried.at/media/attachments/2026/10/29/preisblatt_power26.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie und Bindung bis 31.01.2027; mit bis zu 150 Gratistagen (E-Mail-Rechnung, SEPA, Bindung) 13,19 ct",
+   "lastObs": "2026-12-02"
+  },
+  "erste-energie/e1-spotter-flexible": {
+   "id": "erste-energie/e1-spotter-flexible",
+   "supplier": "erste-energie",
+   "name": "E1 Spotter Flexible",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 7.188,
+     "ct": 4.668,
+     "pct": 0,
+     "interval": 60,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.erste-energie.at/api/pdfs/780be8b3-3dc4-4911-b398-9c3b558b3841.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "14 Tage Kündigungsfrist",
    "lastObs": "2026-12-02"
   }
  }

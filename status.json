@@ -1,7 +1,7 @@
 {
  "date": "2026-12-02",
- "ok": 62,
- "failed": 1,
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -38,6 +38,16 @@
    "tariffs": 1,
    "problems": []
   },
+  "energie-graz": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energie-ried": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "energie-steiermark": {
    "ok": true,
    "tariffs": 3,
@@ -46,6 +56,11 @@
   "energieag": {
    "ok": true,
    "tariffs": 2,
+   "problems": []
+  },
+  "erste-energie": {
+   "ok": true,
+   "tariffs": 1,
    "problems": []
   },
   "evn": {
@@ -178,6 +193,11 @@
    "tariffs": 1,
    "problems": []
   },
+  "rz-oekostrom": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "salzburgag": {
    "ok": true,
    "tariffs": 16,
@@ -219,6 +239,11 @@
    "problems": []
   },
   "stw-feldkirch": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stw-hartberg": {
    "ok": true,
    "tariffs": 1,
    "problems": []
@@ -278,41 +303,17 @@
    "tariffs": 2,
    "problems": []
   },
+  "wels-strom": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
   "wienenergie": {
    "ok": true,
    "tariffs": 4,
    "problems": []
   },
   "wuesterstrom": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "energie-graz": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "energie-ried": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "erste-energie": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
-  },
-  "rz-oekostrom": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-hartberg": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "wels-strom": {
    "ok": true,
    "tariffs": 3,
    "problems": []
