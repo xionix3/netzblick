@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T15:58:37.376Z",
+ "updated": "2026-12-02T16:01:43.980Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -50,7 +50,8 @@
    "id": "disk",
    "name": "disk.energy",
    "web": "https://www.disk.energy",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
   },
   "oekostrom": {
    "id": "oekostrom",
@@ -211,6 +212,24 @@
    "name": "Unsere Wasserkraft",
    "web": "https://www.wasserkraft.at",
    "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "sturm": {
+   "id": "sturm",
+   "name": "STURM ENERGIE",
+   "web": "https://www.sturmenergie.at/gruenstrom",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "wienenergie": {
+   "id": "wienenergie",
+   "name": "Wien Energie",
+   "web": "https://www.wienenergie.at/privat/produkte/strom/",
+   "areas": [
+    "wien",
+    "noe",
+    "burgenland"
+   ],
    "lastOk": "2026-12-02"
   }
  },
@@ -2026,6 +2045,201 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX; Gesamtrechnung mit Netz",
+   "lastObs": "2026-12-02"
+  },
+  "disk/disk-strom": {
+   "id": "disk/disk-strom",
+   "supplier": "disk",
+   "name": "disk strom",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 21.48,
+     "gp": 4,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-27",
+     "src": "https://www.disk.energy/downloads/preisblatt-strom",
+     "from": "2026-11-27",
+     "to": null
+    }
+   ],
+   "note": "Festpreis 12 Monate, danach Monatspreis (Floater)",
+   "lastObs": "2026-12-02"
+  },
+  "stw-klagenfurt/strom-loyal": {
+   "id": "stw-klagenfurt/strom-loyal",
+   "supplier": "stw-klagenfurt",
+   "name": "Strom Loyal",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.8,
+     "gp": 5.99,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-03-01",
+     "src": "https://www.stw.at/wp-content/uploads/2026/06/260519_preisblatt_strom-loyal_o-netz.pdf",
+     "from": "2026-03-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "sturm/einfach-klassisch": {
+   "id": "sturm/einfach-klassisch",
+   "supplier": "sturm",
+   "name": "Einfach.Klassisch",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.39,
+     "gp": 6.58,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.sturmenergie.at/Files/pdf/Produktblatt_EK.pdf",
+     "from": "2026-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preis wird jährlich nach Index angepasst",
+   "lastObs": "2026-12-02"
+  },
+  "sturm/einfach-smart": {
+   "id": "sturm/einfach-smart",
+   "supplier": "sturm",
+   "name": "Einfach.Smart",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6.58,
+     "ct": 2.4348,
+     "pct": 0,
+     "interval": 15,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.sturmenergie.at/Files/pdf/Produktblatt_ES.pdf",
+     "from": "2026-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "wienenergie/optima-entspannt-plus-wien": {
+   "id": "wienenergie/optima-entspannt-plus-wien",
+   "supplier": "wienenergie",
+   "name": "OPTIMA Entspannt plus",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.7684,
+     "gp": 6.4378,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/soptb_0002-w/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "mit 12 Monaten Bindung 14,1112 ct; 12 Monate Preisgarantie; Preis inkl. 7 % Wiener Gebrauchsabgabe",
+   "areas": [
+    "wien"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "wienenergie/optima-entspannt-plus-noe-bgld": {
+   "id": "wienenergie/optima-entspannt-plus-noe-bgld",
+   "supplier": "wienenergie",
+   "name": "OPTIMA Entspannt plus",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.6714,
+     "gp": 6.0166,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/soptb_0002-noe/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "mit 12 Monaten Bindung 13,1880 ct; 12 Monate Preisgarantie",
+   "areas": [
+    "noe",
+    "burgenland"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "wienenergie/optima-voll-aktiv-wien": {
+   "id": "wienenergie/optima-voll-aktiv-wien",
+   "supplier": "wienenergie",
+   "name": "OPTIMA Voll Aktiv",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.5519,
+     "ct": 1.42,
+     "pct": 7,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preis inkl. 7 % Wiener Gebrauchsabgabe",
+   "areas": [
+    "wien"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "wienenergie/optima-voll-aktiv-noe-bgld": {
+   "id": "wienenergie/optima-voll-aktiv-noe-bgld",
+   "supplier": "wienenergie",
+   "name": "OPTIMA Voll Aktiv",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.1887,
+     "ct": 1.42,
+     "pct": 7,
+     "interval": 60,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "areas": [
+    "noe",
+    "burgenland"
+   ],
    "lastObs": "2026-12-02"
   }
  }

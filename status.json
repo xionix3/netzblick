@@ -1,44 +1,34 @@
 {
  "date": "2026-12-02",
- "ok": 8,
+ "ok": 6,
  "failed": 0,
  "suppliers": {
-  "aae": {
+  "disk": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "gutmann": {
    "ok": true,
    "tariffs": 2,
    "problems": []
   },
-  "auri": {
+  "stw-klagenfurt": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "sturm": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "voltino": {
    "ok": true,
    "tariffs": 1,
    "problems": []
   },
-  "evn": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "linzag": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "maxenergy": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "myelectric": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "salzburgag": {
-   "ok": true,
-   "tariffs": 16,
-   "problems": []
-  },
-  "wasserkraft": {
+  "wienenergie": {
    "ok": true,
    "tariffs": 4,
    "problems": []
