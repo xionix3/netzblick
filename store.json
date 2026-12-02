@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:17:06.239Z",
+ "updated": "2026-12-02T19:46:53.095Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -444,6 +444,51 @@
    "name": "EVU Mureck",
    "web": "https://evu-mureck.at/strombelieferung/",
    "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "energie-graz": {
+   "id": "energie-graz",
+   "name": "Energie Graz",
+   "web": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "energie-ried": {
+   "id": "energie-ried",
+   "name": "Energie Ried",
+   "web": "https://www.energie-ried.at/index.php/start/strom-privat/strompreise-privat",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "erste-energie": {
+   "id": "erste-energie",
+   "name": "E1 Erste Energie",
+   "web": "https://www.erste-energie.at/tarife/strom",
+   "areas": null
+  },
+  "rz-oekostrom": {
+   "id": "rz-oekostrom",
+   "name": "RZ Ökostrom",
+   "web": "https://www.rz-pellets.at/oekostrom/unser-angebot/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "stw-hartberg": {
+   "id": "stw-hartberg",
+   "name": "Stadtwerke Hartberg",
+   "web": "https://www.stadtwerke-hartberg.at/energie/unsere-tarife/privatkunden-3/",
+   "areas": [
+    "stw-hartberg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "wels-strom": {
+   "id": "wels-strom",
+   "name": "Wels Strom (eww)",
+   "web": "https://www.eww.at/privat/strom/strompreise",
+   "areas": [
+    "eww-wels"
+   ],
    "lastOk": "2026-12-02"
   }
  },
@@ -4921,6 +4966,219 @@
    "note": "Zusatztarif für einen eigenen Zähler (Heizung, Wärmepumpe)",
    "newCustomers": false,
    "lastObs": "2026-01-01"
+  },
+  "energie-graz/strom-klassik": {
+   "id": "energie-graz/strom-klassik",
+   "supplier": "energie-graz",
+   "name": "Graz StromKlassik",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 19.8,
+     "gp": 6.96,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 17,28 ct",
+   "lastObs": "2026-12-02"
+  },
+  "energie-graz/strom-flex": {
+   "id": "energie-graz/strom-flex",
+   "supplier": "energie-graz",
+   "name": "Graz StromFlex",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 38.392,
+     "gp": 4.2,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "note": "Indexpreis, monatliche Anpassung (Preis für Dezember 2026)",
+   "lastObs": "2026-12-02"
+  },
+  "energie-graz/naturstrom": {
+   "id": "energie-graz/naturstrom",
+   "supplier": "energie-graz",
+   "name": "Graz Naturstrom",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 21.18,
+     "gp": 6.96,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 18,66 ct",
+   "lastObs": "2026-12-02"
+  },
+  "energie-ried/inn4tler-power-spot": {
+   "id": "energie-ried/inn4tler-power-spot",
+   "supplier": "energie-ried",
+   "name": "INN4TLER POWER SPOT",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6,
+     "ct": 1.79,
+     "pct": 0,
+     "interval": 60,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-ried.at/media/attachments/2026/07/01/tarifblatt_inn4tler_power_spot1.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "1,20 € im Monat weniger je für E-Mail-Rechnung und SEPA",
+   "lastObs": "2026-12-02"
+  },
+  "rz-oekostrom/fixtarif": {
+   "id": "rz-oekostrom/fixtarif",
+   "supplier": "rz-oekostrom",
+   "name": "RZ Ökostrom FIXTARIF",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.56,
+     "gp": 5.94,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.rz-pellets.at/wp-content/uploads/2026/10/Preisblatt_FIXTARIF_20261001.pdf",
+     "from": "2026-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "stw-hartberg/home": {
+   "id": "stw-hartberg/home",
+   "supplier": "stw-hartberg",
+   "name": "HOME",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 22.8,
+     "gp": 5.98,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-01",
+     "src": "https://www.stadtwerke-hartberg.at/energie/unsere-tarife/privatkunden-3/",
+     "from": "2026-11-01",
+     "to": null
+    }
+   ],
+   "note": "für Haushalte bis 50.000 kWh im Jahr",
+   "lastObs": "2026-12-02"
+  },
+  "wels-strom/oekostrom-fix": {
+   "id": "wels-strom/oekostrom-fix",
+   "supplier": "wels-strom",
+   "name": "Ökostrom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.96,
+     "gp": 4.96,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-06-01",
+     "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Preisblatt-OEkostrom-Fix-26-und-OEkostrom-Fix-Waerme-26.pdf",
+     "from": "2026-06-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 30.12.2027",
+   "lastObs": "2026-12-02"
+  },
+  "wels-strom/oekostrom-sunshine": {
+   "id": "wels-strom/oekostrom-sunshine",
+   "supplier": "wels-strom",
+   "name": "Ökostrom Sunshine",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 17.16,
+     "gp": 4.96,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-06-01",
+     "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Preisblatt-Oekostrom-Sunshine-26.pdf",
+     "from": "2026-06-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 30.12.2027; April bis September 10 bis 16 Uhr 7,20 ct",
+   "lastObs": "2026-12-02"
+  },
+  "wels-strom/spot": {
+   "id": "wels-strom/spot",
+   "supplier": "wels-strom",
+   "name": "Spot-Tarif",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 3.48,
+     "ct": 3.48,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2023-10-01",
+     "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Wels-Strom-Preisblatt-Spot-Privat-Profi.pdf",
+     "from": "2023-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
   }
  }
 }

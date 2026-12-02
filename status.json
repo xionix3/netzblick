@@ -1,7 +1,7 @@
 {
  "date": "2026-12-02",
- "ok": 57,
- "failed": 0,
+ "ok": 62,
+ "failed": 1,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -284,6 +284,35 @@
    "problems": []
   },
   "wuesterstrom": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energie-graz": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energie-ried": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "erste-energie": {
+   "ok": false,
+   "error": "keine Tarife erkannt"
+  },
+  "rz-oekostrom": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stw-hartberg": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "wels-strom": {
    "ok": true,
    "tariffs": 3,
    "problems": []
