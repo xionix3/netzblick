@@ -134,6 +134,7 @@ export function renderSavings(body, ctx) {
         tariffSection(ctx, mp, data),
         cheapSection(ctx, mp),
         pvTeaser(ctx, mp),
+        eegSection(ctx, mp),
       ].filter(Boolean));
       fillIcons(box);
       post.forEach((f) => f());
@@ -387,6 +388,27 @@ export function cheapTable(spot, sup, now = new Date()) {
 }
 
 /* ---- Verweis auf den PV-Rechner */
+/** Postleitzahl des Zählpunkts (Adresse aus dem Portal) oder '' */
+function plzOf(ctx, mp) {
+  const pod = ctx.podFor(mp.id);
+  return (mp.address && mp.address.postalCode) || (pod && pod.address && (pod.address.postalCode || (String(pod.address).match(/\b\d{4}\b/) || [])[0])) || '';
+}
+
+/** Plattform „Strom verbindet“ (Klima- und Energiefonds, Bundesländer): Energiegemeinschaften je Postleitzahl */
+export const EEG_FINDER = 'https://stromverbindet.energiegemeinschaften.gv.at/';
+
+function eegSection(ctx, mp) {
+  const hasPv = !!feedMeterFor(ctx, mp);
+  const plz = /^\d{4}$/.test(plzOf(ctx, mp)) ? plzOf(ctx, mp) : '';
+  const url = plz ? `${EEG_FINDER}find/${plz}?role=${hasPv ? 'teilen' : 'beziehen'}` : EEG_FINDER;
+  return section('Energiegemeinschaft in der Nähe',
+    hasPv ? 'In einer Energiegemeinschaft (EEG) verkaufst du deinen Überschuss an Nachbarn, meist besser als die übliche Einspeisevergütung, und die Nachbarn sparen bei den Netzkosten.'
+      : 'In einer Energiegemeinschaft (EEG) kaufst du Strom von PV-Anlagen in der Nachbarschaft, oft günstiger als beim Lieferanten, und sparst zusätzlich bei den Netzkosten.',
+    h('p', { class: 'panel-text', text: 'Die Plattform „Strom verbindet“ des Klima- und Energiefonds zeigt Gemeinschaften bei deiner Postleitzahl, mit Preis und Kosten für den Beitritt.' }),
+    h('button', { class: 'btn', type: 'button', onclick: () => openExternal(url) }, icon('external'), plz ? `Gemeinschaften bei ${plz} suchen` : 'Gemeinschaften suchen'),
+    h('p', { class: 'note', text: plz ? 'Öffnet die Seite im Browser. Netzblick gibt dabei nur die Postleitzahl im Link weiter.' : 'Öffnet die Seite im Browser.' }));
+}
+
 function pvTeaser(ctx, mp) {
   const hasPv = !!feedMeterFor(ctx, mp);
   return section(hasPv ? 'Lohnt sich ein Speicher?' : 'Lohnt sich eine PV-Anlage?',
@@ -432,9 +454,7 @@ export function renderPv(body, ctx) {
   const p = { ...PV_DEFAULTS, ...(hasPv ? { battery: 5 } : {}), ...(state.settings.pvCalc || {}) };
   if (hasPv && !(p.battery > 0)) p.battery = 5;
   if (!p.region) {
-    const pod = ctx.podFor(mp.id);
-    const plz = (mp.address && mp.address.postalCode) || (pod && pod.address && (pod.address.postalCode || (String(pod.address).match(/\b\d{4}\b/) || [])[0])) || '';
-    p.region = regionFor(plz).name;
+    p.region = regionFor(plzOf(ctx, mp)).name;
   }
   if (state.settings.pvCalc == null || state.settings.pvCalc.feedCt == null) {
     const cur = feedinPeriods(state.settings).slice(-1)[0];

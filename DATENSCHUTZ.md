@@ -12,6 +12,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 - Wenn du die Seite **Börsenpreis** öffnest oder einen **dynamischen Stromtarif** einträgst, lädt die App zusätzlich die öffentlichen Börsenpreise von **api.energy-charts.info** (Fraunhofer ISE), für Österreich und für den Vergleich auch für Nachbarländer. Dabei werden nur Preiszone und Zeitraum abgefragt, keine Daten über dich.
 - Wenn du den **PV-Rechner** verwendest, lädt die App Sonnendaten von **re.jrc.ec.europa.eu** (PVGIS, Gemeinsame Forschungsstelle der Europäischen Kommission). Abgefragt werden nur die Mitte deines Bundeslands, Dachneigung und Ausrichtung, nicht deine Adresse und keine Messwerte.
 - Die **Tarifliste** (öffentliche Preise der Lieferanten) lädt die App von **raw.githubusercontent.com** (GitHub). Dabei wird nichts über dich übertragen.
+- **Energiegemeinschaft in der Nähe** (Seite „Sparen“) öffnet auf deinen Tipp die Plattform „Strom verbindet“ des Klima- und Energiefonds (**stromverbindet.energiegemeinschaften.gv.at**) im Browser. Im Link steht die Postleitzahl deines Zählpunkts, sonst nichts.
 - Vom Kundenportal werden Daten nur **gelesen**. Die App ändert dort nichts.
 - Es gibt **keine Werbung, kein Tracking, keine Analyse- oder Absturzdienste** von Dritten.
 

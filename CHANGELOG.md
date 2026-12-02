@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Energiegemeinschaft in der Nähe:** Auf „Sparen“ ein Link zur Plattform „Strom verbindet“ mit der Postleitzahl deines Zählpunkts; mit PV-Anlage direkt zum Teilen des Überschusses.
+
+### Geändert
+- **Tarifliste:** über 30 Lieferanten mit rund 100 Tarifen, je nach Netzgebiet; Hinweise wie Preisgarantie, Neukundenrabatt oder Sommerpreis stehen jetzt beim Tarif.
+
 ## [1.11.1] – 2026-12-02
 
 ### Geändert

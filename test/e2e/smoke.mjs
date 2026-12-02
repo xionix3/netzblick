@@ -794,6 +794,7 @@ await scenario('Sparen: Grundlast, Spitzen, Tarifvergleich, Nachzahlung', {
       expect(r.rows >= 5 && /Dein Tarif/.test(r.text) && /aWATTar/.test(r.text), `Tarifvergleich unvollständig (${r.rows} Zeilen)`),
       expect(r.banner && /Nachzahlung ca\.|Guthaben ca\./.test(r.text), 'Jahresabrechnung voraussichtlich fehlt'),
       expect(/Lohnt sich eine PV-Anlage/.test(r.text), 'Verweis auf PV-Rechner fehlt'),
+      expect(/Energiegemeinschaft in der Nähe/.test(r.text) && /Gemeinschaften (bei \d{4} )?suchen/.test(r.text), 'Hinweis auf Energiegemeinschaften fehlt'),
       expect(r.charts >= 1, 'Diagramm Grundlast fehlt'),
       expect(after === r.rows + 1, `Eigenes Angebot nicht in der Liste (${after})`),
     ];
