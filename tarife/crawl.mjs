@@ -82,6 +82,7 @@ async function main() {
     store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
     try {
       const pages = await loadPages(a);
+      for (const p of pages) console.log(`  · ${p.pdf ? 'PDF ' : ''}${p.url.slice(0, 150)} (${p.text.length} Zeichen)`);
       const raw = await a.parse(pages, { date: today });
       const { tariffs, problems } = validate(raw, a);
       if (!tariffs.length) throw new Error(`keine Tarife erkannt${problems.length ? `: ${problems.join('; ')}` : ''}`);

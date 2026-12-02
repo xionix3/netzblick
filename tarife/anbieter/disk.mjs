@@ -7,7 +7,7 @@ export default {
   name: 'disk.energy',
   web: 'https://www.disk.energy',
   areas: null,
-  sources: [{ url: 'https://www.disk.energy/produkte', links: /preisblatt_strom/i, max: 2, linksOnly: true }],
+  sources: [{ url: 'https://www.disk.energy/produkte', links: /preisblatt[-_]strom/i, max: 2, linksOnly: true }],
   parse(pages) {
     const out = [];
     for (const p of pages) {

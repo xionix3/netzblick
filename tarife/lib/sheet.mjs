@@ -62,7 +62,7 @@ export function pricePair(text, label, { within = 160, from = 0, min = 0, max = 
 }
 
 /** Verbrauchspreis brutto in Cent/kWh (EUR/kWh wird umgerechnet) */
-export function energyPrice(text, label = /(?:verbrauchspreis|arbeitspreis|energiepreis)(?![^\n]{0,30}(?:nt|niedertarif|nacht))/i, opts = {}) {
+export function energyPrice(text, label = /(?:verbrauchspreis|arbeitspreis|energiepreis)(?![^\n]{0,30}\b(?:nt|niedertarif|nacht)\b)/i, opts = {}) {
   const p = pricePair(text, label, { min: 0.03, max: 90, ...opts });
   if (!p) return null;
   return p.gross < 1 ? Math.round(p.gross * 1e6) / 1e4 : p.gross; // 0,1990 EUR/kWh → 19,90 ct
