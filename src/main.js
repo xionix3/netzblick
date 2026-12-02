@@ -28,7 +28,7 @@ import * as savings from './savings.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
-import { meterCost, sumCosts, supplierFor, supplierPeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic } from './costs.js';
+import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
@@ -993,7 +993,7 @@ function supplierForMeter(mp) {
 
 /** Mit früheren Tarifen: je Zeitpunkt der damals gültige Preis; ohne Historie null (dann gilt supplier) */
 function supplierAtForMeter(mp) {
-  if (supplierPeriods(state.settings).length < 2) return null;
+  if (pricePeriods(state.settings).length < 2) return null;
   const first = state.mps.find((m) => m.flows.consumption);
   const notFirst = !!first && mp.id !== first.id;
   return supplierTimeline(state.settings, mp.id, { skipGp: (t) => notFirst && t.kind === 'dynamic' && !!t.gpOnce });

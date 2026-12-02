@@ -292,9 +292,12 @@ function supplierOf(t, own = {}) {
 }
 
 /** Aktueller Lieferantenpreis eines Zählpunkts: eigene Werte, sonst die für alle */
-export function supplierFor(settings, id) {
+export function supplierFor(settings, id, at = new Date()) {
   const s = settings.supplier || {};
-  return supplierOf(s.all || {}, (s.meters && s.meters[id]) || {});
+  const all = s.all || {};
+  const end = firstYearEnd(all);
+  const t = end && at < end && dayOf(all.from) <= at ? { ...all, ap: num(all.ap1) } : all;
+  return supplierOf(t, (s.meters && s.meters[id]) || {});
 }
 
 const dayOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(`${iso}T00:00:00`) : null);
@@ -331,11 +334,37 @@ export function timelineOf(periods) {
   };
 }
 
+/** Ende des ersten Jahres eines Tarifs mit Neukundenpreis (ap1), sonst null */
+export function firstYearEnd(t) {
+  const start = t && t.kind !== 'dynamic' && num(t.ap1) != null ? dayOf(t.from) : null;
+  if (!start) return null;
+  const end = new Date(start);
+  end.setMonth(end.getMonth() + (num(t.ap1Months) || 12));
+  return end;
+}
+
+/**
+ * Zeiträume zum Rechnen: wie supplierPeriods, aber ein Tarif mit Neukundenpreis (ap1) gilt im ersten Jahr mit ap1
+ * und danach mit dem regulären Preis (bis zum nächsten Tarif).
+ */
+export function pricePeriods(settings) {
+  const periods = supplierPeriods(settings);
+  const out = [];
+  periods.forEach((p, i) => {
+    const end = firstYearEnd(p.tariff);
+    if (!end || !p.start) { out.push(p); return; }
+    out.push({ ...p, tariff: { ...p.tariff, ap: num(p.tariff.ap1) }, firstYear: true });
+    const next = periods[i + 1] ? periods[i + 1].start : null;
+    if (!next || end < next) out.push({ ...p, start: end });
+  });
+  return out;
+}
+
 /** Tarif je Zeitpunkt für einen Zählpunkt: (t) => Rechenwerte, oder null ohne jeden Preis */
 export function supplierTimeline(settings, id, { skipGp = null } = {}) {
   const s = settings.supplier || {};
   const own = (s.meters && s.meters[id]) || {};
-  const periods = supplierPeriods(settings)
+  const periods = pricePeriods(settings)
     .map((p) => { const x = supplierOf(p.tariff, own); return { start: p.start, sup: x && skipGp && skipGp(p.tariff) && own.gp == null ? { ...x, gp: 0 } : x }; })
     .filter((p) => p.sup);
   return timelineOf(periods.map((p) => ({ start: p.start, value: p.sup })));
@@ -344,7 +373,7 @@ export function supplierTimeline(settings, id, { skipGp = null } = {}) {
 /** Hat irgendein Zählpunkt (jetzt oder früher) einen dynamischen Tarif? */
 export const anyDynamic = (settings, ids) => ids.some((id) => {
   const own = ((settings.supplier || {}).meters || {})[id] || {};
-  return supplierPeriods(settings).some((p) => { const x = supplierOf(p.tariff, own); return x && x.kind === 'dynamic'; });
+  return pricePeriods(settings).some((p) => { const x = supplierOf(p.tariff, own); return x && x.kind === 'dynamic'; });
 });
 
 /** Kosten auf einen längeren Zeitraum hochrechnen: Menge skaliert, Fixkosten nach Tagen */

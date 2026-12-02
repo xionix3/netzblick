@@ -33,7 +33,7 @@ export default {
       if (!name || !regular || !gpb || seen.has('power')) continue;
       seen.add('power');
       const until = /bis (\d{1,2}\.\d{1,2}\.\d{4})/.exec(t);
-      out.push({ id: 'power-plus', name: name[1].replace(/\s+/g, ''), kind: 'fixed', ap: Math.round(num(regular[1]) * 1.2 * 1e4) / 100, gp: num(gpb[1]), bindung: 0, eco: true, note: [until ? `Preisgarantie und Bindung bis ${until[1]}` : null, shown ? `mit bis zu 150 Gratistagen (E-Mail-Rechnung, SEPA, Bindung) ${shown[1]} ct` : null].filter(Boolean).join('; '), src: p.url });
+      out.push({ id: 'power-plus', name: name[1].replace(/\s+/g, ''), kind: 'fixed', ap: Math.round(num(regular[1]) * 1.2 * 1e4) / 100, ...(shown ? { ap1: num(shown[1]) } : {}), gp: num(gpb[1]), bindung: 0, eco: true, note: [until ? `Preisgarantie und Bindung bis ${until[1]}` : null, shown ? `mit bis zu 150 Gratistagen (E-Mail-Rechnung, SEPA, Bindung) ${shown[1]} ct` : null].filter(Boolean).join('; '), src: p.url });
     }
     return out;
   },

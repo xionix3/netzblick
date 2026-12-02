@@ -470,13 +470,14 @@ export function tariffText(t) {
     return `Dynamisch: Börsenpreis${parts.length ? ` + ${parts.join(' + ')}` : ''}${t.dgp != null ? `, ${euro(t.dgp)} im Monat` : ''}`;
   }
   if (t.ap == null) return 'noch kein Preis';
-  return `Fixpreis ${num(t.ap, 2)} ct/kWh${t.gp != null ? `, ${euro(t.gp)} im Monat` : ''}`;
+  return `Fixpreis ${num(t.ap, 2)} ct/kWh${t.ap1 != null ? ` (1. Jahr ${num(t.ap1, 2)} ct)` : ''}${t.gp != null ? `, ${euro(t.gp)} im Monat` : ''}`;
 }
 
 export const SUPPLIER_KINDS = [
   { id: 'fixed', label: 'Fixpreis', fields: [
     { key: 'ap', label: 'Arbeitspreis (Cent pro kWh)', ph: 'z. B. 14,9', required: true, min: 0 },
-    { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0 }] },
+    { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0 },
+    { key: 'ap1', label: 'Im 1. Jahr (Neukundenpreis, Cent pro kWh)', ph: 'optional', min: 0 }] },
   { id: 'dynamic', label: 'Dynamisch (Börse)', fields: [
     { key: 'ct', label: 'Aufschlag (Cent pro kWh)', ph: 'z. B. 1,8', min: 0 },
     { key: 'pct', label: 'Aufschlag (% auf den Börsenpreis)', ph: '0', min: 0 },
@@ -631,6 +632,7 @@ export function renderTariff(body, ctx) {
   const nameIn = h('input', { class: 'input', type: 'text', maxlength: '60', placeholder: 'z. B. Burgenland Energie', value: contract.supplier || kpSupplier });
   const apIn = numIn(all.ap, 'z. B. 14,9');
   const gpIn = numIn(all.gp, 'z. B. 3,9');
+  const ap1In = numIn(all.ap1, 'optional');
   const sinceIn = h('input', { class: 'input', type: 'date', value: all.from || '' });
   let tariffKind = all.kind === 'dynamic' ? 'dynamic' : 'fixed';
   let catalogId = all.catalog || null; // Verweis auf die Tarifliste (für spätere Preisänderungen)
@@ -674,9 +676,12 @@ export function renderTariff(body, ctx) {
   }
   showProvInfo();
 
-  const fixedBox = h('div', { class: 'field-row' },
-    h('label', { class: 'field' }, h('span', { text: 'Arbeitspreis (Cent pro kWh)' }), apIn),
-    h('label', { class: 'field' }, h('span', { text: 'Grundpreis (Euro pro Monat)' }), gpIn));
+  const fixedBox = h('div', { class: 'form-sub' },
+    h('div', { class: 'field-row' },
+      h('label', { class: 'field' }, h('span', { text: 'Arbeitspreis (Cent pro kWh)' }), apIn),
+      h('label', { class: 'field' }, h('span', { text: 'Grundpreis (Euro pro Monat)' }), gpIn)),
+    h('label', { class: 'field' }, h('span', { text: 'Im 1. Jahr (Neukundenpreis, Cent pro kWh, optional)' }), ap1In),
+    h('p', { class: 'hint', text: 'Mit Neukundenrabatt: Netzblick rechnet ab Vertragsbeginn zwölf Monate mit diesem Preis, danach mit dem Arbeitspreis.' }));
   const dynBox = h('div', { class: 'form-sub' },
     h('label', { class: 'field' }, h('span', { text: 'Anbieter (Vorlage)' }), provSel),
     provInfo,
@@ -714,11 +719,13 @@ export function renderTariff(body, ctx) {
       kind: tariffKind,
       ...(sinceIn.value ? { from: sinceIn.value } : {}),
       ap: parseInput(apIn), gp: parseInput(gpIn),
+      ...(tariffKind === 'fixed' && parseInput(ap1In) != null ? { ap1: parseInput(ap1In) } : {}),
       provider, ct: parseInput(ctIn), pct: parseInput(pctIn), dgp: parseInput(dgpIn), interval,
       gpOnce: tariffKind === 'dynamic' && onceIn.checked,
       ...(catalogId ? { catalog: catalogId } : {}),
     };
     if (tariffKind === 'fixed' && next.ap == null) { toast('Bitte den Arbeitspreis eintragen.'); return; }
+    if (next.ap1 != null && !next.from) { toast('Für den Neukundenpreis bitte eintragen, seit wann der Tarif gilt.'); return; }
     if (tariffKind === 'dynamic' && next.ct == null && !next.pct) { toast('Bitte den Aufschlag eintragen (Cent oder Prozent).'); return; }
     const history = s.supplier.history || [];
     if (next.from && history.some((x) => x.from >= next.from)) { toast('Ein früherer Tarif beginnt nach diesem Datum. Bitte die Daten prüfen.'); return; }
@@ -758,6 +765,7 @@ export function renderTariff(body, ctx) {
           } else {
             apIn.value = String(v.ap);
             gpIn.value = v.gp != null ? String(v.gp) : '';
+            ap1In.value = v.ap1 != null ? String(v.ap1) : '';
           }
           nameIn.value = `${supplierName} ${tariff.name}`;
           sinceIn.value = date;

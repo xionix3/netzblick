@@ -14,7 +14,7 @@ import { addDays, startOfDay, daysBetween } from './time.js';
 import { num, kwh, kw, watt, euro, pct, dateNum, time, WEEKDAYS_SHORT, WEEKDAYS_LONG } from './format.js';
 import { scheduleReminder, isNative, http, openExternal } from './platform.js';
 import { feedinPeriods } from './feedin.js';
-import { loadCatalog, offersFor, periodAt, supplierOf, timelineOf, priceText } from './catalog.js';
+import { loadCatalog, offersFor, periodAt, supplierOf, timelineOf, priceText, firstYearAp } from './catalog.js';
 import { loadPvYield, regionFor, regionByName, REGION_NAMES, ORIENTATIONS, PVGIS_SOURCE, pvAtFrom, yieldPerKwp } from './pvgis.js';
 
 const VAT = 1.2;
@@ -256,6 +256,21 @@ export function offerTariff(o) {
     : { kind: 'fixed', ap: o.ap, gp: o.gp || 0 };
 }
 
+/**
+ * Kosten im ersten Jahr mit Neukundenrabatt (null ohne Rabatt). Rabatt nur bis zu einer Menge: der Nachlass auf die
+ * kWh bis zu dieser Grenze. cost: Kosten ohne Rabatt; yearCost(supplier) rechnet einen anderen Preis durch.
+ */
+export function firstYearCost(t, p, cost, yearCost) {
+  if (!cost || !p || t.kind === 'dynamic') return null;
+  const ap1 = firstYearAp(t, p);
+  if (ap1 != null) return yearCost({ ...supplierOf(t, p), ap: ap1 });
+  if (p.rabatt1 && p.rabattKwh && p.ap != null) {
+    const off = (Math.min(cost.kwh, p.rabattKwh) * p.ap * p.rabatt1) / 10000;
+    return { ...cost, total: cost.total - off, energy: cost.energy - off };
+  }
+  return null;
+}
+
 /** Kosten des Lieferanten (Energie und Grundgebühr, brutto) im Zeitraum, auf ein Jahr gerechnet */
 export function supplierYearCost(points, base, supplier, days, { supplierAt = null } = {}) {
   const r = meterCost(points, { ...base, supplier, supplierAt });
@@ -276,9 +291,10 @@ function tariffSection(ctx, mp, data) {
     rows.push({ name: p.name, sub: p.info, cost: supplierYearCost(data.points, base, { kind: 'dynamic', ct: p.ct, pct: p.pct, gp: p.gp || 0, interval: p.interval }, data.days) });
   }
   (s.offers || []).forEach((x, i) => {
-    const c = supplierYearCost(data.points, base, offerTariff(x), data.days);
+    const first = x.kind !== 'dynamic' && x.ap1 != null;
+    const c = supplierYearCost(data.points, base, first ? { ...offerTariff(x), ap: x.ap1 } : offerTariff(x), data.days);
     if (c && x.bonus) c.total -= x.bonus;
-    rows.push({ name: x.name || 'Eigenes Angebot', sub: `${x.kind === 'dynamic' ? 'Börsenpreis' : `Fixpreis ${num(x.ap, 2)} ct`}${x.bonus ? `, Bonus ${euro(x.bonus)} abgezogen` : ''}`, cost: c, own: i });
+    rows.push({ name: x.name || 'Eigenes Angebot', sub: `${x.kind === 'dynamic' ? 'Börsenpreis' : `Fixpreis ${num(x.ap, 2)} ct`}${first ? `, im 1. Jahr ${num(x.ap1, 2)} ct` : ''}${x.bonus ? `, Bonus ${euro(x.bonus)} abgezogen` : ''}`, cost: c, own: i });
   });
   const valid = rows.filter((r) => r.cost && r.cost.missingKwh < r.cost.kwh * 0.05);
   valid.sort((a, b) => a.cost.total - b.cost.total);
@@ -629,7 +645,9 @@ function catalogBox(ctx, mp, data, base, mine) {
       const c = t.kind === 'variable' && t.periods.length > 1
         ? supplierYearCost(data.points, base, null, data.days, { supplierAt: timelineOf(t) })
         : supplierYearCost(data.points, base, supplierOf(t, cur), data.days);
-      if (c && c.missingKwh < c.kwh * 0.05) rows.push({ t, cur, cost: c });
+      // Neukundenrabatt: was du im ersten Jahr zahlst; der Preis danach steht darunter
+      const first = c ? firstYearCost(t, cur, c, (sup) => supplierYearCost(data.points, base, sup, data.days)) : null;
+      if (c && c.missingKwh < c.kwh * 0.05) rows.push({ t, cur, cost: first || c, later: first ? c : null });
       if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0));
       if (!box.isConnected) return;
     }
@@ -639,7 +657,7 @@ function catalogBox(ctx, mp, data, base, mine) {
     const shown = 8;
     const row = (r) => h('tr', {},
       h('td', {}, h('b', { text: r.t.supplierName }), ` ${r.t.name}`, h('br'),
-        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}${r.t.note ? `. ${r.t.note}` : ''}` })),
+        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}${r.later ? `. Ab dem 2. Jahr ${euro(r.later.total)} im Jahr` : ''}${r.t.note ? `. ${r.t.note}` : ''}` })),
       h('td', { class: 'num', text: euro(r.cost.total) }),
       mine ? h('td', { class: `num ${r.cost.total < mine.total ? 'is-better' : 'is-worse'}`, text: signedEuro(r.cost.total - mine.total) }) : null);
     const tbody = h('tbody', {}, ...rows.slice(0, shown).map(row));
@@ -647,10 +665,10 @@ function catalogBox(ctx, mp, data, base, mine) {
     box.append(
       h('h3', { class: 'sub-head', text: `Neukundentarife in deinem Netz (${rows.length})` }),
       h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--tariffs' },
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Lieferant und Tarif' }), h('th', { scope: 'col', class: 'num', text: 'pro Jahr' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Lieferant und Tarif' }), h('th', { scope: 'col', class: 'num', text: '1. Jahr' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
         tbody)),
       more,
-      h('p', { class: 'note', text: `Preise der Lieferanten, Stand ${catalog.updated ? dateNum(new Date(catalog.updated)) : '–'}, gelesen von deren Seiten und Preisblättern (Netzblick-Tarifcrawler), ohne Gewähr. Neukundenrabatte und Bindungen sind nicht eingerechnet.` }));
+      h('p', { class: 'note', text: `Preise der Lieferanten, Stand ${catalog.updated ? dateNum(new Date(catalog.updated)) : '–'}, gelesen von deren Seiten und Preisblättern (Netzblick-Tarifcrawler), ohne Gewähr. Neukundenrabatte und Gratistage sind fürs erste Jahr eingerechnet, Bindungen nicht.` }));
   })().catch((e) => {
     box.textContent = '';
     box.append(h('p', { class: 'empty', text: e && e.message ? e.message : 'Die Tarifliste ist gerade nicht erreichbar.' }));

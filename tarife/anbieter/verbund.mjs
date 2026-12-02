@@ -1,5 +1,5 @@
 // VERBUND (österreichweit): V-Strom ÖSTERREICH, Fixpreis 12 Monate. Neukunden bekommen im ersten Jahr
-// einen Rabatt auf den Arbeitspreis; die Liste vergleicht wie bei allen anderen ohne Rabatt (Hinweis im Text).
+// einen Rabatt auf den Arbeitspreis; der kommt als ap1 (Preis im 1. Jahr) mit, die App rechnet ihn fürs erste Jahr ein.
 import { num } from '../lib/text.mjs';
 import { numberAfter } from '../lib/sheet.mjs';
 
@@ -18,6 +18,6 @@ export default {
     if (!ap || gp == null || !/€\/Monat/.test(t)) return [];
     // Spalten „inkl. USt. | exkl. USt.“: brutto ist die größere Zahl
     const gross = Math.max(num(ap[1]), num(ap[2]));
-    return [{ id: 'v-strom-oesterreich', name: 'V-Strom ÖSTERREICH', kind: 'fixed', ap: gross, gp, bindung: 12, eco: true, note: disc ? `Neukunden im 1. Jahr ${disc[1]} ct` : '12 Monate Preisgarantie', src: pages[0].url }];
+    return [{ id: 'v-strom-oesterreich', name: 'V-Strom ÖSTERREICH', kind: 'fixed', ap: gross, gp, bindung: 12, eco: true, ...(disc ? { ap1: num(disc[1]) } : {}), note: '12 Monate Preisgarantie', src: pages[0].url }];
   },
 };

@@ -1,5 +1,5 @@
-// MyElectric (österreichweit): Produktblatt „Strom Privat Relax“ (Fixpreis, Preisgarantie). Der Neukundenrabatt
-// (Gratistage im 1. Jahr) ist nicht eingerechnet, nur im Hinweis genannt.
+// MyElectric (österreichweit): Produktblatt „Strom Privat Relax“ (Fixpreis, Preisgarantie). Die Gratistage im 1. Jahr
+// kommen als gratisTage mit; die App rechnet sie fürs erste Jahr ein.
 import { num } from '../lib/text.mjs';
 import { validFrom } from '../lib/sheet.mjs';
 
@@ -19,7 +19,7 @@ export default {
       if (!name || !ap || !gp) continue;
       const days = /(\d+)\s*Gratis-Tage/i.exec(t);
       const until = /bleibt bis\s+([\d.]+)\s+unverändert/i.exec(t);
-      out.push({ id: name[1], name: name[1], kind: 'fixed', ap: num(ap[2]), gp: Math.round((num(gp[2]) / 12) * 10000) / 10000, bindung: 12, eco: true, validFrom: validFrom(t) || undefined, note: [until ? `Preisgarantie bis ${until[1]}` : null, days ? `${days[1]} Gratistage für Neukunden` : null].filter(Boolean).join('; ') || undefined, src: p.url });
+      out.push({ id: name[1], name: name[1], kind: 'fixed', ap: num(ap[2]), gp: Math.round((num(gp[2]) / 12) * 10000) / 10000, bindung: 12, eco: true, ...(days ? { gratisTage: Number(days[1]) } : {}), validFrom: validFrom(t) || undefined, note: [until ? `Preisgarantie bis ${until[1]}` : null, days ? `${days[1]} Gratistage für Neukunden` : null].filter(Boolean).join('; ') || undefined, src: p.url });
     }
     return out;
   },

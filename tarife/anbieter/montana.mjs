@@ -1,6 +1,6 @@
 // MONTANA (österreichweit): Preise im Tarifrechner (einfache Abfrage mit Postleitzahl und Verbrauch).
 // Abgefragt mit einer Beispiel-Postleitzahl (Eisenstadt, 3.500 kWh); gelesen wird „AP (Energie)“ und „GP (Energie)“
-// je Tarif, ohne den Neukundenrabatt (steht im Hinweis). Der dynamische Tarif hat seinen Aufschlag nur im Tarifblatt.
+// je Tarif; der Neukundenrabatt kommt als rabatt1/rabattKwh mit (im ersten Jahr eingerechnet). Der dynamische Tarif hat seinen Aufschlag nur im Tarifblatt.
 import { num } from '../lib/text.mjs';
 
 const CALC = 'https://bestellung.montana-energie.at/privatkunden/tarifergebnis/?formBlockID=639&PLZ=7000&Ort=Eisenstadt&Verbrauch=3500&Art=1&Hardcode=0';
@@ -29,7 +29,7 @@ export default {
       const rabatt = /Neukundenrabatt auf Arbeitspreis:\s*([\d,]+)\s*%/.exec(block);
       const garantie = /Preisgarantie:\s*(\d+) Monate/.exec(block);
       const note = [garantie ? `${garantie[1]} Monate Preisgarantie` : null, rabatt ? `Neukunden 12 Monate ${rabatt[1].replace(/,00$/, '')} % Rabatt auf den Arbeitspreis (bis 3.749 kWh)` : null].filter(Boolean).join('; ');
-      out.push({ id: name, name, kind: 'fixed', ap: num(p[1]), gp: num(p[2]), bindung: 12, eco: true, note: note || undefined, src: 'https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana' });
+      out.push({ id: name, name, kind: 'fixed', ap: num(p[1]), gp: num(p[2]), bindung: 12, eco: true, ...(rabatt ? { rabatt1: num(rabatt[1]), rabattKwh: 3749 } : {}), note: note || undefined, src: 'https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana' });
     }
     return out;
   },

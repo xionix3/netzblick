@@ -3,7 +3,9 @@
 // {from, to, …Preise, seen: [erstes, letztes Datum gesehen], approx}. approx: der Wechsel liegt
 // zwischen zwei Beobachtungen, die mehr als 7 Tage auseinander liegen (genauer Tag unbekannt).
 
-export const VALUE_KEYS = ['ap', 'gp', 'ct', 'pct', 'interval', 'gpOnce', 'bindung', 'bonus', 'apNt'];
+// ap1: Arbeitspreis im 1. Jahr (Neukunden); rabatt1: % auf den Arbeitspreis im 1. Jahr, rabattKwh: nur bis zu dieser Menge;
+// gratisTage: Tage ohne Energiepreis im 1. Jahr
+export const VALUE_KEYS = ['ap', 'gp', 'ct', 'pct', 'interval', 'gpOnce', 'bindung', 'bonus', 'apNt', 'ap1', 'rabatt1', 'rabattKwh', 'gratisTage'];
 const DAY = 86400000;
 export const iso = (d) => new Date(d).toISOString().slice(0, 10);
 const addDays = (s, n) => iso(new Date(`${s}T00:00:00Z`).getTime() + n * DAY);

@@ -63,8 +63,25 @@ export function supplierOf(t, p) {
 /** Werte für die Eingabefelder (dynamisch: Grundgebühr heißt dort dgp) */
 export function formValues(t, p) {
   if (t.kind === 'dynamic') return { kind: 'dynamic', ct: p.ct ?? null, pct: p.pct ?? 0, dgp: p.gp ?? null, interval: p.interval || 15 };
-  return { kind: 'fixed', ap: p.ap, gp: p.gp ?? null };
+  const ap1 = firstYearAp(t, p);
+  return { kind: 'fixed', ap: p.ap, gp: p.gp ?? null, ...(ap1 != null ? { ap1 } : {}) };
 }
+
+/**
+ * Arbeitspreis im ersten Jahr für Neukunden (ct/kWh): eigener Preis (ap1), Prozent-Rabatt (rabatt1) oder Gratistage
+ * (gratisTage, auf das Jahr verteilt). null ohne Rabatt oder wenn er von der Menge abhängt (rabattKwh).
+ */
+export function firstYearAp(t, p) {
+  if (!p || !t || t.kind === 'dynamic' || p.ap == null) return null;
+  const r = (x) => Math.round(x * 10000) / 10000;
+  if (p.ap1 != null) return p.ap1;
+  if (p.rabatt1 && !p.rabattKwh) return r(p.ap * (1 - p.rabatt1 / 100));
+  if (p.gratisTage) return r((p.ap * (365 - p.gratisTage)) / 365);
+  return null;
+}
+
+/** Hat der Tarif einen Neukundenrabatt im ersten Jahr? */
+export const hasFirstYear = (t, p) => !!p && t.kind !== 'dynamic' && (p.ap1 != null || !!p.rabatt1 || !!p.gratisTage);
 
 /**
  * Preis je Zeitpunkt, wenn sich der Tarif im Zeitraum geändert hat (Floater mit Monatspreis, Preisänderungen):
@@ -94,7 +111,9 @@ export function priceText(t, p, num) {
   if (!p) return '';
   const gp = p.gp != null ? `, ${num(p.gp, 2)} €/Monat` : '';
   if (t.kind === 'dynamic') return `Börse${p.pct ? ` + ${num(p.pct, 0)} %` : ''} + ${num(p.ct || 0, 2)} ct${gp}`;
-  return `${num(p.ap, 2)} ct${gp}`;
+  const ap1 = firstYearAp(t, p);
+  const first = ap1 != null ? ` (1. Jahr ${num(ap1, 2)} ct)` : p.rabatt1 && p.rabattKwh ? ` (1. Jahr ${num(p.rabatt1, 0)} % Rabatt bis ${num(p.rabattKwh, 0)} kWh)` : '';
+  return `${num(p.ap, 2)} ct${first}${gp}`;
 }
 
 /** Erfundene Lieferanten für die Demo (keine echten Preise), mit Verlauf */

@@ -35,6 +35,7 @@ export default {
       const tariff = { id: name, name, kind: flexi ? 'variable' : 'fixed', ap: num(ap[2]), gp: gp ? num(gp[2]) : 0, validFrom: validFrom(t) || undefined, src: p.url };
       if (flexi) tariff.note = 'Preis je Quartal nach EEX';
       else tariff.note = ['12 Monate Preisgarantie', free ? `${free[1]} Gratis-Energietage für Neukunden` : null].filter(Boolean).join('; ');
+      if (free && !flexi) tariff.gratisTage = Number(free[1]);
       if (!current || /Privat_Profi/i.test(p.url)) tariff.newCustomers = false;
       out.push(tariff);
     }

@@ -23,6 +23,10 @@ export function validate(list, adapter) {
     }
     if (!between(t.gp, 0, 40)) why.push(`Grundgebühr ${t.gp} €/Monat`);
     if (!between(t.bonus, 0, 1000)) why.push(`Bonus ${t.bonus}`);
+    if (t.ap1 != null && !(t.ap1 > 0 && (t.ap == null || t.ap1 < t.ap))) why.push(`Preis 1. Jahr ${t.ap1}`);
+    if (!between(t.rabatt1, 0, 100)) why.push(`Rabatt 1. Jahr ${t.rabatt1}`);
+    if (!between(t.rabattKwh, 0, 1e6)) why.push(`Rabatt bis ${t.rabattKwh} kWh`);
+    if (!between(t.gratisTage, 0, 366)) why.push(`Gratistage ${t.gratisTage}`);
     const key = `${t.id || t.name}|${t.asOf || ''}`;
     if (names.has(key)) why.push('doppelt');
     if (why.length) { problems.push(`${t.name}: ${why.join(', ')}`); continue; }

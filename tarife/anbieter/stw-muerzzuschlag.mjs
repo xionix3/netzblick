@@ -1,5 +1,5 @@
 // Stadtwerke Mürzzuschlag (laut E-Control österreichweit): Neukundenprodukt „MÜRZenergie <Jahr> mit Bindung“.
-// Gelistet wird der reguläre Arbeitspreis; der befristete Wechselrabatt steht im Hinweis.
+// Regulärer Arbeitspreis als ap, der Neukundenpreis mit Wechselrabatt als ap1 (erstes Jahr).
 import { num } from '../lib/text.mjs';
 
 export default {
@@ -21,7 +21,7 @@ export default {
       const rabatt = /Wechselrabatt von ([\d,]+)\s*%/i.exec(t);
       const bindung = /Mindestvertragslaufzeit von (\d+) Monaten/i.exec(t);
       const n = name ? name[1].replace(/\s+/g, ' ') : 'MÜRZenergie';
-      out.push({ id: n.replace(/ ohne Bindung$/i, '').toLowerCase().replace(/ü/g, 'ue').replace(/[^a-z0-9]+/g, '-'), name: n, kind: 'fixed', ap: num(ap[1]), gp: num(gp[1]), bindung: bindung ? Number(bindung[1]) : 0, note: `Neukunden${until ? ` bis ${until[1]}` : ''} ${ap[2]} ct${rabatt ? ` (Wechselrabatt ${rabatt[1]} %)` : ''}`, src: p.url });
+      out.push({ id: n.replace(/ ohne Bindung$/i, '').toLowerCase().replace(/ü/g, 'ue').replace(/[^a-z0-9]+/g, '-'), name: n, kind: 'fixed', ap: num(ap[1]), ap1: num(ap[2]), gp: num(gp[1]), bindung: bindung ? Number(bindung[1]) : 0, note: `Neukunden${until ? ` bis ${until[1]}` : ''} ${ap[2]} ct${rabatt ? ` (Wechselrabatt ${rabatt[1]} %)` : ''}`, src: p.url });
     }
     return out;
   },
