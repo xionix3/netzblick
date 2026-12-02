@@ -9,8 +9,8 @@ const pad = (n) => String(n).padStart(2, '0');
 /** „1. April 2026“, „01.04.2026“, „April 2026“ → 'JJJJ-MM-TT' */
 export function parseDate(s) {
   if (!s) return null;
-  let m = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(s);
-  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  let m = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}|\d{2}\b)/.exec(s);
+  if (m) return `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${pad(m[2])}-${pad(m[1])}`;
   m = /(?:(\d{1,2})\.\s*)?([a-zäöü]+)\.?\s+(\d{4})/i.exec(s);
   if (m && MONTHS[m[2].toLowerCase()]) return `${m[3]}-${pad(MONTHS[m[2].toLowerCase()])}-${pad(m[1] || 1)}`;
   return null;
@@ -20,7 +20,7 @@ export function parseDate(s) {
 export function validFrom(text) {
   // „Vertragsabschluss von Juli bis September 2026“ → Juli 2026
   text = String(text).replace(/von\s+([a-zäöü]+)\s+bis\s+[a-zäöü]+\s+(\d{4})/gi, '$1 $2');
-  const re = /(?:gültig|gilt|preise)\s+(?:ab|seit|von|für\s+(?:kunden|verträge)?[^.\n]{0,40}?(?:vertragsabschluss|vertragsbeginn|abschluss|beginn)\s+(?:ab|im|von|vom|am)?)\s*(?:dem\s+)?([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*[0-9]{4}|[0-9]{1,2}\.\s*[a-zäöü]+\.?\s+[0-9]{4}|[a-zäöü]+\.?\s+[0-9]{4})/i;
+  const re = /(?:gültig|gilt|preise)\s+(?:österreichweit\s+|für\s+neukund\w*\s+)?(?:ab|seit|von|für\s+(?:kunden|verträge)?[^.\n]{0,40}?(?:vertragsabschluss|vertragsbeginn|abschluss|beginn)\s+(?:ab|im|von|vom|am)?)\s*(?:dem\s+)?([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*(?:[0-9]{4}|[0-9]{2}\b)|[0-9]{1,2}\.\s*[a-zäöü]+\.?\s+[0-9]{4}|[a-zäöü]+\.?\s+[0-9]{4})/i;
   const m = re.exec(text);
   return m ? parseDate(m[1]) : null;
 }
@@ -82,4 +82,38 @@ export function splitBy(text, headingRe) {
   const re = new RegExp(headingRe.source, headingRe.flags.includes('g') ? headingRe.flags : headingRe.flags + 'g');
   const marks = [...text.matchAll(re)].map((m) => ({ name: (m[1] || m[0]).trim(), i: m.index }));
   return marks.map((m, k) => ({ name: m.name, text: text.slice(m.i, k + 1 < marks.length ? marks[k + 1].i : undefined) }));
+}
+
+/**
+ * Erste Zahl nach einer Beschriftung, für Seiten, die nur Bruttopreise zeigen („Grundpreis 86,4000 EUR/Jahr“).
+ * Jahreszahlen werden übersprungen. → Zahl | null
+ */
+export function numberAfter(text, label, { within = 120, min = -Infinity, max = Infinity, from = 0 } = {}) {
+  const re = label instanceof RegExp ? new RegExp(label.source, label.flags.replace('g', '') + 'g') : new RegExp(label, 'gi');
+  re.lastIndex = from;
+  let m;
+  while ((m = re.exec(text))) {
+    const seg = text.slice(m.index + m[0].length, m.index + m[0].length + within);
+    for (const x of numbersIn(seg)) {
+      if (/^(19|20)\d\d$/.test(x.s)) continue;
+      if (x.v >= min && x.v <= max) return x.v;
+    }
+    if (re.lastIndex === m.index) re.lastIndex++;
+  }
+  return null;
+}
+
+/** Spaltenblatt „Euro netto | Euro brutto | Cent netto | Cent brutto“: vier Zahlen a, 1,2a, b, 1,2b → {gpYear, ap} brutto */
+export function columnPairs(text, after = /cent\s+brutto|inkl\.\s*20\s*%\s*ust\.?/i) {
+  const re = new RegExp(after.source, after.flags.replace('g', '') + 'g');
+  let m;
+  while ((m = re.exec(text))) {
+    const nums = numbersIn(text.slice(m.index + m[0].length, m.index + m[0].length + 120)).map((x) => x.v);
+    for (let i = 0; i + 3 < nums.length; i++) {
+      const [a, b, c, d] = nums.slice(i, i + 4);
+      const pair = (x, y) => x > 0 && Math.abs(y - x * 1.2) <= Math.max(0.011, y * 0.003);
+      if (pair(a, b) && pair(c, d)) return { gpYear: b, ap: d < 1 ? Math.round(d * 1e6) / 1e4 : d };
+    }
+  }
+  return null;
 }

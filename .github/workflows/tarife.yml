@@ -16,6 +16,10 @@ on:
         description: 'Nur diese Lieferanten (IDs, mit Komma getrennt; leer = alle)'
         required: false
         default: ''
+      archivoptionen:
+        description: 'Optionen für die Verlaufssuche, z. B. --since=2022 --wayback=0'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -62,7 +66,8 @@ jobs:
         if: ${{ github.event.inputs.archiv == 'true' }}
         env:
           NUR: ${{ github.event.inputs.nur }}
-        run: node tarife/archive.mjs daten ${NUR:+--only=$NUR}
+          OPTS: ${{ github.event.inputs.archivoptionen }}
+        run: node tarife/archive.mjs daten ${NUR:+--only=$NUR} $OPTS
 
       - name: Speichern
         run: |

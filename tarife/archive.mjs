@@ -1,6 +1,6 @@
 // Verlauf aus dem Webarchiv (Internet Archive, Wayback Machine): alte Stände der Tarifseiten und Preisblätter
 // mit denselben Lesern auswerten. Langsam und höflich (eine Abfrage je 1,5 s), daher nur auf Anforderung.
-// Aufruf: node tarife/archive.mjs <daten-ordner> [--only=id,id] [--since=2019] [--max=40]
+// Aufruf: node tarife/archive.mjs <daten-ordner> [--only=id,id] [--since=2019] [--max=40] [--wayback=0]
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { politeFetch } from './lib/fetch.mjs';
@@ -38,11 +38,11 @@ const tsDate = (ts) => `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
 async function main() {
   let store;
   try { store = JSON.parse(await readFile(join(dir, 'store.json'), 'utf8')); } catch { store = emptyStore(); }
-  const adapters = (await loadAdapters()).filter((a) => (!only || only.has(a.id)) && a.archive !== false);
+  const adapters = (await loadAdapters()).filter((a) => (!only || only.has(a.id)) && (a.archive !== false || a.history));
   for (const a of adapters) {
     // Webarchiv-Adressen: eigene Liste (ältere Seiten) oder die heutigen Quellen; alle Quellen eines Lesers
     // werden je Schnappschuss-Datum zusammen ausgewertet, fehlende mit dem nächstälteren Stand ergänzt
-    const urls = (a.archiveSources || a.sources).map((s) => (typeof s === 'string' ? s : s.url));
+    const urls = opt.wayback === '0' || a.archive === false ? [] : (a.archiveSources || a.sources).map((s) => (typeof s === 'string' ? s : s.url));
     let added = 0;
     for (const url of urls) {
       const snaps = thin(await snapshots(url), maxSnaps);
@@ -60,7 +60,16 @@ async function main() {
         } catch { /* alter Stand nicht lesbar */ }
       }
     }
-    console.log(`${a.name}: ${added} Beobachtungen aus dem Webarchiv`);
+    // eigene Verlaufsquelle des Lieferanten (Preisblätter mit Stichtag)
+    if (a.history) {
+      try {
+        const obs = await a.history((u) => politeFetch(u, { robots: !a.ignoreRobots, minGap: 3000, timeout: 60000 }), { since: `${since}-01-01`, pdfToText, htmlToText });
+        const { tariffs } = validate(obs, a);
+        for (const t of tariffs.sort((x, y) => (x.asOf < y.asOf ? -1 : 1))) addObservations(store, a, [t], t.asOf, { source: 'archive' });
+        added += tariffs.length;
+      } catch (e) { console.log(`${a.name}: Verlauf nicht lesbar (${e.message})`); }
+    }
+    console.log(`${a.name}: ${added} Beobachtungen aus dem Webarchiv und eigenen Preisblättern`);
     await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
   }
   store.updated = new Date().toISOString();

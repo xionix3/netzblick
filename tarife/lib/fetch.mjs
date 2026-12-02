@@ -51,6 +51,10 @@ export function parseRobots(txt) {
   return (mine.length ? mine : star).flatMap((g) => g.rules).filter((r) => r.path || !r.allow);
 }
 
+function decode(body, type) {
+  try { return new TextDecoder(/charset=([\w-]+)/i.exec(type)?.[1] || 'utf-8').decode(body); } catch { return new TextDecoder('utf-8').decode(body); }
+}
+
 /** → {ok, status, url (nach Weiterleitung), type, text | body (PDF), pdf} */
 export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 30000, robots = true } = {}) {
   if (robots && !(await robotsAllows(url))) return { ok: false, status: 'robots', url };
@@ -65,7 +69,10 @@ export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 3
       if ((r.status === 429 || r.status >= 500) && attempt < retries) { await sleep(5000 * (attempt + 1)); continue; }
       const pdf = /pdf/i.test(type) || /\.pdf(\?|$)/i.test(r.url);
       if (pdf) return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body: await r.arrayBuffer() };
-      return { ok: r.ok, status: r.status, url: r.url, type, pdf: false, text: await r.text() };
+      // manche Server liefern Preisblätter als „octet-stream“ oder „text/html“: am Anfang erkennen
+      const body = await r.arrayBuffer();
+      if (new TextDecoder('latin1').decode(new Uint8Array(body).slice(0, 5)) === '%PDF-') return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body };
+      return { ok: r.ok, status: r.status, url: r.url, type, pdf: false, text: decode(body, type) };
     } catch (e) {
       if (attempt >= retries) throw e;
       await sleep(3000 * (attempt + 1));
