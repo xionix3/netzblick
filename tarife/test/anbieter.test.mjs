@@ -9,6 +9,10 @@ import hofer from '../anbieter/hofer.mjs';
 import naturkraft, { parseSheet } from '../anbieter/naturkraft.mjs';
 import voltino from '../anbieter/voltino.mjs';
 import wienenergie from '../anbieter/wienenergie.mjs';
+import gogreen from '../anbieter/gogreenenergy.mjs';
+import m4energy from '../anbieter/m4energy.mjs';
+import kitz from '../anbieter/stw-kitzbuehel.mjs';
+import feldkirch from '../anbieter/stw-feldkirch.mjs';
 
 test('Hilfen: Zahl nach Beschriftung, Spaltenblatt, NT nur als Wort, zweistellige Jahre', () => {
   assert.equal(numberAfter('Grundpreis\n86,4000\nEUR/Jahr', /Grundpreis/), 86.4);
@@ -79,4 +83,28 @@ test('Wien Energie: Preis ohne Bindung, Gebiet aus dem Blatt-Link', () => {
   assert.deepEqual(noe.areas, ['land:noe', 'land:burgenland', 'noe', 'burgenland']);
   assert.deepEqual(w.areas, ['land:wien', 'wien']);
   assert.match(noe.note, /Bindung 10,0000 ct/);
+});
+
+test('go green: vier Spalten, Grundpauschale ohne Online-Bonus, Datum aus dem Dateinamen', () => {
+  const text = 'strom strom plus strom future strom plus future\nArbeitspreis in Cent/kWh\n10,00 12,00 10,00 12,00 10,50 12,60 10,50 12,60\n'
+    + 'Grundpauschale in EUR/Monat pro\n2,50 3,00 4,00 4,80 2,50 3,00 4,00 4,80\nZählpunkt abzüglich Online-Bonus\n'
+    + 'Grundpauschale in EUR/Monat pro\n3,00 3,60 5,00 6,00 3,00 3,60 5,00 6,00\n3\nZählpunkt ohne Online-Bonus\nPreisgarantie³ 31.12.2028\n';
+  const r = gogreen.parse([{ url: 'https://x/dam/jcr:1/20261125_Preisblatt_GGE_Strom_fix.pdf', pdf: true, text }]);
+  assert.deepEqual(r.map((t) => [t.name, t.ap, t.gp, t.validFrom]), [['go green Strom Fix', 12, 3.6, '2026-11-25'], ['go green Strom Future Fix', 12.6, 3.6, '2026-11-25']]);
+});
+
+test('M4Energy: Grundpreis je Tag und je Jahr auf den Monat, Spot ohne SEPA-Abschlag', () => {
+  const fix = 'TARIFBLATT STROM FIX\n01.11.2025\nEnergiepreis 12,00 ct/kWh inkl. USt. (10,00 ct/kWh exkl. USt.)\nGrundpreis Energie 24,00 €/Zählpunkt /Jahr inkl. USt. (20,00 €/Jahr exkl. USt.)\nMindestvertragslaufzeit 12 Monate\n';
+  const spot = 'Der Abwicklungspreis beträgt 2,5 ct/kWh netto / 3,00 ct/kWh brutto.\nDer GRUNDPREIS beträgt 20 ct netto (24 ct brutto) / Bezugszählpunkt / Tag\n';
+  const r = m4energy.parse([{ url: 'a.pdf', pdf: true, text: fix }, { url: 'spot.pdf', pdf: true, text: spot }]);
+  assert.deepEqual(r.map((t) => [t.id, t.ap ?? t.ct, t.gp, t.bindung]), [['strom-fix', 12, 2, 12], ['spot', 3, 7.3, 0]]);
+});
+
+test('Kitzbühel: Gebrauchsabgabe nicht im Preis; Feldkirch: Bestandskundenblatt', () => {
+  const ka = 'KitzAktuell 07.23, Tarif gültig ab 01.01.2026 bis zu einem Jahresverbrauch 100.000 kWh\nGrundpreis 5,00 €/Monat 0,30 €/Monat 1,06 €/Monat 6,36 €/Monat\nArbeitspreis 20,00 Cent/kWh 1,20 Cent/kWh 4,24 Cent/kWh 25,44 Cent/kWh\n';
+  const [t] = kitz.parse([{ url: 'k.pdf', pdf: true, text: ka }]);
+  assert.deepEqual([t.ap, t.gp, t.kind], [24, 6, 'variable']);
+  const fk = 'AB 01.04.2026 (GÜLTIG BIS 31.03.2027)\nFÜR ALLE KUNDENVERTRÄGE, DIE BIS ZUM 31.3.2026 ABGESCHLOSSEN WURDEN\nVerbrauchspreis Energie je kWh (netto) 10,00 ct 11,00 ct\nGrundpreis Energie pro Jahr (inkl. USt.) 24,00 € 24,00 €\n';
+  const [f] = feldkirch.parse([{ url: 'f.pdf', pdf: true, text: fk }]);
+  assert.deepEqual([f.ap, f.gp, f.newCustomers, f.validFrom], [12, 2, false, '2026-04-01']);
 });
