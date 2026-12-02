@@ -1,21 +1,61 @@
 {
  "date": "2026-12-02",
- "ok": 6,
+ "ok": 19,
  "failed": 0,
  "suppliers": {
-  "disk": {
+  "aae": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "auri": {
    "ok": true,
    "tariffs": 1,
    "problems": []
   },
-  "gutmann": {
+  "energie-steiermark": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energieag": {
    "ok": true,
    "tariffs": 2,
    "problems": []
   },
-  "stw-klagenfurt": {
+  "evn": {
    "ok": true,
-   "tariffs": 2,
+   "tariffs": 4,
+   "problems": []
+  },
+  "ikb": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "kelag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "linzag": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "maxenergy": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "myelectric": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "naturkraft": {
+   "ok": true,
+   "tariffs": 5,
    "problems": []
   },
   "sturm": {
@@ -23,9 +63,34 @@
    "tariffs": 2,
    "problems": []
   },
-  "voltino": {
+  "switch": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "verbund": {
    "ok": true,
    "tariffs": 1,
+   "problems": []
+  },
+  "vkw": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "wasserkraft": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "web": {
+   "ok": true,
+   "tariffs": 2,
    "problems": []
   },
   "wienenergie": {
