@@ -160,6 +160,35 @@ export class DataStore {
     return { points: [], fine: false, source: null };
   }
 
+  /**
+   * Viertelstundenwerte über einen langen Zeitraum, Monat für Monat geladen (je Monat ein Aufruf,
+   * abgeschlossene Monate bleiben 30 Tage im Gerät). onProgress(done, total) nach jedem Monat.
+   * → {points, from (erster Tag mit Viertelstundenwerten), months}
+   */
+  async loadFine(mp, flow, from, to, { onProgress = null, force = false } = {}) {
+    const f = mp.flows[flow];
+    const q = f && f.q15;
+    if (!q) return { points: [], from: null, months: 0 };
+    const start = q.start > from ? q.start : from;
+    const months = [];
+    for (let m = new Date(start.getFullYear(), start.getMonth(), 1); m < to; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+      const a = m < start ? start : m;
+      const end = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+      months.push([a, end < to ? end : to]);
+    }
+    const parts = new Array(months.length);
+    let done = 0;
+    for (let i = 0; i < months.length; i += 2) {
+      await Promise.all(months.slice(i, i + 2).map(async ([a, b], j) => {
+        parts[i + j] = await this.fetchSeries(mp, q, a, b, 'original', { force }).catch(() => []);
+        done++;
+        if (onProgress) onProgress(done, months.length);
+      }));
+    }
+    const points = parts.flat().filter((p) => p.t >= start && p.t < to);
+    return { points, from: start, months: months.length };
+  }
+
   /** Aktueller Zählerstand (letzter Viertelstundenwert der letzten Tage) → {reading, t} */
   async latestReading(mp, flow = 'consumption') {
     const q = mp.flows[flow] && mp.flows[flow].q15;

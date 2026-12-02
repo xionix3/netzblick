@@ -21,6 +21,7 @@ const ALLOWED_HOSTS: &[&str] = &[
     "smartmeter.netzburgenland.at", // Smart-Meter-Portal
     "api.portal.netzburgenland.at", // Kundenportal
     "api.energy-charts.info",       // Börsenpreise
+    "re.jrc.ec.europa.eu",          // PVGIS (Sonnendaten für den PV-Rechner)
     "api.github.com",               // Prüfung auf neue Versionen
 ];
 

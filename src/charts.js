@@ -1057,3 +1057,37 @@ export function billedYearsOption(T, labels, values) {
     }],
   };
 }
+
+/**
+ * Monatswerte als Säulen (mehrere Reihen nebeneinander) oder Linie.
+ * cfg: {axis: [Date], unit, digits, series: [{name, color, data: [number|null], type: 'bar'|'line'}]}
+ */
+export function monthBarsOption(T, cfg) {
+  const { axis, series, unit = '', digits = 0 } = cfg;
+  const label = (i) => `${MONTHS_LONG[axis[i].getMonth()]} ${axis[i].getFullYear()}`;
+  return {
+    animationDuration: 400,
+    textStyle: { fontFamily: T.font },
+    grid: { left: 6, right: 10, top: 26, bottom: 6, containLabel: true },
+    tooltip: baseTooltip(T, {
+      axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } },
+      formatter: (params) => {
+        const i = params[0].dataIndex;
+        let html = `<div class="tt-title">${esc(label(i))}</div>`;
+        for (const s of series) html += row(s.color, s.data[i] == null ? '–' : `${num(s.data[i], digits)} ${unit}`, s.name);
+        return html;
+      },
+    }),
+    xAxis: {
+      type: 'category',
+      data: axis.map((d) => d.getTime()),
+      axisLine: { lineStyle: { color: T.axis } },
+      axisTick: { show: false },
+      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true, ...axisLabelFor('month', axis, 400) },
+    },
+    yAxis: yAxis(T, unit),
+    series: series.map((s) => (s.type === 'line'
+      ? { name: s.name, type: 'line', data: s.data, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2, color: s.color }, itemStyle: { color: s.color } }
+      : { name: s.name, type: 'bar', data: s.data, barMaxWidth: 18, barGap: '10%', itemStyle: { color: s.color, borderRadius: [4, 4, 0, 0] } })),
+  };
+}

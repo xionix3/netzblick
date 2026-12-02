@@ -931,3 +931,42 @@ body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([dat
 .mode-card span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
 .mode-card.is-on { border-color: var(--series-1); box-shadow: inset 4px 0 0 var(--series-1); }
 .mode-card:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- Sparen und PV-Rechner */
+.stack { display: grid; gap: 14px; }
+.chart--small { height: 200px; }
+.big-block { margin-bottom: 6px; }
+.load-line { display: flex; gap: 8px; align-items: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.chips--meters { margin: 0 0 12px; padding: 2px 0; flex-wrap: wrap; }
+.field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.source { color: var(--muted); font-size: 13px; }
+.soon-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 14px; }
+.tbl tr.is-mine td, .tbl tr.is-mine th { background: color-mix(in srgb, var(--series-1) 9%, transparent); }
+.tbl td.is-better { color: var(--good); font-weight: 600; }
+.tbl td.is-worse { color: var(--muted); }
+.tbl td.is-over { color: var(--warn); font-weight: 600; }
+.tbl--tariffs td:first-child { min-width: 170px; }
+.win-cheap b { font-variant-numeric: tabular-nums; }
+.icon-btn--small { width: 36px; height: 36px; }
+/* Wochentag × Stunde */
+.heatmap { display: grid; grid-template-columns: 26px repeat(24, minmax(0, 1fr)); gap: 2px; margin: 10px 0 4px; font-size: 11px; color: var(--muted); }
+.hm-hour { text-align: left; font-variant-numeric: tabular-nums; }
+.hm-day { align-self: center; }
+.hm-cell { aspect-ratio: 1; min-height: 9px; border-radius: 3px; background: var(--line); opacity: .55; }
+.hm-cell.on { background: var(--warn); opacity: var(--a, 1); }
+.pv-form .field-row { align-items: flex-start; }
+
+/* Jahresabrechnung voraussichtlich */
+.bill-forecast:empty { display: none; }
+.forecast { border-radius: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); }
+.forecast-label { color: var(--muted); font-size: 14px; }
+.forecast-value { display: flex; align-items: center; gap: 8px; font: 600 24px/1.2 var(--font-num); margin-top: 4px; }
+.forecast-sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.forecast--pay .ic { color: var(--warn); }
+.forecast--back .ic { color: var(--good-ic); }
+.billing-year .forecast { margin-bottom: 14px; }
+.forecast--banner { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
+.forecast--banner .forecast-text { flex: 1; display: grid; gap: 2px; }
+.forecast--banner b { font: 600 19px/1.2 var(--font-num); }
+.forecast--banner > .ic:last-child { color: var(--muted); }

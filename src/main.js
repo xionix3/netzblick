@@ -10,11 +10,13 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, updater } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
 import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, closeSheet, toast, brandMark, spinBrand } from './ui.js';
+import { peakStats } from './analysis.js';
+import * as savings from './savings.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
@@ -243,6 +245,7 @@ async function logout() {
   cacheClear();
   Object.assign(state, { api: null, view: null, kp: null, kpData: null, kpError: null, kpCreds: null, page: 'usage' });
   state.readings.clear();
+  updateWidget(null);
   $('pass').value = '';
   $('kpPass').value = '';
   showLogin();
@@ -318,6 +321,7 @@ const NAV = [
   { id: 'usage', label: 'Verbrauch', icon: 'chart' },
   { id: 'power', label: 'Leistung', icon: 'gauge', x: true },
   { id: 'costs', label: 'Kosten', icon: 'wallet' },
+  { id: 'savings', label: 'Sparen', icon: 'piggy' },
   { id: 'tariff', label: 'Strompreis', icon: 'euro' },
   { id: 'feedin', label: 'Einspeisung', icon: 'sun', pv: true },
   { id: 'spot', label: 'Börsenpreis', icon: 'spot', x: true },
@@ -454,7 +458,7 @@ function closeNav() {
   return true;
 }
 
-const PAGE_TITLES = { power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
+const PAGE_TITLES = { power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', savings: 'Sparen', pv: 'PV-Rechner', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
 function goto(page) {
   closeNav();
   charts.hideTips();
@@ -472,7 +476,7 @@ function goto(page) {
   $('pageTitle').textContent = PAGE_TITLES[page] || '';
   $('pageRefresh').hidden = ['info', 'outage', 'contact'].includes(page);
   renderPage();
-  if (['plants', 'billing', 'account', 'community', 'tariff', 'feedin', 'power', 'costs'].includes(page)) ensureKp().catch(() => {});
+  if (['plants', 'billing', 'account', 'community', 'tariff', 'feedin', 'power', 'costs', 'savings', 'pv'].includes(page)) ensureKp().catch(() => {});
 }
 
 function pageCtx() {
@@ -500,6 +504,7 @@ function pageCtx() {
       refresh();
     },
     saveSettings: () => saveSettings(state.settings),
+    billingBanner: (el, mps) => pages.billingBanner(el, pageCtx(), mps),
     costOptions,
     ensureSpot,
     refreshUsage: async () => {
@@ -516,7 +521,7 @@ function renderPage() {
   body.querySelectorAll('.chart').forEach((c) => charts.dispose(c));
   body.textContent = '';
   const ctx = pageCtx();
-  const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
+  const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
 }
@@ -668,7 +673,49 @@ function showWhatsNew() {
   return true;
 }
 
+/**
+ * Widget am Startbildschirm (Android): Verbrauch gestern, im laufenden Monat und höchste Viertelstunde des Monats,
+ * über alle Verbrauchs-Zählpunkte. Aus dem Zwischenspeicher, sonst eine Abfrage je Zählpunkt. Nicht in der Demo.
+ */
+async function updateWidgetData() {
+  if (state.demo || !isNative || isIOS) return;
+  const mps = state.mps.filter((m) => m.flows.consumption);
+  if (!mps.length) return;
+  const today = startOfDay(new Date());
+  const yesterday = addDays(today, -1);
+  const mStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const from = yesterday < mStart ? new Date(yesterday.getFullYear(), yesterday.getMonth(), 1) : mStart;
+  try {
+    const res = await Promise.all(mps.map(async (mp) => {
+      const r = await state.store.load(mp, 'consumption', from, addDays(today, 1), 'daily');
+      const peak = await state.store.maxPower(mp, 'consumption', mStart, new Date()).catch(() => null);
+      return { pts: r.points, peak };
+    }));
+    let yday = null, month = null, last = null, peak = null;
+    for (const { pts, peak: pk } of res) {
+      for (const p of pts) {
+        if (p.v == null) continue;
+        if (p.t >= yesterday && p.t < today) yday = (yday || 0) + p.v;
+        if (p.t >= mStart && p.t < addDays(today, 1)) month = (month || 0) + p.v;
+        if (!last || p.t > last) last = p.t;
+      }
+      if (pk && pk.kw != null && (!peak || pk.kw > peak)) peak = pk.kw;
+    }
+    const now = new Date();
+    await updateWidget({
+      yesterday: yday != null ? `${num(yday, 1)} kWh` : '–',
+      yesterdayLabel: yday != null ? 'Gestern' : 'Gestern (noch keine Werte)',
+      month: month != null ? `${num(month, 0)} kWh` : '–',
+      monthLabel: MONTHS_LONG[today.getMonth()],
+      peak: peak != null ? `${num(peak, 1)} kW` : '–',
+      peakOver: peak != null && peak > POWER_TARIFF.limitKw,
+      stand: `Stand ${dateNum(now).slice(0, 6)} ${time(now)} Uhr${last ? `, Werte bis ${dateNum(last).slice(0, 6)}` : ''}`,
+    });
+  } catch { /* Widget ist optional */ }
+}
+
 async function loadReadings() {
+  updateWidgetData();
   for (const mp of state.mps) {
     state.store.latestReading(mp, 'consumption').then((r) => {
       if (r) { state.readings.set(mp.id, r); renderReading(true); }
@@ -864,6 +911,7 @@ function renderAll() {
   renderHero(d);
   renderMain(d);
   renderPower(d);
+  renderBillForecast();
   renderKpis(d);
   renderCosts(d);
   renderAnalysis(d);
@@ -874,6 +922,13 @@ function renderAll() {
     state.scrollTo = null;
     if (target && !target.hidden) requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
+}
+
+/** Jahresabrechnung voraussichtlich (Nachzahlung/Guthaben), wenn Tarif und Teilbeträge bekannt sind */
+function renderBillForecast() {
+  const el = $('billForecast');
+  if (state.flow !== 'consumption') { el.textContent = ''; return; }
+  pages.billingBanner(el, pageCtx(), viewMps());
 }
 
 /* ---------- Kosten: Lieferant (eingegeben) + Netz Burgenland + Steuern und Abgaben */
@@ -1243,11 +1298,16 @@ function renderPowerGauges(d) {
     const name = d.per.length > 1 ? h('span', { class: 'gauge-name', text: s.x.name }) : null;
     if (!s.best) return h('div', { class: 'gauge' }, h('div', { class: 'gauge-head' }, name, h('span', { class: 'gauge-name', text: 'keine Viertelstundenwerte' })));
     const over = s.over > 0 && !s.interruptible;
-    const text = s.interruptible
+    let text = s.interruptible
       ? 'Unterbrechbarer Zählpunkt: laut Entwurf ohne Leistungspreis.'
       : over
         ? `Über ${limit} kW: ${d.v.fine ? `${num(s.over, 0)} Viertelstunde${s.over === 1 ? '' : 'n'}` : `${num(s.over, 0)} von ${num(s.units, 0)} Monaten`}.`
         : `Unter ${limit} kW, gut so.`;
+    // wann die Spitzen meist auftreten (nur mit Viertelstundenwerten)
+    if (over && d.v.fine) {
+      const ps = peakStats(s.x.cur || [], limit);
+      if (ps.band) text = `${text} Meist zwischen ${ps.band.from} und ${ps.band.to} Uhr.`;
+    }
     const more = s.interruptible ? null
       : over ? ` Ab Jänner ${POWER_YEAR} kostet jedes kW darüber ${euro(gross(lp.high))} statt ${euro(gross(lp.low))} im Monat.`
         : ` Ab Jänner ${POWER_YEAR} kostet jedes kW über ${limit} kW mehr.`;
@@ -1885,7 +1945,7 @@ function bindDashboard() {
   $('navScrim').addEventListener('click', closeNav);
   $('meterBtn').addEventListener('click', openMeterSheet);
   $('refreshBtn').addEventListener('click', () => { refresh({ force: true }); loadReadings(); });
-  $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); renderPage(); });
+  $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); savings.clearFineCache(); renderPage(); });
   $('prevBtn').addEventListener('click', () => shift(-1));
   $('nextBtn').addEventListener('click', () => shift(1));
   $('periodTitle').addEventListener('click', openPeriodPicker);
@@ -1930,7 +1990,7 @@ function bindDashboard() {
     ex = null;
   }, { passive: true });
 
-  onBack(() => closeSheet() || closeNav() || (state.page !== 'usage' && !$('dash').hidden ? (goto('usage'), true) : false));
+  onBack(() => closeSheet() || closeNav() || (state.page !== 'usage' && !$('dash').hidden ? (goto(state.page === 'pv' ? 'savings' : 'usage'), true) : false));
   onResume(() => {
     if (state.view && Date.now() - state.view.loadedAt.getTime() > 20 * 60000) { refresh(); loadReadings(); }
   });

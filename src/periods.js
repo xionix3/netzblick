@@ -63,11 +63,11 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const fail = (m) => { err.textContent = m; err.hidden = false; };
   const save = () => {
-    const from = fromIn.value;
-    if (!from) return fail('Bitte das Datum eintragen, ab dem dieser Preis galt.');
-    if (before && from >= before) return fail(`Ein früherer Preis muss vor dem ${dateNum(new Date(`${before}T00:00:00`))} beginnen, da gilt schon dein aktueller.`);
+    const from = fromLabel ? fromIn.value : null;
+    if (fromLabel && !from) return fail('Bitte das Datum eintragen, ab dem dieser Preis galt.');
+    if (from && before && from >= before) return fail(`Ein früherer Preis muss vor dem ${dateNum(new Date(`${before}T00:00:00`))} beginnen, da gilt schon dein aktueller.`);
     const k = kinds.find((x) => x.id === kind);
-    const out = { from, name: nameIn.value.trim(), kind };
+    const out = { ...(from ? { from } : {}), name: nameIn.value.trim(), kind };
     for (const f of k.fields) out[f.key] = f.type === 'seg' ? segVals[f.key] : parseNum(inputs[`${k.id}.${f.key}`].value);
     const missing = k.fields.find((f) => f.required && out[f.key] == null);
     if (missing) return fail(`Bitte „${missing.label}“ eintragen.`);
@@ -81,7 +81,7 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
   openSheet(title, h('div', { class: 'form form--inline' },
     intro ? h('p', { class: 'hint', text: intro }) : null,
     h('div', { class: 'field-row' },
-      h('label', { class: 'field' }, h('span', { text: fromLabel }), fromIn),
+      fromLabel ? h('label', { class: 'field' }, h('span', { text: fromLabel }), fromIn) : null,
       h('label', { class: 'field' }, h('span', { text: nameLabel }), nameIn)),
     kinds.length > 1 ? h('div', { class: 'field' }, h('span', { text: 'Art' }), h('div', { class: 'seg seg--small' }, ...kindBtns)) : null,
     ...kinds.map((k) => boxes[k.id]),

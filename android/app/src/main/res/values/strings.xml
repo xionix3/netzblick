@@ -4,4 +4,8 @@
     <string name="title_activity_main">Netzblick</string>
     <string name="package_name">at.xionix.netzblick</string>
     <string name="custom_url_scheme">at.xionix.netzblick</string>
+    <string name="widget_name">Netzblick Verbrauch</string>
+    <string name="widget_description">Verbrauch gestern und im laufenden Monat, höchste Viertelstunde</string>
+    <string name="widget_peak">höchste ¼ h</string>
+    <string name="widget_empty">Öffne Netzblick und melde dich an, dann erscheinen hier deine Werte.</string>
 </resources>

@@ -109,8 +109,11 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split('|') : null;
 const runScenario = scenario;
 scenario = (name, opts) => (ONLY && !ONLY.some((x) => name.includes(x)) ? null : runScenario(name, opts));
 
+// Vormonat: am Monatsanfang hat der laufende Monat zu wenige Tage für Teppich und Analyse
+const PREV_MONTH = (() => { const d = new Date(); const m = new Date(d.getFullYear(), d.getMonth() - 1, 15); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-15`; })();
+
 await scenario('Monat, alle Zählpunkte (gestapelt)', {
-  query: '&period=month&price=14.9&sel=all',
+  query: `&period=month&date=${PREV_MONTH}&price=14.9&sel=all`,
   shot: 'monat',
   checks: (s) => [
     expect(s.canvases >= 4, `zu wenige Diagramme (${s.canvases})`),
@@ -758,6 +761,71 @@ await scenario('Tooltip verschwindet beim Antippen daneben und beim Seitenwechse
     await sleep(700);
     const afterNav = await tipVisible();
     return [expect(shown, 'Tooltip ging gar nicht auf (Test prüft nichts)'), expect(!afterTap, 'Tooltip bleibt nach Antippen daneben'), expect(!afterNav, 'Tooltip bleibt nach Seitenwechsel')];
+  },
+});
+
+await scenario('Sparen: Grundlast, Spitzen, Tarifvergleich, Nachzahlung', {
+  query: '&page=savings&price=19.9',
+  checks: async (s, page) => {
+    await page.waitForFunction(() => /Tarifvergleich/.test(document.getElementById('pageBody').innerText), { timeout: 30000 });
+    await sleep(800);
+    const r = await page.evaluate(() => ({
+      text: document.getElementById('pageBody').innerText,
+      charts: document.querySelectorAll('#pageBody canvas').length,
+      cells: document.querySelectorAll('#pageBody .hm-cell').length,
+      rows: document.querySelectorAll('#pageBody .tbl--tariffs tbody tr').length,
+      banner: !!document.querySelector('#pageBody .forecast--banner'),
+    }));
+    // eigenes Angebot eintragen
+    await page.evaluate(() => [...document.querySelectorAll('#pageBody button')].find((b) => /Angebot eintragen/.test(b.textContent)).click());
+    await sleep(500);
+    await page.evaluate(() => {
+      const inputs = [...document.querySelectorAll('#sheetBody input')];
+      inputs[0].value = 'Testtarif Fix';
+      inputs[1].value = '12.5';
+      inputs[2].value = '3';
+      [...document.querySelectorAll('#sheetBody button')].find((b) => b.textContent === 'Speichern').click();
+    });
+    await page.waitForFunction(() => /Testtarif Fix/.test(document.getElementById('pageBody').innerText), { timeout: 30000 });
+    const after = await page.evaluate(() => document.querySelectorAll('#pageBody .tbl--tariffs tbody tr').length);
+    return [
+      expect(/Grundlast/.test(r.text) && /\d+ W/.test(r.text) && /Jedes Watt weniger spart/.test(r.text), `Grundlast fehlt: ${r.text.slice(0, 300)}`),
+      expect(/Spitzen über 10 kW/.test(r.text) && r.cells === 168, `Spitzen/Heatmap fehlen (${r.cells} Zellen)`),
+      expect(r.rows >= 5 && /Dein Tarif/.test(r.text) && /aWATTar/.test(r.text), `Tarifvergleich unvollständig (${r.rows} Zeilen)`),
+      expect(r.banner && /Nachzahlung ca\.|Guthaben ca\./.test(r.text), 'Jahresabrechnung voraussichtlich fehlt'),
+      expect(/Lohnt sich eine PV-Anlage/.test(r.text), 'Verweis auf PV-Rechner fehlt'),
+      expect(r.charts >= 1, 'Diagramm Grundlast fehlt'),
+      expect(after === r.rows + 1, `Eigenes Angebot nicht in der Liste (${after})`),
+    ];
+  },
+});
+
+await scenario('PV-Rechner: Ertrag, Eigenverbrauch, Speicher', {
+  query: '&page=pv&price=19.9',
+  checks: async (s, page) => {
+    await page.evaluate(() => document.querySelector('.pv-form .btn--primary').click());
+    await page.waitForFunction(() => /Macht sich bezahlt/.test(document.getElementById('pageBody').innerText), { timeout: 30000 });
+    await sleep(600);
+    const r = await page.evaluate(() => ({ text: document.getElementById('pageBody').innerText, rows: document.querySelectorAll('#pageBody tbody tr').length, charts: document.querySelectorAll('#pageBody canvas').length }));
+    const yieldKwh = Number(((r.text.match(/PV-Ertrag\s*([\d.]+) kWh/) || [])[1] || '0').replace(/\./g, ''));
+    return [
+      expect(yieldKwh > 5000 && yieldKwh < 8500, `Ertrag 6 kWp unplausibel: ${yieldKwh}`),
+      expect(/Selbst genutzt/.test(r.text) && /Unabhängigkeit/.test(r.text), 'Kennzahlen fehlen'),
+      expect(r.rows >= 4, `Speichervergleich fehlt (${r.rows})`),
+      expect(r.charts >= 1, 'Monatsdiagramm fehlt'),
+      expect(/PVGIS/.test(r.text), 'Quelle PVGIS fehlt'),
+    ];
+  },
+});
+
+await scenario('Speicher-Rechner mit vorhandener PV-Anlage', {
+  query: '&pv=1&page=pv&price=19.9',
+  checks: async (s, page) => {
+    await page.evaluate(() => document.querySelector('.pv-form .btn--primary').click());
+    await page.waitForFunction(() => /Macht sich bezahlt/.test(document.getElementById('pageBody').innerText), { timeout: 30000 });
+    const t = await page.evaluate(() => document.getElementById('pageBody').innerText);
+    const less = Number(((t.match(/Weniger Strombezug\s*([\d.]+) kWh/) || [])[1] || '0').replace(/\./g, ''));
+    return [expect(less > 200, `Speicher bringt nichts? ${less}`), expect(/Speichergrößen/.test(t), 'Vergleich fehlt')];
   },
 });
 

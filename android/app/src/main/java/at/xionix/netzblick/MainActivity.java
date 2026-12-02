@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         // ohnehin randlos, die Abstände setzt Capacitor (SystemBars, insetsHandling "css").
         // Eigene Plugins müssen vor super.onCreate registriert werden
         registerPlugin(SecureStorePlugin.class);
+        registerPlugin(WidgetBridgePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 23. November 2026
+Stand: 2. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
 Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie fließen.
@@ -10,6 +10,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 - Netzblick hat **keinen eigenen Server**. Der Entwickler erhält keinerlei Daten von dir.
 - Die App verbindet sich mit den Portalen von Netz Burgenland, **smartmeter.netzburgenland.at** und **api.portal.netzburgenland.at**, und zwar verschlüsselt über HTTPS.
 - Wenn du die Seite **Börsenpreis** öffnest oder einen **dynamischen Stromtarif** einträgst, lädt die App zusätzlich die öffentlichen Börsenpreise von **api.energy-charts.info** (Fraunhofer ISE), für Österreich und für den Vergleich auch für Nachbarländer. Dabei werden nur Preiszone und Zeitraum abgefragt, keine Daten über dich.
+- Wenn du den **PV-Rechner** verwendest, lädt die App Sonnendaten von **re.jrc.ec.europa.eu** (PVGIS, Gemeinsame Forschungsstelle der Europäischen Kommission). Abgefragt werden nur die Mitte deines Bundeslands, Dachneigung und Ausrichtung, nicht deine Adresse und keine Messwerte.
 - Vom Kundenportal werden Daten nur **gelesen**. Die App ändert dort nichts.
 - Es gibt **keine Werbung, kein Tracking, keine Analyse- oder Absturzdienste** von Dritten.
 
@@ -23,10 +24,13 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 | Zählpunkte, Adresse, Messwerte, Zählerstände | Anzeige, Diagramme, Auswertungen | Zwischenspeicher auf deinem Gerät für die Offline-Anzeige |
 | Aus dem Kundenportal: Name, Kundennummer, E-Mail, Adresse, Zählernummer, Lieferant, Verträge, abgerechnete Verbräuche, Rechnungsbeträge, Teilbeträge | Anzeige auf den Seiten Anlagen, Abrechnung und Konto, Hochrechnung des Abrechnungsjahres | nur im Arbeitsspeicher, bis die App beendet wird |
 | Einstellungen (Lieferant, Strompreis oder Aufschlag beim dynamischen Tarif, Namen der Zählpunkte, Darstellung) und das Datum für die Erinnerung | Berechnung der Kosten, Anzeige, Erinnerung | auf deinem Gerät |
-| Börsenpreise EPEX Spot Österreich und Nachbarländer (öffentliche Marktdaten) | Seite Börsenpreis, Kosten beim dynamischen Tarif, Preisanzeige für heute und morgen | Zwischenspeicher auf deinem Gerät |
+| Börsenpreise EPEX Spot Österreich und Nachbarländer (öffentliche Marktdaten) | Seite Börsenpreis, Kosten beim dynamischen Tarif, Preisanzeige für heute und morgen, Tarifvergleich | Zwischenspeicher auf deinem Gerät |
+| Sonnendaten von PVGIS (öffentliche Daten der EU) | PV-Rechner | Zwischenspeicher auf deinem Gerät |
+| Eigene Tarifangebote und Angaben im PV-Rechner (Anlagengröße, Kosten, Region) | Tarifvergleich und PV-Rechner auf der Seite Sparen | auf deinem Gerät |
 
 Die Zugangsdaten werden nur an die Portale von Netz Burgenland übertragen, genauso wie bei der Anmeldung im Web-Portal.
 Bei der Abfrage der Börsenpreise sieht der Betreiber von api.energy-charts.info (Fraunhofer-Institut für Solare Energiesysteme ISE) wie jeder Webserver deine IP-Adresse; Zugangsdaten, Zählpunkte oder Messwerte werden dorthin nicht übertragen.
+Beim PV-Rechner gilt dasselbe für den Server von PVGIS (Europäische Kommission): Er sieht deine IP-Adresse und die Mitte deines Bundeslands, sonst nichts.
 Für die Verarbeitung deiner Daten auf den Servern von Netz Burgenland gilt deren Datenschutzerklärung.
 
 ## Desktop-Programm (Windows, macOS, Linux)

@@ -127,6 +127,18 @@ export async function shareFile(filename, text, mime, dialogTitle = 'Teilen') {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+/* ------------------------------------------------------------ Startbildschirm-Widget (nur Android) */
+const WidgetBridge = registerPlugin('WidgetBridge');
+
+/** Kennzahlen an das Widget geben (Texte fertig formatiert); null löscht sie (Abmelden) */
+export async function updateWidget(data) {
+  if (!isNative || isIOS) return;
+  try {
+    if (data) await WidgetBridge.update({ data: JSON.stringify(data) });
+    else await WidgetBridge.clear();
+  } catch { /* ältere App ohne Widget */ }
+}
+
 /* ------------------------------------------------------------ Erinnerungen (lokale Benachrichtigung) */
 export const REMINDER_ID = 4711;
 

@@ -1,7 +1,7 @@
 // Seite „Börsenpreis“: Day-Ahead-Preise EPEX Spot für Österreich.
 // Ein Tag in Viertelstunden (günstig blau, teuer rot), die günstigsten und teuersten Zeitfenster,
 // der Vergleich mit den Nachbarländern und die Muster über Wochen und Monate.
-import { h, icon } from './ui.js';
+import { h, icon, toast } from './ui.js';
 import { SpotStore, ZONES, SPOT_SOURCE, SPOT_SINCE, dynamicPrice } from './spot.js';
 import { toHourly, dayStats, windows, profile, extremeHours, carpet, scaleAround } from './spotstats.js';
 import { supplierFor } from './costs.js';
@@ -9,7 +9,7 @@ import { VAT, DYNAMIC_PROVIDERS } from './netzdaten.js';
 import { addDays, startOfDay } from './time.js';
 import { num, time, WEEKDAYS_LONG, MONTHS_LONG, dow } from './format.js';
 import * as charts from './charts.js';
-import { openExternal } from './platform.js';
+import { openExternal, scheduleReminder, isNative } from './platform.js';
 
 const DAY = 86400000;
 const ct = (x, d = 2) => `${num(x, d)} ct`;
@@ -245,7 +245,19 @@ export function renderSpotPage(body, ctx) {
     winSub.textContent = `${from ? 'Heute ab jetzt' : 'Am ganzen Tag'}, ${label()}. Praktisch für Waschmaschine, Geschirrspüler, Wärmepumpe oder das Laden des Autos.`;
     const rows = [1, 2, 3, 4].map((hrs) => {
       const w = windows(list, hrs);
-      const cell = (x, cls) => h('td', { class: cls }, x ? [h('b', { text: span(x) }), h('br'), h('span', { class: 'win-sub', text: `Ø ${ct(x.avg)}` })] : '–');
+      // Erinnerung 5 Minuten vor dem günstigsten Fenster (nur in der App, nur in der Zukunft)
+      const bell = (x) => {
+        const at = x ? new Date(x.from.getTime() - 5 * 60000) : null;
+        if (!isNative || !at || at <= new Date()) return null;
+        return h('button', {
+          class: 'icon-btn icon-btn--small win-bell', type: 'button', title: 'Erinnern', 'aria-label': `Um ${time(at)} Uhr erinnern`,
+          onclick: async () => {
+            const r = await scheduleReminder({ id: 5200 + hrs, at, title: 'Günstiger Strom', body: `${hrs === 1 ? '1 Stunde' : `${hrs} Stunden`}: ${span(x)}, Ø ${ct(x.avg, 1)} (${label()})` });
+            toast(r === 'ok' ? `Erinnerung um ${time(at)} Uhr` : r === 'denied' ? 'Benachrichtigungen sind nicht erlaubt' : 'Erinnerungen gibt es nur in der App');
+          },
+        }, icon('bell'));
+      };
+      const cell = (x, cls) => h('td', { class: cls }, x ? [h('b', { text: span(x) }), cls === 'win-cheap' ? bell(x) : null, h('br'), h('span', { class: 'win-sub', text: `Ø ${ct(x.avg)}` })] : '–');
       return h('tr', {}, h('th', { scope: 'row', text: hrs === 1 ? '1 Stunde' : `${hrs} Stunden` }), cell(w.cheap, 'win-cheap'), cell(w.dear, 'win-dear'));
     });
     const anyWin = windows(list, 1).cheap;

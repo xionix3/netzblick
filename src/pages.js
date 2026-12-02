@@ -116,6 +116,81 @@ export function renderPlants(body, ctx) {
 }
 
 /* ================================================================ Abrechnung */
+/**
+ * Jahresabrechnung voraussichtlich: Hochrechnung des laufenden Abrechnungsjahrs, Kosten mit deinem Tarif,
+ * gegen die Teilbeträge aus dem Kundenportal. → {st, yc, cost, legacy, full, inYear, paid, diff, end} oder null
+ */
+export async function billingForecast(ctx, mp) {
+  const { state } = ctx;
+  const kp = state.kpData;
+  if (!kp || !mp.flows.consumption) return null;
+  const pod = kp.pods.find((p) => p.id === mp.id);
+  const last = pod && parseBillingPeriod(pod.lastBillingPeriod);
+  if (!last) return null;
+  const cons = consumptionFor(kp, pod);
+  const billingEntry = cons ? kp.billing.find((b) => b.contract.nr === cons.contractAccount) : null;
+  const st = await billingYearStatus(state.store, mp, last);
+  if (!st) return null;
+  // dynamischer Tarif: Hochrechnung mit dem mittleren Börsenpreis der letzten 12 Monate
+  let spotFlat = null;
+  const opts = ctx.costOptions(mp);
+  if (opts.supplier && opts.supplier.kind === 'dynamic') {
+    const t1 = startOfDay(new Date());
+    await ctx.ensureSpot(addDays(t1, -365), t1, [mp.id]);
+    spotFlat = state.spot ? state.spot.avg(addDays(t1, -365), t1) : null;
+  }
+  const out = { st, spotFlat, end: addDays(st.curEnd, -1), inYear: [], paid: 0, diff: null };
+  if (st.sum == null || !st.projection) return out;
+  const legacy = state.settings.pricePerKwh != null && !opts.supplier;
+  const yc = yearCost(st.projection, { year: st.curStart.getFullYear(), ...opts, spotFlat });
+  const cost = legacy ? st.projection * state.settings.pricePerKwh + (state.settings.feePerMonth || 0) * 12 : yc.total != null ? yc.total : yc.withoutSupplier;
+  const full = yc.total != null || legacy;
+  const plan = billingEntry && billingEntry.partPayments && !billingEntry.partPayments.external ? billingEntry.partPayments.installments : [];
+  const inYear = plan.filter((x) => x.due && x.due >= st.curStart && x.due < st.curEnd);
+  const paid = inYear.reduce((a, x) => a + (x.amount || 0), 0);
+  return { ...out, yc, cost, legacy, full, inYear, paid, diff: full && inYear.length ? cost - paid : null };
+}
+
+/** Großer Kasten „Nachzahlung ca. …“ / „Guthaben ca. …“ */
+function forecastBox(fc) {
+  const pay = fc.diff > 0;
+  return h('div', { class: `forecast ${pay ? 'forecast--pay' : 'forecast--back'}` },
+    h('p', { class: 'forecast-label', text: `Jahresabrechnung bis ${dateNum(fc.end)} voraussichtlich` }),
+    h('p', { class: 'forecast-value' }, icon(pay ? 'warn' : 'check'), h('span', { text: `${pay ? 'Nachzahlung' : 'Guthaben'} ca. ${euro(Math.abs(fc.diff))}` })),
+    h('p', { class: 'forecast-sub', text: `Hochgerechnet ${euro(fc.cost)}, Teilbeträge ${euro(fc.paid)}. Eine Schätzung: Preisänderungen und der genaue Ablesetag können sie verschieben.` }));
+}
+
+/**
+ * Hinweis auf der Startseite und unter „Sparen“: Nachzahlung oder Guthaben aller gewählten Zählpunkte.
+ * Erscheint nur, wenn für jeden Zählpunkt Tarif und Teilbeträge bekannt sind. Ergebnis 30 Minuten gemerkt.
+ */
+const bannerMemo = new Map();
+export function billingBanner(el, ctx, mps) {
+  const list = mps.filter((m) => m.flows.consumption);
+  if (!ctx.state.kpData || !list.length) return;
+  const key = list.map((m) => m.id).join('+') + JSON.stringify(ctx.state.settings.supplier || {}) + (ctx.state.kpData.loadedAt || '');
+  const hit = bannerMemo.get(key);
+  const show = (fcs) => {
+    if (!el.isConnected) return;
+    el.textContent = '';
+    if (!fcs.length || fcs.some((f) => !f || f.diff == null)) return;
+    const diff = fcs.reduce((a, f) => a + f.diff, 0);
+    const pay = diff > 0;
+    el.append(h('button', { class: `forecast forecast--banner ${pay ? 'forecast--pay' : 'forecast--back'}`, type: 'button', onclick: () => ctx.goto('billing') },
+      icon(pay ? 'warn' : 'check'),
+      h('span', { class: 'forecast-text' },
+        h('span', { class: 'forecast-label', text: 'Jahresabrechnung voraussichtlich' }),
+        h('b', { text: `${pay ? 'Nachzahlung' : 'Guthaben'} ca. ${euro(Math.abs(diff))}` })),
+      icon('next')));
+    fillIcons(el);
+  };
+  if (hit && Date.now() - hit.at < 30 * 60000) { show(hit.fcs); return; }
+  Promise.all(list.map((m) => billingForecast(ctx, m).catch(() => null))).then((fcs) => {
+    bannerMemo.set(key, { at: Date.now(), fcs });
+    show(fcs);
+  });
+}
+
 export function renderBilling(body, ctx) {
   const { state, names } = ctx;
   body.append(h('p', { class: 'page-lead', text: 'Abgerechnete Verbräuche aus dem Kundenportal, verbunden mit den Messwerten deines Smart Meters.' }));
@@ -133,26 +208,20 @@ export function renderBilling(body, ctx) {
     const cons = consumptionFor(kp, pod);
     const billedLast = cons ? cons.periods.find((p) => p.label === pod.lastBillingPeriod) || null : null;
     const billedKwh = billedLast ? billedLast.kwh : cons && cons.years.length ? cons.years[cons.years.length - 1].kwh : null;
-    const billingEntry = cons ? kp.billing.find((b) => b.contract.nr === cons.contractAccount) : null;
     const box = h('div', { class: 'billing-year' }, h('p', { class: 'hint', text: 'Rechne …' }));
     const panel = section(`Abrechnungsjahr seit ${monthYear(last.to)}`, `${meterLabel(mp, names, { compact: !names[mp.id] })}. Letzte Abrechnung: ${pod.lastBillingPeriod}.`, box);
     body.append(panel);
-    billingYearStatus(state.store, mp, last).then(async (st) => {
-      // dynamischer Tarif: Hochrechnung mit dem mittleren Börsenpreis der letzten 12 Monate
-      let spotFlat = null;
-      const sup0 = ctx.costOptions(mp).supplier;
-      if (sup0 && sup0.kind === 'dynamic') {
-        const t1 = startOfDay(new Date());
-        await ctx.ensureSpot(addDays(t1, -365), t1, [mp.id]);
-        spotFlat = state.spot ? state.spot.avg(addDays(t1, -365), t1) : null;
-      }
+    billingForecast(ctx, mp).then((fc) => {
+      const st = fc && fc.st;
       if (!box.isConnected) return;
       box.textContent = '';
       if (!st || st.sum == null) { box.append(h('p', { class: 'empty', text: 'Für das laufende Abrechnungsjahr liegen noch keine Messwerte vor.' })); return; }
+      const { spotFlat } = fc;
       const endLabel = dateLong(addDays(st.curEnd, -1));
       const fullLast = st.lastDays >= 300; // keine Zwischenabrechnung
       const compareBase = st.prevTotal || (fullLast ? billedKwh : null);
       const change = st.projection && compareBase ? (st.projection - compareBase) / compareBase : null;
+      if (fc.diff != null) box.append(forecastBox(fc));
       box.append(
         h('div', { class: 'big-figure' }, h('span', { class: 'big-value', text: num(st.sum, 0) }), h('span', { class: 'big-unit', text: 'kWh' })),
         h('p', { class: 'big-label', text: `verbraucht seit ${dateNum(st.curStart)}, Messwerte bis ${dateNum(addDays(st.upto, -1))}` }),
@@ -166,14 +235,8 @@ export function renderBilling(body, ctx) {
         ),
       );
       // Kosten gegen Teilbeträge
-      const opts = ctx.costOptions(mp);
-      const legacy = state.settings.pricePerKwh != null && !opts.supplier;
       if (st.projection) {
-        const yc = yearCost(st.projection, { year: st.curStart.getFullYear(), ...opts, spotFlat });
-        const cost = legacy ? st.projection * state.settings.pricePerKwh + (state.settings.feePerMonth || 0) * 12 : yc.total != null ? yc.total : yc.withoutSupplier;
-        const plan = billingEntry && billingEntry.partPayments && !billingEntry.partPayments.external ? billingEntry.partPayments.installments : [];
-        const inYear = plan.filter((x) => x.due && x.due >= st.curStart && x.due < st.curEnd);
-        const paid = inYear.reduce((a, x) => a + (x.amount || 0), 0);
+        const { yc, cost, legacy, inYear, paid } = fc;
         box.append(dl(
           row(yc.total != null || legacy ? 'Kosten hochgerechnet' : 'Netz und Abgaben hochgerechnet', `${euro(cost)} für 12 Monate${legacy ? '' : ', mit Netzpreisen von Netz Burgenland, ohne Sommer-Niedertarif'}${spotFlat != null ? `, Energie mit dem mittleren Börsenpreis der letzten 12 Monate (${num(spotFlat, 1)} ct netto)` : ''}`),
           inYear.length && (yc.total != null || legacy) ? row('Teilbeträge im Jahr', `${euro(paid)} (${inYear.length} × ${euro(inYear[0].amount)})`) : null,
@@ -408,7 +471,7 @@ export function tariffText(t) {
   return `Fixpreis ${num(t.ap, 2)} ct/kWh${t.gp != null ? `, ${euro(t.gp)} im Monat` : ''}`;
 }
 
-const SUPPLIER_KINDS = [
+export const SUPPLIER_KINDS = [
   { id: 'fixed', label: 'Fixpreis', fields: [
     { key: 'ap', label: 'Arbeitspreis (Cent pro kWh)', ph: 'z. B. 14,9', required: true, min: 0 },
     { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0 }] },
@@ -1302,9 +1365,13 @@ export function renderFeedin(body, ctx) {
     body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('chart'),
       h('span', { text: 'Einspeisung als Diagramm, Tag für Tag oder je Viertelstunde.' }),
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.showFeedin() }, 'Ansehen'))));
+    body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('piggy'),
+      h('span', { text: 'Lohnt sich ein Speicher? Mit deiner echten Einspeisung durchgerechnet.' }),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.goto('pv') }, 'Rechnen'))));
   } else {
     body.append(section('Keine Einspeisewerte', null,
-      h('p', { class: 'panel-text', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine PV-Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann trägst du deinen Einspeisetarif ein, auch frühere, und Netzblick zeigt dir den Erlös.' })));
+      h('p', { class: 'panel-text', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine PV-Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann trägst du deinen Einspeisetarif ein, auch frühere, und Netzblick zeigt dir den Erlös.' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => ctx.goto('pv') }, icon('sun'), 'Lohnt sich eine PV-Anlage?')));
   }
   // Energiegemeinschaften mit Einspeisung oder Bezug: Mengen kommen mit dem EDA-Portal
   const comms = [];
