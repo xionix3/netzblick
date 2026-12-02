@@ -1,108 +1,19 @@
 {
  "date": "2026-12-02",
- "ok": 19,
- "failed": 4,
+ "ok": 2,
+ "failed": 3,
  "suppliers": {
-  "drei": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
   "efriends": {
    "ok": false,
    "error": "keine Tarife erkannt"
-  },
-  "ewerk-perg": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "ewg-franz": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
   },
   "ewr-reutte": {
    "ok": false,
    "error": "keine Tarife erkannt"
   },
   "flexenergy": {
-   "ok": false,
-   "error": "https://www.flexenergy.at/api/download/tarifblatt-flexpower-neo.pdf: robots"
-  },
-  "gogreenenergy": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "goldgas": {
    "ok": true,
    "tariffs": 1,
-   "problems": []
-  },
-  "greens": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "kittelmuehle": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "kwg": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "lidl": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "m4energy": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "montana": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "murau": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-amstetten": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "stw-bruck": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-feldkirch": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-judenburg": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-kapfenberg": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "stw-kitzbuehel": {
-   "ok": true,
-   "tariffs": 2,
    "problems": []
   },
   "stw-muerzzuschlag": {

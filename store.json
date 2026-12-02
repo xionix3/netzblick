@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:07:52.358Z",
+ "updated": "2026-12-02T19:09:48.717Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -294,7 +294,8 @@
    "id": "flexenergy",
    "name": "FLEXENERGY",
    "web": "https://www.flexenergy.at/preise",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
   },
   "gogreenenergy": {
    "id": "gogreenenergy",
@@ -4636,7 +4637,7 @@
   "stw-muerzzuschlag/muerzenergie-2027": {
    "id": "stw-muerzzuschlag/muerzenergie-2027",
    "supplier": "stw-muerzzuschlag",
-   "name": "MÜRZenergie 2027",
+   "name": "MÜRZenergie 2027 ohne Bindung",
    "kind": "fixed",
    "periods": [
     {
@@ -4653,6 +4654,29 @@
     }
    ],
    "note": "Neukunden bis 31.12.2027 20,39 ct (Wechselrabatt 15 %)",
+   "lastObs": "2026-12-02"
+  },
+  "flexenergy/flexpower-neo": {
+   "id": "flexenergy/flexpower-neo",
+   "supplier": "flexenergy",
+   "name": "FlexPower Neo",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 13.18,
+     "ct": 6.96,
+     "pct": 8,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.flexenergy.at/api/download/tarifblatt-flexpower-neo.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
    "lastObs": "2026-12-02"
   }
  }
