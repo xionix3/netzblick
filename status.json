@@ -1,11 +1,56 @@
 {
  "date": "2026-12-02",
- "ok": 4,
+ "ok": 57,
  "failed": 0,
  "suppliers": {
+  "aae": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "auri": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "awattar": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "burgenlandenergie": {
+   "ok": true,
+   "tariffs": 14,
+   "problems": []
+  },
+  "disk": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "drei": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "efriends": {
    "ok": true,
    "tariffs": 1,
+   "problems": []
+  },
+  "energie-steiermark": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energieag": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "evn": {
+   "ok": true,
+   "tariffs": 4,
    "problems": []
   },
   "evu-mureck": {
@@ -13,9 +58,229 @@
    "tariffs": 2,
    "problems": []
   },
+  "ewerk-perg": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "ewg-franz": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "ewr-reutte": {
    "ok": true,
    "tariffs": 2,
+   "problems": []
+  },
+  "flexenergy": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "gogreenenergy": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "goldgas": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "greens": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "gruenwelt": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "gutmann": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "hofer": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "ikb": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "kelag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "kittelmuehle": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "kwg": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "lidl": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "linzag": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "m4energy": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "maxenergy": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "montana": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "murau": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "myelectric": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "naturkraft": {
+   "ok": true,
+   "tariffs": 5,
+   "problems": []
+  },
+  "oekostrom": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "post": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "salzburgag": {
+   "ok": true,
+   "tariffs": 16,
+   "problems": []
+  },
+  "smartenergy": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "spotty": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stw-klagenfurt": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stadtwerke-woergl": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "sturm": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stw-amstetten": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stw-bruck": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stw-feldkirch": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stw-judenburg": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stw-kapfenberg": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stw-kitzbuehel": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "stw-muerzzuschlag": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "switch": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "verbund": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "vkw": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "voltino": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "wasserkraft": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "web": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "wienenergie": {
+   "ok": true,
+   "tariffs": 4,
    "problems": []
   },
   "wuesterstrom": {

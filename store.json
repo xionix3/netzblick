@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:11:42.833Z",
+ "updated": "2026-12-02T19:17:06.239Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -35,7 +35,9 @@
    "name": "Stadtwerke Wörgl",
    "web": "https://www.stww.at",
    "areas": [
-    "tirol"
+    "land:tirol",
+    "tirol",
+    "innsbruck"
    ],
    "lastOk": "2026-12-02"
   },
@@ -125,6 +127,7 @@
    "name": "Salzburg AG",
    "web": "https://www.salzburg-ag.at/strom/privat/stromprodukte.html",
    "areas": [
+    "land:salzburg",
     "salzburg"
    ],
    "lastOk": "2026-12-02"
@@ -141,6 +144,7 @@
    "name": "TIWAG",
    "web": "https://www.tiwag.at/privat/strom/stromprodukte/",
    "areas": [
+    "land:tirol",
     "tirol",
     "innsbruck"
    ],
@@ -158,6 +162,7 @@
    "name": "vkw",
    "web": "https://www.vkw.at/produkte/strom",
    "areas": [
+    "land:vorarlberg",
     "vorarlberg"
    ],
    "lastOk": "2026-12-02"
@@ -188,6 +193,7 @@
    "name": "LINZ AG",
    "web": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
    "areas": [
+    "land:ooe",
     "linz",
     "ooe"
    ],
@@ -226,6 +232,9 @@
    "name": "Wien Energie",
    "web": "https://www.wienenergie.at/privat/produkte/strom/",
    "areas": [
+    "land:wien",
+    "land:noe",
+    "land:burgenland",
     "wien",
     "noe",
     "burgenland"
@@ -3341,6 +3350,7 @@
    "eco": true,
    "note": "mit 12 Monaten Bindung 14,1112 ct; 12 Monate Preisgarantie; Preis inkl. 7 % Wiener Gebrauchsabgabe",
    "areas": [
+    "land:wien",
     "wien"
    ],
    "lastObs": "2026-12-02"
@@ -3366,6 +3376,8 @@
    "eco": true,
    "note": "mit 12 Monaten Bindung 13,1880 ct; 12 Monate Preisgarantie",
    "areas": [
+    "land:noe",
+    "land:burgenland",
     "noe",
     "burgenland"
    ],
@@ -3394,6 +3406,7 @@
    "eco": true,
    "note": "Preis inkl. 7 % Wiener Gebrauchsabgabe",
    "areas": [
+    "land:wien",
     "wien"
    ],
    "lastObs": "2026-12-02"
@@ -3420,6 +3433,8 @@
    ],
    "eco": true,
    "areas": [
+    "land:noe",
+    "land:burgenland",
     "noe",
     "burgenland"
    ],
@@ -3579,6 +3594,8 @@
    ],
    "eco": true,
    "areas": [
+    "land:tirol",
+    "land:vorarlberg",
     "tirol",
     "innsbruck",
     "vorarlberg"
@@ -3606,6 +3623,13 @@
    ],
    "eco": true,
    "areas": [
+    "land:burgenland",
+    "land:wien",
+    "land:noe",
+    "land:ooe",
+    "land:salzburg",
+    "land:steiermark",
+    "land:kaernten",
     "burgenland",
     "wien",
     "noe",
@@ -4874,6 +4898,29 @@
    ],
    "eco": true,
    "lastObs": "2026-12-02"
+  },
+  "burgenlandenergie/optima-waerme": {
+   "id": "burgenlandenergie/optima-waerme",
+   "supplier": "burgenlandenergie",
+   "name": "Optima Wärme",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 14.46,
+     "gp": 0,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima_Waerme_2025_01_38b9d9a13b.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "note": "Zusatztarif für einen eigenen Zähler (Heizung, Wärmepumpe)",
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
   }
  }
 }
