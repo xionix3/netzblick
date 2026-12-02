@@ -1,0 +1,32 @@
+# Nur für die Entwicklung des Tarif-Crawlers: Lieferanten-Seiten erkunden und roh als Artifact ablegen.
+name: Tarife erkunden
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'Startadressen, durch Leerzeichen getrennt (leer = tarife/start.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Erkunden
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+        run: node tarife/probe.mjs probe-out $URLS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe
+          path: probe-out
+          retention-days: 7

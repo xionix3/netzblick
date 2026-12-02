@@ -1,0 +1,67 @@
+// Höfliches Laden: eigener User-Agent, robots.txt, höchstens eine Abfrage je Sekunde und Host, zwei Wiederholungen.
+export const USER_AGENT = 'Netzblick-Tarifcrawler/1.0 (+https://github.com/xionix3/netzblick; Strompreise fuer Verbraucher)';
+const lastHit = new Map();
+const robotsCache = new Map();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** robots.txt: Regeln für * und unseren Agenten (Disallow/Allow, längster Treffer gewinnt) */
+async function robotsAllows(url) {
+  const u = new URL(url);
+  if (u.host === 'web.archive.org') return true;
+  if (!robotsCache.has(u.origin)) {
+    let rules = [];
+    try {
+      const r = await fetch(`${u.origin}/robots.txt`, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(15000) });
+      if (r.ok) rules = parseRobots(await r.text());
+    } catch { /* keine robots.txt → erlaubt */ }
+    robotsCache.set(u.origin, rules);
+  }
+  const path = u.pathname + u.search;
+  let best = null;
+  for (const r of robotsCache.get(u.origin)) {
+    if (r.path && path.startsWith(r.path) && (!best || r.path.length > best.path.length)) best = r;
+  }
+  return !best || best.allow;
+}
+
+export function parseRobots(txt) {
+  const groups = [];
+  let cur = null;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
+    if (!m) continue;
+    const k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === 'user-agent') {
+      if (!cur || cur.rules.length) { cur = { agents: [], rules: [] }; groups.push(cur); }
+      cur.agents.push(v.toLowerCase());
+    } else if (cur && (k === 'disallow' || k === 'allow')) {
+      cur.rules.push({ allow: k === 'allow', path: v.replace(/\*.*$/, '') });
+    }
+  }
+  const mine = groups.filter((g) => g.agents.some((a) => a.startsWith('netzblick')));
+  const star = groups.filter((g) => g.agents.includes('*'));
+  return (mine.length ? mine : star).flatMap((g) => g.rules).filter((r) => r.path || !r.allow);
+}
+
+/** → {ok, status, url (nach Weiterleitung), type, text | body (PDF), pdf} */
+export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 30000 } = {}) {
+  if (!(await robotsAllows(url))) return { ok: false, status: 'robots', url };
+  const host = new URL(url).host;
+  for (let attempt = 0; ; attempt++) {
+    const wait = (lastHit.get(host) || 0) + minGap - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastHit.set(host, Date.now());
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, 'accept-language': 'de-AT,de;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
+      const type = r.headers.get('content-type') || '';
+      if ((r.status === 429 || r.status >= 500) && attempt < retries) { await sleep(5000 * (attempt + 1)); continue; }
+      const pdf = /pdf/i.test(type) || /\.pdf(\?|$)/i.test(r.url);
+      if (pdf) return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body: await r.arrayBuffer() };
+      return { ok: r.ok, status: r.status, url: r.url, type, pdf: false, text: await r.text() };
+    } catch (e) {
+      if (attempt >= retries) throw e;
+      await sleep(3000 * (attempt + 1));
+    }
+  }
+}

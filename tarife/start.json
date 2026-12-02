@@ -1,0 +1,17 @@
+{
+  "_hinweis": "Startseiten der Lieferanten für die Erkundung (probe.mjs). Die eigentlichen Leser stehen in tarife/anbieter/.",
+  "sites": [
+    "https://www.aae.at", "https://www.auri.at", "https://www.awattar.at", "https://www.disk.energy", "https://www.easygreenenergy.at",
+    "https://www.energieag.at", "https://www.burgenlandenergie.at", "https://www.energie-graz.at", "https://www.energie-ried.at",
+    "https://www.e-steiermark.com", "https://www.enstroga.at", "https://www.evn.at", "https://www.ewerk-badradkersburg.at",
+    "https://www.franz-extrem.at", "https://www.gruenwelt.at", "https://www.gutmann.cc", "https://www.hofer-grünstrom.at", "https://www.ikb.at",
+    "https://www.kelag.at", "https://www.kittelmuehle.at", "https://kwg.at", "https://www.linzag.at", "https://www.maingau-energie.at",
+    "https://www.montana-energie.at", "https://www.myelectric.at", "https://www.naturkraft.at", "https://oekostrom.at",
+    "https://www.post.at/p/postenergie", "https://www.pullstrom.at", "https://www.salzburg-ag.at", "https://www.sigisogi.at",
+    "https://www.stadtwerke-hartberg.at", "https://www.stw.at", "https://www.stadtwerke.woergl.at", "https://www.sturmenergie.at",
+    "https://www.switch.at", "https://www.tiwag.at", "https://www.wasserkraft.at", "https://www.verbund.com/de-at/privatkunden",
+    "https://www.windenergie.at", "https://www.welsstrom.at", "https://www.vkw.at", "https://voltino-gastino.at", "https://www.wienenergie.at",
+    "https://www.smartenergy.at", "https://www.maxenergy.at", "https://www.energie-klagenfurt.at", "https://www.eww.at",
+    "https://www.stadtwerke-kapfenberg.at", "https://www.feistritzwerke.at", "https://www.ee-energie.at"
+  ]
+}
