@@ -16,10 +16,17 @@ async function robotsAllows(url) {
     } catch { /* keine robots.txt → erlaubt */ }
     robotsCache.set(u.origin, rules);
   }
-  const path = u.pathname + u.search;
+  return robotsMatch(robotsCache.get(u.origin), u.pathname + u.search);
+}
+
+/** Regeln anwenden: * = beliebig, $ = Ende; die längste passende Regel gewinnt, bei Gleichstand Allow */
+export function robotsMatch(rules, path) {
   let best = null;
-  for (const r of robotsCache.get(u.origin)) {
-    if (r.path && path.startsWith(r.path) && (!best || r.path.length > best.path.length)) best = r;
+  for (const r of rules) {
+    if (!r.path) continue;
+    const re = new RegExp('^' + r.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    if (!re.test(path)) continue;
+    if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow)) best = r;
   }
   return !best || best.allow;
 }
@@ -36,7 +43,7 @@ export function parseRobots(txt) {
       if (!cur || cur.rules.length) { cur = { agents: [], rules: [] }; groups.push(cur); }
       cur.agents.push(v.toLowerCase());
     } else if (cur && (k === 'disallow' || k === 'allow')) {
-      cur.rules.push({ allow: k === 'allow', path: v.replace(/\*.*$/, '') });
+      cur.rules.push({ allow: k === 'allow', path: v });
     }
   }
   const mine = groups.filter((g) => g.agents.some((a) => a.startsWith('netzblick')));

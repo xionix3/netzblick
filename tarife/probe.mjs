@@ -13,6 +13,10 @@ const KEYWORDS = /tarif|preis|strom(?!netz)|produkt|privat|haushalt|floater|spot
 const SKIP = /\.(jpe?g|png|gif|svg|webp|mp4|zip|ics|css|js|woff2?)(\?|$)|mailto:|tel:|javascript:|\/(karriere|jobs|presse|news|blog|impressum|datenschutz|login|kontakt)\b/i;
 const MAX_PAGES = Number(process.env.MAX_PAGES || 45);
 const FULL = process.env.FULL === '1'; // ganzen Text ins Protokoll (für einzelne Adressen)
+const FULL_PDF = process.env.FULL_PDF === '1'; // ganzen Text nur von PDFs (Preisblätter)
+const LINKS = process.env.LINKS === '1'; // Links zu Preisblättern und Tarifseiten auflisten
+const DEPTH = Number(process.env.DEPTH || 2);
+const FOLLOW = process.env.FOLLOW ? new RegExp(process.env.FOLLOW, 'i') : null; // nur diesen Links folgen
 const PRICE = /(ct|cent|eur|€)\s*(\/|je|pro)\s*(kwh|monat|jahr)|energiepreis|arbeitspreis|verbrauchspreis|grundpreis|grundpauschale|grundgebühr|aufschlag|preisblatt|gültig/i;
 
 await mkdir(out, { recursive: true });
@@ -25,8 +29,19 @@ async function digest(r) {
   try { text = r.pdf ? await pdfToText(r.body) : htmlToText(r.text); } catch (e) { return [`  (nicht lesbar: ${e.message})`]; }
   const title = r.pdf ? '' : ((/<title>([\s\S]*?)<\/title>/i.exec(r.text) || [])[1] || '').trim().slice(0, 120);
   const lines = text.split('\n');
-  const hits = FULL ? lines : lines.filter((l) => PRICE.test(l)).slice(0, 60);
-  return [`## ${r.url} [${r.pdf ? 'pdf' : 'html'}] ${title}`, ...hits.map((l) => `  ${l.slice(0, 300)}`)];
+  const hits = FULL || (FULL_PDF && r.pdf) ? lines : lines.filter((l) => PRICE.test(l)).slice(0, 60);
+  const out = [`## ${r.url} [${r.pdf ? 'pdf' : 'html'}] ${title}`, ...hits.map((l) => `  ${l.slice(0, 300)}`)];
+  if (LINKS && !r.pdf) {
+    const seen = new Set();
+    for (const m of r.text.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const href = m[1].replace(/&amp;/g, '&');
+      const label = htmlToText(m[2]).replace(/\s+/g, ' ').slice(0, 80);
+      if (!/preisblatt|tarifblatt|preise|tarif|\.pdf|floater|spot|strom/i.test(href + ' ' + label) || seen.has(href)) continue;
+      seen.add(href);
+      out.push(`  -> ${href} „${label}“`);
+    }
+  }
+  return out;
 }
 
 async function probeSite(site) {
@@ -48,7 +63,7 @@ async function probeSite(site) {
     const file = `${String(n).padStart(3, '0')}${r.pdf ? '.pdf' : '.html'}`;
     await writeFile(join(dir, file), r.pdf ? Buffer.from(r.body) : r.text);
     index.push({ site, url, file: join(dir, file), status: r.status, type: r.type, bytes: r.pdf ? r.body.byteLength : r.text.length });
-    if (r.pdf || depth >= 2) continue;
+    if (r.pdf || depth >= DEPTH) continue;
     // Links sammeln: gleiche Domain (auch Unterdomains), Stichwörter in Adresse oder Linktext
     const base = new URL(r.url);
     const root = base.host.split('.').slice(-2).join('.');
@@ -58,6 +73,7 @@ async function probeSite(site) {
       if (!/^https?:$/.test(u.protocol) || !u.host.endsWith(root) || SKIP.test(u.href)) continue;
       const label = m[2].replace(/<[^>]+>/g, ' ');
       if (!KEYWORDS.test(u.pathname) && !KEYWORDS.test(label)) continue;
+      if (FOLLOW && !FOLLOW.test(u.href) && !FOLLOW.test(label)) continue;
       u.hash = '';
       if (!seen.has(u.href)) queue.push({ url: u.href, depth: depth + 1 });
     }

@@ -16,6 +16,10 @@ on:
         description: 'Höchstens so viele Seiten je Lieferant'
         required: false
         default: '45'
+      optionen:
+        description: 'Weitere Umgebungsvariablen, z. B. LINKS=1 FULL_PDF=1 DEPTH=1 FOLLOW=preisblatt'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -35,7 +39,8 @@ jobs:
           URLS: ${{ github.event.inputs.urls }}
           FULL: ${{ github.event.inputs.full == 'true' && '1' || '0' }}
           MAX_PAGES: ${{ github.event.inputs.seiten }}
-        run: node tarife/probe.mjs probe-out $URLS
+          OPTIONEN: ${{ github.event.inputs.optionen }}
+        run: env $OPTIONEN node tarife/probe.mjs probe-out $URLS
       - uses: actions/upload-artifact@v7
         with:
           name: probe
