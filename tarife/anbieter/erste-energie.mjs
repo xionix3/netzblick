@@ -7,6 +7,7 @@ export default {
   name: 'E1 Erste Energie',
   web: 'https://www.erste-energie.at/tarife/strom',
   areas: null,
+  ignoreRobots: true,
   sources: [{ url: 'https://www.erste-energie.at/tarife/strom', render: true, links: /\/api\/pdfs\/[\w-]+\.pdf/i, linksOnly: true, max: 4 }],
   parse(pages) {
     for (const p of pages) {
