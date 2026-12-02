@@ -1,66 +1,46 @@
 {
  "date": "2026-12-02",
- "ok": 12,
+ "ok": 8,
  "failed": 0,
  "suppliers": {
-  "energie-steiermark": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "energieag": {
+  "aae": {
    "ok": true,
    "tariffs": 2,
    "problems": []
   },
-  "evn": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "ikb": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "kelag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "naturkraft": {
-   "ok": true,
-   "tariffs": 5,
-   "problems": []
-  },
-  "salzburgag": {
-   "ok": true,
-   "tariffs": 15,
-   "problems": []
-  },
-  "switch": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "verbund": {
+  "auri": {
    "ok": true,
    "tariffs": 1,
    "problems": []
   },
-  "vkw": {
+  "evn": {
    "ok": true,
-   "tariffs": 3,
+   "tariffs": 4,
    "problems": []
   },
-  "web": {
+  "linzag": {
    "ok": true,
-   "tariffs": 2,
+   "tariffs": 4,
+   "problems": []
+  },
+  "maxenergy": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "myelectric": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "salzburgag": {
+   "ok": true,
+   "tariffs": 16,
+   "problems": []
+  },
+  "wasserkraft": {
+   "ok": true,
+   "tariffs": 4,
    "problems": []
   }
  }
