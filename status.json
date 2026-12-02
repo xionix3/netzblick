@@ -1,29 +1,27 @@
 {
  "date": "2026-12-02",
- "ok": 2,
- "failed": 3,
+ "ok": 4,
+ "failed": 0,
  "suppliers": {
   "efriends": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
-  },
-  "ewr-reutte": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
-  },
-  "flexenergy": {
    "ok": true,
    "tariffs": 1,
    "problems": []
   },
-  "stw-muerzzuschlag": {
+  "evu-mureck": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "ewr-reutte": {
    "ok": true,
    "tariffs": 2,
    "problems": []
   },
   "wuesterstrom": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   }
  }
 }

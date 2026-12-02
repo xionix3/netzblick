@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:09:48.717Z",
+ "updated": "2026-12-02T19:11:42.833Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -264,7 +264,8 @@
    "id": "efriends",
    "name": "eFriends",
    "web": "https://www.efriends.at/new/prices/",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
   },
   "ewerk-perg": {
    "id": "ewerk-perg",
@@ -288,7 +289,8 @@
    "web": "https://www.ewr-energie.com/",
    "areas": [
     "ew-reutte"
-   ]
+   ],
+   "lastOk": "2026-12-02"
   },
   "flexenergy": {
    "id": "flexenergy",
@@ -425,7 +427,15 @@
    "id": "wuesterstrom",
    "name": "wüsterstrom",
    "web": "https://www.wuesterstrom.at/tarifuebersicht/",
-   "areas": null
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "evu-mureck": {
+   "id": "evu-mureck",
+   "name": "EVU Mureck",
+   "web": "https://evu-mureck.at/strombelieferung/",
+   "areas": null,
+   "lastOk": "2026-12-02"
   }
  },
  "tariffs": {
@@ -4677,6 +4687,192 @@
      "to": null
     }
    ],
+   "lastObs": "2026-12-02"
+  },
+  "efriends/der-bessere-tarif": {
+   "id": "efriends/der-bessere-tarif",
+   "supplier": "efriends",
+   "name": "der bessere Tarif",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 16.8,
+     "gp": 8.98,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://www.efriends.at/cms/wp-content/uploads/2026/03/eFRIENDS_derbessereTarif_01042026.pdf",
+     "from": "2026-04-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Grundgebühr inkl. Plattform-Nutzungsentgelt (Tarif 5,99 €); Strom auch direkt aus der eFriends-Community",
+   "lastObs": "2026-12-02"
+  },
+  "evu-mureck/privat": {
+   "id": "evu-mureck/privat",
+   "supplier": "evu-mureck",
+   "name": "Privat",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 14.88,
+     "gp": 2.88,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-22",
+     "src": "https://evu-mureck.at/wp-content/uploads/2026/06/Preisliste-Tarife-privat-ht2026-20260422.pdf",
+     "from": "2026-04-22",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "evu-mureck/oekostyria-privat": {
+   "id": "evu-mureck/oekostyria-privat",
+   "supplier": "evu-mureck",
+   "name": "ÖkoStyria Privat",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 18.36,
+     "gp": 2.88,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2027-01-01",
+     "src": "https://evu-mureck.at/wp-content/uploads/2026/11/Produkt-_und_Informationsblatt_OekoStyria_Privat_2027.pdf",
+     "from": "2027-01-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "ewr-reutte/strom-plus": {
+   "id": "ewr-reutte/strom-plus",
+   "supplier": "ewr-reutte",
+   "name": "strom.PLUS",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 15.24,
+     "gp": 5.17,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://www.ewr-energie.com/fileadmin/user_data/energie/Strom/Rechtliche_Dokumente/AGB/neue_ALBS/Produkt-_und_Preisblatt_strom.PLUS_2026.pdf",
+     "from": "2026-04-01",
+     "to": null
+    }
+   ],
+   "note": "gilt bis 10.000 kWh im Jahr",
+   "lastObs": "2026-12-02"
+  },
+  "ewr-reutte/strom-dynamix": {
+   "id": "ewr-reutte/strom-dynamix",
+   "supplier": "ewr-reutte",
+   "name": "strom.DYNAMIX",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6,
+     "ct": 1.19,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://www.ewr-energie.com/fileadmin/user_data/energie/Strom/Rechtliche_Dokumente/AGB/neue_ALBS/Produkt-_und_Preisblatt_strom.DYNAMIX_2026.pdf",
+     "from": "2026-04-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "wuesterstrom/one": {
+   "id": "wuesterstrom/one",
+   "supplier": "wuesterstrom",
+   "name": "wüsterstrom One",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 19.14,
+     "gp": 5.98,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
+     "from": "2026-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "wuesterstrom/one-12": {
+   "id": "wuesterstrom/one-12",
+   "supplier": "wuesterstrom",
+   "name": "wüsterstrom One (12 Monate Bindung)",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 17.94,
+     "gp": 5.98,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-01",
+     "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
+     "from": "2026-10-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "wuesterstrom/spot": {
+   "id": "wuesterstrom/spot",
+   "supplier": "wuesterstrom",
+   "name": "wüsterstrom Spot",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 5.98,
+     "ct": 1.8,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/07/wuesterstrom_Spot_privat_072026.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
    "lastObs": "2026-12-02"
   }
  }
