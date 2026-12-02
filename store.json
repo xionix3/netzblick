@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:05:55.235Z",
+ "updated": "2026-12-02T19:07:52.358Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -259,6 +259,172 @@
    "web": "https://www.drei-energie.at/strom.html",
    "areas": null,
    "lastOk": "2026-12-02"
+  },
+  "efriends": {
+   "id": "efriends",
+   "name": "eFriends",
+   "web": "https://www.efriends.at/new/prices/",
+   "areas": null
+  },
+  "ewerk-perg": {
+   "id": "ewerk-perg",
+   "name": "E-Werk Perg",
+   "web": "https://www.ewerk-perg.at/aktuelle-tarifangebote/",
+   "areas": [
+    "ew-perg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "ewg-franz": {
+   "id": "ewg-franz",
+   "name": "E-Werk Gösting (Franz)",
+   "web": "https://www.ewg.at/service/downloads/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "ewr-reutte": {
+   "id": "ewr-reutte",
+   "name": "EWR Elektrizitätswerke Reutte",
+   "web": "https://www.ewr-energie.com/",
+   "areas": [
+    "ew-reutte"
+   ]
+  },
+  "flexenergy": {
+   "id": "flexenergy",
+   "name": "FLEXENERGY",
+   "web": "https://www.flexenergy.at/preise",
+   "areas": null
+  },
+  "gogreenenergy": {
+   "id": "gogreenenergy",
+   "name": "go green energy",
+   "web": "https://www.gogreenenergy.at/strom.html",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "goldgas": {
+   "id": "goldgas",
+   "name": "goldgas",
+   "web": "https://goldgas.at/strom/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "greens": {
+   "id": "greens",
+   "name": "greens",
+   "web": "https://pwc.greens.one/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "kittelmuehle": {
+   "id": "kittelmuehle",
+   "name": "Kittel Mühle",
+   "web": "https://kittelmuehle.at/oekostrom/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "kwg": {
+   "id": "kwg",
+   "name": "KWG Kraftwerk Glatzing-Rüstorf",
+   "web": "https://www.kwg.at/",
+   "areas": [
+    "kraftwerk-glatzing-ruestorf-kwg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "lidl": {
+   "id": "lidl",
+   "name": "Lidl Energie",
+   "web": "https://www.lidl-energie.at/strom.html",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "m4energy": {
+   "id": "m4energy",
+   "name": "M4Energy",
+   "web": "https://m4energy.at/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "montana": {
+   "id": "montana",
+   "name": "MONTANA",
+   "web": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "murau": {
+   "id": "murau",
+   "name": "Murauer Stadtwerke",
+   "web": "https://www.murauer-stadtwerke.at/leistungsbereiche/murauer-naturstrom",
+   "areas": [
+    "murauer-stadtwerke"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "stw-amstetten": {
+   "id": "stw-amstetten",
+   "name": "Stadtwerke Amstetten",
+   "web": "https://stadtwerke.amstetten.at/versorgungssicherheit/unsere-tarife",
+   "areas": [
+    "stw-amstetten"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "stw-bruck": {
+   "id": "stw-bruck",
+   "name": "Stadtwerke Bruck an der Mur",
+   "web": "https://www.stadtwerke-bruck.at/downloads/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "stw-feldkirch": {
+   "id": "stw-feldkirch",
+   "name": "Stadtwerke Feldkirch",
+   "web": "https://www.stadtwerke-feldkirch.at/strom",
+   "areas": [
+    "stw-feldkirch"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "stw-judenburg": {
+   "id": "stw-judenburg",
+   "name": "Stadtwerke Judenburg",
+   "web": "https://stadtwerke.co.at/service-fuer-mich/mein-strom/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "stw-kapfenberg": {
+   "id": "stw-kapfenberg",
+   "name": "Stadtwerke Kapfenberg",
+   "web": "https://www.stadtwerke-kapfenberg.at/strompreis.html",
+   "areas": [
+    "stw-kapfenberg"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "stw-kitzbuehel": {
+   "id": "stw-kitzbuehel",
+   "name": "Stadtwerke Kitzbühel",
+   "web": "https://www.stadtwerke-kitzbuehel.at/de/strom/kitzdynamisch.html",
+   "areas": [
+    "stw-kitzbuehel"
+   ],
+   "lastOk": "2026-12-02"
+  },
+  "stw-muerzzuschlag": {
+   "id": "stw-muerzzuschlag",
+   "name": "Stadtwerke Mürzzuschlag",
+   "web": "https://stadtwerke-mz.at/mein-kundencenter/mein-strom/",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "wuesterstrom": {
+   "id": "wuesterstrom",
+   "name": "wüsterstrom",
+   "web": "https://www.wuesterstrom.at/tarifuebersicht/",
+   "areas": null
   }
  },
  "tariffs": {
@@ -3762,6 +3928,731 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
+   "lastObs": "2026-12-02"
+  },
+  "ewerk-perg/heimatstrom": {
+   "id": "ewerk-perg/heimatstrom",
+   "supplier": "ewerk-perg",
+   "name": "Heimatstrom",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 16.5,
+     "gp": 3.6,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.ewerk-perg.at/wp-content/uploads/2026/12/Tarifblatt_Heimatstrom_final.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "ewerk-perg/heimatstrom-fix": {
+   "id": "ewerk-perg/heimatstrom-fix",
+   "supplier": "ewerk-perg",
+   "name": "Heimatstrom Fix 2027",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 17.52,
+     "gp": 3.6,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.ewerk-perg.at/wp-content/uploads/2026/12/Tarifblatt_Heimatstrom_Fix_2027_final.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "ewg-franz/franz-regional": {
+   "id": "ewg-franz/franz-regional",
+   "supplier": "ewg-franz",
+   "name": "Franz Regional 2.5",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.48,
+     "gp": 6.72,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-09-15",
+     "src": "https://www.ewg.at/wp-content/uploads/2025/09/EWG-Preisblatt-Franz-Regional-2.5_ab-20250915.pdf",
+     "from": "2025-09-15",
+     "to": null
+    }
+   ],
+   "note": "Preisgarantie bis 31.12.2026, ohne Bindung",
+   "areas": [
+    "ew-goesting"
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "ewg-franz/franz-ueberregional": {
+   "id": "ewg-franz/franz-ueberregional",
+   "supplier": "ewg-franz",
+   "name": "Franz Überregional 2.5",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.72,
+     "gp": 6.72,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-09-15",
+     "src": "https://www.ewg.at/wp-content/uploads/2025/09/EWG-Preisblatt-Franz-Ueberregional-2.5_ab-20250915.pdf",
+     "from": "2025-09-15",
+     "to": null
+    }
+   ],
+   "note": "Preisgarantie bis 31.12.2026, ohne Bindung",
+   "lastObs": "2026-12-02"
+  },
+  "gogreenenergy/strom-fix": {
+   "id": "gogreenenergy/strom-fix",
+   "supplier": "gogreenenergy",
+   "name": "go green Strom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.64,
+     "gp": 4,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-25",
+     "src": "https://www.gogreenenergy.at/dam/jcr:225cb472-c30c-4680-b118-214eb572d9f3/20261125_Preisblatt_GGE_Strom_fix.pdf",
+     "from": "2026-11-25",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
+   "lastObs": "2026-12-02"
+  },
+  "gogreenenergy/strom-future-fix": {
+   "id": "gogreenenergy/strom-future-fix",
+   "supplier": "gogreenenergy",
+   "name": "go green Strom Future Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 21.24,
+     "gp": 4,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-25",
+     "src": "https://www.gogreenenergy.at/dam/jcr:225cb472-c30c-4680-b118-214eb572d9f3/20261125_Preisblatt_GGE_Strom_fix.pdf",
+     "from": "2026-11-25",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung); Umweltzeichen UZ 46",
+   "lastObs": "2026-12-02"
+  },
+  "gogreenenergy/strom-flex": {
+   "id": "gogreenenergy/strom-flex",
+   "supplier": "gogreenenergy",
+   "name": "go green Strom Flex",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 35,
+     "gp": 4,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.gogreenenergy.at/dam/jcr:bb29397c-4827-4589-bb09-9aff297af3c5/20261201__Preisblatt_GGE_Strom_flex.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Arbeitspreis wird monatlich nach der Börse angepasst, ohne Bindung; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
+   "lastObs": "2026-12-02"
+  },
+  "gogreenenergy/strom-future-flex": {
+   "id": "gogreenenergy/strom-future-flex",
+   "supplier": "gogreenenergy",
+   "name": "go green Strom Future Flex",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 35.6,
+     "gp": 4,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.gogreenenergy.at/dam/jcr:bb29397c-4827-4589-bb09-9aff297af3c5/20261201__Preisblatt_GGE_Strom_flex.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Arbeitspreis wird monatlich nach der Börse angepasst, ohne Bindung; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung); Umweltzeichen UZ 46",
+   "lastObs": "2026-12-02"
+  },
+  "goldgas/strom-fix": {
+   "id": "goldgas/strom-fix",
+   "supplier": "goldgas",
+   "name": "Strom Fix 03",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 22.2,
+     "gp": 7.2,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://goldgas.at/strom/",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "greens/greens": {
+   "id": "greens/greens",
+   "supplier": "greens",
+   "name": "greens :)",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 25.8,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-27",
+     "src": "https://www.maxenergy.at/Download/greens_:).pdf",
+     "from": "2026-11-27",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "kittelmuehle/fix": {
+   "id": "kittelmuehle/fix",
+   "supplier": "kittelmuehle",
+   "name": "Fixtarif",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18.6,
+     "gp": 4.2,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-01",
+     "src": "https://kittelmuehle.at/wordpress/wp-content/uploads/2026/11/Preisblatt_Fixtarif_Verbrauch_01112026.pdf",
+     "from": "2026-11-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate keine Preiserhöhung",
+   "lastObs": "2026-12-02"
+  },
+  "kittelmuehle/flex": {
+   "id": "kittelmuehle/flex",
+   "supplier": "kittelmuehle",
+   "name": "Flextarif",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 4.2,
+     "ct": 1.8,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://kittelmuehle.at/wordpress/wp-content/uploads/2026/05/Preisblatt_Flextarif-Verbrauch-2.pdf",
+     "from": "2026-04-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "kwg/strom-einfach": {
+   "id": "kwg/strom-einfach",
+   "supplier": "kwg",
+   "name": "Strom Einfach 2026",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 13.92,
+     "gp": 5.95,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.kwg.at/wp-content/uploads/Strom-EINFACH-2026.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "außerhalb des Regionalgebiets auf Empfehlung eines Genossenschaftsmitglieds",
+   "lastObs": "2026-12-02"
+  },
+  "lidl/strom-fix": {
+   "id": "lidl/strom-fix",
+   "supplier": "lidl",
+   "name": "Lidl Strom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.64,
+     "gp": 4.8,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-25",
+     "src": "https://www.lidl-energie.at/dam/jcr:063eca7d-87e8-4b5b-bf8c-c50dbd7a6d05/20261125_Preisblatt_Lidl_Strom_fix.pdf",
+     "from": "2026-11-25",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
+   "lastObs": "2026-12-02"
+  },
+  "m4energy/spot": {
+   "id": "m4energy/spot",
+   "supplier": "m4energy",
+   "name": "Communitytarif Spot",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 8.03,
+     "ct": 3,
+     "pct": 0,
+     "interval": 60,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://m4energy.at/wp-content/uploads/2026/09/M4E-AUT-Formulare-Tarifblatt-Spot-B-Kd-OVP-2_5.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Grundpreis mit SEPA-Lastschrift 6,21 € im Monat",
+   "lastObs": "2026-12-02"
+  },
+  "m4energy/strom-fair": {
+   "id": "m4energy/strom-fair",
+   "supplier": "m4energy",
+   "name": "Strom Fair",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 14.39,
+     "gp": 6.205,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-05-01",
+     "src": "https://m4energy.at/wp-content/uploads/2026/06/M4E-Formulare-Tarifblatt-Strom-Fair.pdf",
+     "from": "2026-05-01",
+     "to": null
+    }
+   ],
+   "note": "Preis fix bis Jahresende, dann nach EEX-Jahrespreis",
+   "lastObs": "2026-12-02"
+  },
+  "m4energy/strom-fix": {
+   "id": "m4energy/strom-fix",
+   "supplier": "m4energy",
+   "name": "Strom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.68,
+     "gp": 2.0075,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-11-01",
+     "src": "https://m4energy.at/wp-content/uploads/2025/11/M4E-Formulare-Tarifblatt-Strom-fix.pdf",
+     "from": "2025-11-01",
+     "to": null
+    }
+   ],
+   "note": "Preisgarantie bis 31.12.2027",
+   "lastObs": "2026-12-02"
+  },
+  "montana/oekostrom-direkt": {
+   "id": "montana/oekostrom-direkt",
+   "supplier": "montana",
+   "name": "ÖkoStrom Direkt+",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 34.032,
+     "gp": 4.5,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie; Neukunden 12 Monate 50 % Rabatt auf den Arbeitspreis (bis 3.749 kWh)",
+   "lastObs": "2026-12-02"
+  },
+  "montana/oekostrom-basic": {
+   "id": "montana/oekostrom-basic",
+   "supplier": "montana",
+   "name": "ÖkoStrom Basic+",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 30.72,
+     "gp": 5.04,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "12 Monate Preisgarantie",
+   "lastObs": "2026-12-02"
+  },
+  "murau/naturstrom": {
+   "id": "murau/naturstrom",
+   "supplier": "murau",
+   "name": "Murauer Naturstrom",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 16.68,
+     "gp": 7.26,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.murauer-stadtwerke.at/leistungsbereiche/murauer-naturstrom",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "jederzeit kündbar",
+   "lastObs": "2026-12-02"
+  },
+  "stw-amstetten/wohnen-fix": {
+   "id": "stw-amstetten/wohnen-fix",
+   "supplier": "stw-amstetten",
+   "name": "Wohnen FIX",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 18.6,
+     "gp": 4.2,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://a.storyblok.com/f/193171/x/221622c2dd/wohnen-fix-tarif.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Preisgarantie bis 31.12.2026; gratis Stromtage mit Stadtwerke-Bonus (SEPA, E-Mail-Rechnung, 12 Monate Bindung)",
+   "lastObs": "2026-12-02"
+  },
+  "stw-amstetten/wohnen-flex": {
+   "id": "stw-amstetten/wohnen-flex",
+   "supplier": "stw-amstetten",
+   "name": "Wohnen FLEX",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6.6,
+     "ct": 1.44,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://a.storyblok.com/f/193171/x/7cb1c65d03/wohnen-flex-tarif.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "0,60 € im Monat weniger je für SEPA und E-Mail-Rechnung",
+   "lastObs": "2026-12-02"
+  },
+  "stw-bruck/privat": {
+   "id": "stw-bruck/privat",
+   "supplier": "stw-bruck",
+   "name": "Ökostrom Privat",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 21,
+     "gp": 4.27,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://www.stadtwerke-bruck.at/wp-content/uploads/2026/02/202601_Energiepreise-Privat-Gewerbe_inkl.Labeling.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "bis 31.12.2026 mit Tarifbonus 17,96 ct",
+   "lastObs": "2026-12-02"
+  },
+  "stw-feldkirch/einfach": {
+   "id": "stw-feldkirch/einfach",
+   "supplier": "stw-feldkirch",
+   "name": "Strom Einfach",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 20.64,
+     "gp": 2.1,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-04-01",
+     "src": "https://www.stadtwerke-feldkirch.at/fileadmin/user_upload/document/Stadtwerke_Feldkirch/Energie/Produktblaetter_Strom_und_OEkostrom/SWF_Produktblatt_neue_Preise_ab_1.4.2026_final_01.pdf",
+     "from": "2026-04-01",
+     "to": null
+    }
+   ],
+   "note": "bis 31.03.2027 6,30 ct netto Stadtwerke-Rabatt",
+   "newCustomers": false,
+   "lastObs": "2026-12-02"
+  },
+  "stw-judenburg/privat-fix": {
+   "id": "stw-judenburg/privat-fix",
+   "supplier": "stw-judenburg",
+   "name": "Privat Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.68,
+     "gp": 5.88,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-11-01",
+     "src": "https://stadtwerke.co.at/wp-content/uploads/2025/10/PrivatFIX-ab-01112025.pdf",
+     "from": "2025-11-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "stw-kapfenberg/haushalt": {
+   "id": "stw-kapfenberg/haushalt",
+   "supplier": "stw-kapfenberg",
+   "name": "Haushalt",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 19.444,
+     "gp": 5.3,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-15",
+     "src": "https://www.stadtwerke-kapfenberg.at/files/SWK_Layout/PDFs/Strom/Energiepreisblatt%20g%C3%BCltig%20ab%2015.10.2026_TK_Lab%202025.pdf",
+     "from": "2026-10-15",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "stw-kapfenberg/energy-vip": {
+   "id": "stw-kapfenberg/energy-vip",
+   "supplier": "stw-kapfenberg",
+   "name": "Energy VIP Premium Strom",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.744,
+     "gp": 5.3,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://www.stadtwerke-kapfenberg.at/files/SWK_Layout/PDFs/Strom/Energiepreisblatt%20g%C3%BCltig%20ab%2001.01.2026_EVP.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "note": "Energiepreis garantiert bis 31.12.2026",
+   "lastObs": "2026-12-02"
+  },
+  "stw-kitzbuehel/kitzaktuell": {
+   "id": "stw-kitzbuehel/kitzaktuell",
+   "supplier": "stw-kitzbuehel",
+   "name": "KitzAktuell 07.23",
+   "kind": "variable",
+   "periods": [
+    {
+     "ap": 24,
+     "gp": 6,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://www.stadtwerke-kitzbuehel.at/media/strom/KitzAktuell-07-23-Produkt-und-Preisblatt-2026.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "note": "bis 31.12.2026 7 ct netto Bonusabschlag; zuzüglich Gebrauchsabgabe der Gemeinde",
+   "lastObs": "2026-12-02"
+  },
+  "stw-kitzbuehel/kitzdynamisch": {
+   "id": "stw-kitzbuehel/kitzdynamisch",
+   "supplier": "stw-kitzbuehel",
+   "name": "KitzDynamisch",
+   "kind": "dynamic",
+   "periods": [
+    {
+     "gp": 6,
+     "ct": 3.6,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-03-01",
+     "src": "https://www.stadtwerke-kitzbuehel.at/media/strom/KitzDynamisch-Produkt-und-Preisblatt.pdf",
+     "from": "2025-03-01",
+     "to": null
+    }
+   ],
+   "note": "zuzüglich Gebrauchsabgabe der Gemeinde",
+   "lastObs": "2026-12-02"
+  },
+  "stw-muerzzuschlag/muerzenergie-2027-mit-bindung": {
+   "id": "stw-muerzzuschlag/muerzenergie-2027-mit-bindung",
+   "supplier": "stw-muerzzuschlag",
+   "name": "MÜRZenergie 2027 mit Bindung",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 23.99,
+     "gp": 6.6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZemB_2027_Neukunden.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Neukunden bis 31.12.2027 17,99 ct (Wechselrabatt 25,01 %)",
+   "lastObs": "2026-12-02"
+  },
+  "stw-muerzzuschlag/muerzenergie-2027": {
+   "id": "stw-muerzzuschlag/muerzenergie-2027",
+   "supplier": "stw-muerzzuschlag",
+   "name": "MÜRZenergie 2027",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 23.99,
+     "gp": 6.6,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZeoB_2027_Neukunden-1.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "note": "Neukunden bis 31.12.2027 20,39 ct (Wechselrabatt 15 %)",
    "lastObs": "2026-12-02"
   }
  }
