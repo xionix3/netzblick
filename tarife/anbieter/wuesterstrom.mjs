@@ -9,7 +9,7 @@ export default {
   web: 'https://www.wuesterstrom.at/tarifuebersicht/',
   areas: null,
   ignoreRobots: true,
-  sources: [{ url: 'https://www.wuesterstrom.at/tarifuebersicht/', links: /Preisblatt/i, linksOnly: true, max: 4 }],
+  sources: [{ url: 'https://www.wuesterstrom.at/ueber_wuesterstrom/downloadcenter/', links: /Preisblatt wüsterstrom (One|Spot)|wuester\w*_(one|Spot_privat)/i, linksOnly: true, max: 3 }],
   parse(pages) {
     const out = [];
     for (const p of pages) {

@@ -9,7 +9,7 @@ export default {
   web: 'https://www.efriends.at/new/prices/',
   areas: null,
   ignoreRobots: true,
-  sources: [{ url: 'https://www.efriends.at/new/prices/', links: /derbessereTarif|Tarifblatt/i, max: 2 }],
+  sources: ['https://www.efriends.at/new/prices/', { url: 'https://www.efriends.at/private/', links: /derbessereTarif/i, linksOnly: true, max: 1 }],
   parse(pages) {
     const sheet = pages.find((p) => p.pdf && /Bezugspreis/i.test(p.text));
     if (!sheet) return [];

@@ -9,7 +9,10 @@ export default {
   web: 'https://www.ewr-energie.com/',
   areas: ['ew-reutte'],
   ignoreRobots: true,
-  sources: [{ url: 'https://www.ewr-energie.com/energiewelt/photovoltaik/', links: /Preisblatt_strom\.(PLUS|DYNAMIX)/i, linksOnly: true, max: 2 }],
+  sources: [
+    { url: 'https://www.ewr-energie.com/strom/stromplus/', links: /Preisblatt_strom\.PLUS/i, linksOnly: true, max: 1 },
+    { url: 'https://www.ewr-energie.com/strom/stromdynamix/', links: /Preisblatt_strom\.DYNAMIX/i, linksOnly: true, max: 1 },
+  ],
   parse(pages) {
     const out = [];
     for (const p of pages) {
