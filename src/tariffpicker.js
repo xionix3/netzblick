@@ -3,7 +3,7 @@ import { h, openSheet, closeSheet } from './ui.js';
 import { http } from './platform.js';
 import { num, dateNum } from './format.js';
 import { loadCatalog, periodAt, inArea, priceText } from './catalog.js';
-import { OPERATORS } from './netzbetreiber.js';
+import { operatorById } from './netzbetreiber.js';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -12,7 +12,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
  * dateLabel: Beschriftung des Datums; maxDate: spätestes Datum (früherer Tarif vor dem aktuellen)
  */
 export function openCatalogPicker({ title = 'Tarif wählen', operator = 'burgenland', date = iso(new Date()), dateLabel = 'Abgeschlossen am', maxDate = null, onPick }) {
-  const opName = (OPERATORS.find((o) => o.id === operator) || {}).name || 'deinem Netz';
+  const opName = (operatorById(operator) || {}).name || 'deinem Netz';
   const search = h('input', { class: 'input', type: 'search', placeholder: 'Lieferant oder Tarif suchen', 'aria-label': 'Lieferant oder Tarif suchen' });
   const dateIn = h('input', { class: 'input', type: 'date', value: date, max: maxDate || iso(new Date()) });
   const list = h('div', { class: 'cat-list' }, h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade die Tarifliste …'));

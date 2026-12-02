@@ -6,7 +6,7 @@ export default {
   id: 'stadtwerke-woergl',
   name: 'Stadtwerke Wörgl',
   web: 'https://www.stww.at',
-  areas: ['tirol'],
+  areas: ['land:tirol', 'tirol', 'innsbruck'],
   sources: [{ url: 'https://www.stww.at/services/downloadcenter/', links: /Produktblatt_strom/i, max: 6, linksOnly: true }],
   parse(pages) {
     const out = [];

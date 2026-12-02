@@ -229,6 +229,12 @@ h1, h2, h3, p { margin: 0; }
 .op--soon .op-name { font-weight: 500; }
 .op--soon .op-state { color: var(--muted); }
 .op:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.op-more { display: grid; gap: 8px; }
+.op-more > summary { cursor: pointer; list-style: revert; }
+.op-search input { width: 100%; }
+.op-list--small { max-height: 50vh; overflow-y: auto; padding-right: 2px; }
+.op-list--small .op { padding: 8px 12px; }
+.op-list--small .op-name { font-size: 15px; }
 .op-msg { margin-top: 6px; font-size: 14px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .op-chosen { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .op-chosen-label { font-size: 14px; color: var(--ink-2); }

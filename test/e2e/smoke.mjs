@@ -611,7 +611,7 @@ await scenario('Einspeisung mit PV-Anlage: Tarif und Erlös', {
   },
 });
 
-await scenario('Anmeldung: Netzbetreiber wählen, nur Netz Burgenland verfügbar', {
+await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), nur Netz Burgenland verfügbar', {
   query: '&period=month',
   actions: async (page) => {
     if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
@@ -631,6 +631,19 @@ await scenario('Anmeldung: Netzbetreiber wählen, nur Netz Burgenland verfügbar
       await sleep(300);
     }
     const again = await page.evaluate(() => ({ total: document.querySelectorAll('#opList .op').length, ready: [...document.querySelectorAll('#opList .op--ready')].map((b) => b.querySelector('.op-name').textContent) }));
+    // kleine Netzbetreiber: aufklappen und suchen
+    const small = await page.evaluate(async () => {
+      document.getElementById('opMore').open = true;
+      const all = document.querySelectorAll('#opSmall .op').length;
+      const inp = document.getElementById('opSearch');
+      inp.value = 'wels';
+      inp.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 50));
+      const hits = [...document.querySelectorAll('#opSmall .op-name')].map((x) => x.textContent);
+      inp.value = '';
+      inp.dispatchEvent(new Event('input'));
+      return { all, hits };
+    });
     await page.evaluate(() => document.querySelector('#opList .op--soon').click());
     await sleep(200);
     const msg = await page.evaluate(() => (document.getElementById('opMsg').hidden ? '' : document.getElementById('opMsg').textContent));
@@ -639,6 +652,7 @@ await scenario('Anmeldung: Netzbetreiber wählen, nur Netz Burgenland verfügbar
     const form = await page.evaluate(() => ({ shown: !document.getElementById('loginForm').hidden, op: document.getElementById('opName').textContent }));
     return [
       expect(again.total >= 13, `zu wenige Netzbetreiber: ${again.total}`),
+      expect(small.all > 100 && small.hits.length === 1 && /Wels/.test(small.hits[0]), `kleine Netzbetreiber: ${small.all}, Suche: ${small.hits.join(', ')}`),
       expect(again.ready.length === 1 && again.ready[0] === 'Netz Burgenland', `verfügbar: ${again.ready.join(', ')}`),
       expect(/noch nicht angebunden/.test(msg), `kein Hinweis beim grauen Netzbetreiber: ${msg}`),
       expect(form.shown && form.op === 'Netz Burgenland', 'Anmeldeformular nach der Wahl fehlt'),

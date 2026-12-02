@@ -8,7 +8,7 @@ export default {
   id: 'vkw',
   name: 'vkw',
   web: 'https://www.vkw.at/produkte/strom',
-  areas: ['vorarlberg'],
+  areas: ['land:vorarlberg', 'vorarlberg'],
   sources: ['https://www.vkw.at/produkte/strom/strom-duo', 'https://www.vkw.at/produkte/strom/strom-flex', 'https://www.vkw.at/produkte/strom/strom-dynamisch'],
   parse(pages) {
     const out = [];

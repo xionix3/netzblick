@@ -2,8 +2,10 @@
 import { num } from '../lib/text.mjs';
 import { validFrom } from '../lib/sheet.mjs';
 
-const WEST = ['tirol', 'innsbruck', 'vorarlberg'];
-const EAST = ['burgenland', 'wien', 'noe', 'ooe', 'linz', 'salzburg', 'steiermark', 'graz', 'kaernten', 'klagenfurt'];
+// Gebiete: ganze Bundesländer ('land:…', alle Netzbetreiber dort) und die großen Netzbetreiber (für ältere App-Versionen)
+const WEST = ['land:tirol', 'land:vorarlberg', 'tirol', 'innsbruck', 'vorarlberg'];
+const EAST = ['land:burgenland', 'land:wien', 'land:noe', 'land:ooe', 'land:salzburg', 'land:steiermark', 'land:kaernten',
+  'burgenland', 'wien', 'noe', 'ooe', 'linz', 'salzburg', 'steiermark', 'graz', 'kaernten', 'klagenfurt'];
 const compact = (s) => s.replace(/(\d)\s+(?=[\d,])/g, '$1').replace(/,\s+(?=\d)/g, ',');
 
 export default {

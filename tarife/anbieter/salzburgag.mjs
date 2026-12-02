@@ -13,7 +13,7 @@ export default {
   name: 'Salzburg AG',
   web: 'https://www.salzburg-ag.at/strom/privat/stromprodukte.html',
   // Landesversorger, beliefert Haushalte nur im eigenen Netzgebiet
-  areas: ['salzburg'],
+  areas: ['land:salzburg', 'salzburg'],
   sources: ['Produktblatt_StromPrivat24.pdf', 'Produktblatt_Strom_Preisfix_Privat.pdf', 'Produktblatt_Strom_Index_Privat.pdf', 'Produktblatt_Strom_FlexSpot.pdf'].map((f) => BASE + f)
     .concat([{ url: 'https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html', optional: true }, { url: `${BASE}Preisblatt_Strom_Index_Privat.pdf`, optional: true }]),
   parse(pages) {

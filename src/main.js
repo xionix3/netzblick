@@ -31,7 +31,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, supplierPeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
-import { OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
 import { feedinRevenue, feedinNeedsSpot, feedinPeriods } from './feedin.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 
@@ -157,6 +157,15 @@ function showOperatorPicker() {
     return h('li', {}, btn);
   };
   $('opList').replaceChildren(...OPERATORS.map((o) => item(o)));
+  // rund 110 kleine Netzbetreiber: aufklappbar, mit Suche nach Name oder Bundesland
+  const small = SMALL_OPERATORS.map((o) => ({ o, key: `${o.name} ${o.area}`.toLowerCase(), li: item(o, `${o.name} (${o.area}) ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`) }));
+  const filter = () => {
+    const q = $('opSearch').value.trim().toLowerCase();
+    $('opSmall').replaceChildren(...small.filter((x) => !q || x.key.includes(q)).map((x) => x.li));
+  };
+  $('opSearch').oninput = filter;
+  filter();
+  $('opMore').querySelector('summary').textContent = `Stadtwerke und kleine Netzbetreiber (${SMALL_OPERATORS.length})`;
   $('opFuture').replaceChildren(...FUTURE_SOURCES.map((x) => item(x, `${x.name}: ${x.why}. Netzblick bekommt dafür später eine eigene Anbindung.`)));
   $('opPick').hidden = false;
   $('loginForm').hidden = true;

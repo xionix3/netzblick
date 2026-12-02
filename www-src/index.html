@@ -26,6 +26,11 @@
           <h2 class="op-title">Wer ist dein Netzbetreiber?</h2>
           <p class="hint">Steht auf deiner Stromrechnung. Die grauen Netzbetreiber kommen später dazu.</p>
           <ul id="opList" class="op-list"></ul>
+          <details id="opMore" class="op-more">
+            <summary class="op-sub">Stadtwerke und kleine Netzbetreiber</summary>
+            <label class="field op-search"><span class="sr-only">Netzbetreiber suchen</span><input id="opSearch" type="search" placeholder="Name oder Bundesland" autocomplete="off"></label>
+            <ul id="opSmall" class="op-list op-list--small"></ul>
+          </details>
           <h3 class="op-sub">Weitere Datenquellen</h3>
           <ul id="opFuture" class="op-list"></ul>
           <p id="opMsg" class="op-msg" role="status" hidden></p>

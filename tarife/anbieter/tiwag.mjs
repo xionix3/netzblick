@@ -9,7 +9,7 @@ export default {
   id: 'tiwag',
   name: 'TIWAG',
   web: 'https://www.tiwag.at/privat/strom/stromprodukte/',
-  areas: ['tirol', 'innsbruck'],
+  areas: ['land:tirol', 'tirol', 'innsbruck'],
   sources: ['https://www.tiwag.at/privat/strom/stromprodukte/'],
   parse(pages) {
     const out = [];

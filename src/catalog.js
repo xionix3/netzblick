@@ -1,6 +1,7 @@
 // Tarifliste aller Lieferanten (vom Netzblick-Tarifcrawler, täglich aktualisiert, mit Verlauf).
 // Die App lädt eine Datei; sie enthält nur öffentliche Preise, keine Daten über dich.
 import { cacheGet, cachePut } from './cache.js';
+import { operatorById } from './netzbetreiber.js';
 
 export const CATALOG_HOST = 'raw.githubusercontent.com';
 export const CATALOG_URL = `https://${CATALOG_HOST}/xionix3/netzblick/tarife-daten/tarife.json`;
@@ -33,8 +34,15 @@ export async function loadCatalog(http, { force = false } = {}) {
 
 const isoOf = (d) => (typeof d === 'string' ? d : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
 
-/** Gilt ein Tarif/Lieferant im Netzgebiet? areas: null = ganz Österreich */
-export const inArea = (areas, operator) => !areas || !operator || areas.includes(operator);
+/**
+ * Gilt ein Tarif/Lieferant im Netzgebiet? areas: null = ganz Österreich, sonst Netzbetreiber-Kennungen
+ * (z. B. 'burgenland', 'eww-wels') und ganze Bundesländer als 'land:<bundesland>' (alle Netzbetreiber dort).
+ */
+export const inArea = (areas, operator) => {
+  if (!areas || !operator || areas.includes(operator)) return true;
+  const op = operatorById(operator);
+  return !!op && areas.includes(`land:${op.land}`);
+};
 
 /** Zeitraum eines Tarifs, der an einem Tag galt (oder null) */
 export function periodAt(t, day) {

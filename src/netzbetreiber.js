@@ -1,4 +1,4 @@
-// Österreichische Stromnetzbetreiber: einer je Netzbereich der E-Control (Stand 29.11.2026).
+// Österreichische Stromnetzbetreiber: die Netzbereiche der E-Control und alle kleinen Netzbetreiber (Stand 2.12.2026).
 // ready: Netzblick kann sich dort anmelden und die Daten holen (mit echtem Konto getestet).
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
 // Recherche zu Portalen und Schnittstellen: netzblick-intern/NETZBETREIBER.md
@@ -7,21 +7,161 @@
 
 export const DEFAULT_OPERATOR = 'burgenland';
 
+/** Bundesländer (Kennung = Netzbereich des Landesnetzbetreibers) */
+export const LAND_NAMES = {
+  burgenland: 'Burgenland', wien: 'Wien', noe: 'Niederösterreich', ooe: 'Oberösterreich', salzburg: 'Salzburg',
+  steiermark: 'Steiermark', kaernten: 'Kärnten', tirol: 'Tirol', vorarlberg: 'Vorarlberg',
+};
+
+/** Die Netzbereiche der E-Control mit ihrem Netzbetreiber (Netzentgelte, Umstellung auf den Leistungspreis) */
 export const OPERATORS = [
-  { id: 'burgenland', name: 'Netz Burgenland', area: 'Burgenland', ready: true, powerSince: '2028-01-01' },
-  { id: 'wien', name: 'Wiener Netze', area: 'Wien', powerSince: '2028-01-01' },
-  { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', powerSince: '2028-01-01' },
-  { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', powerSince: '2028-01-01' },
-  { id: 'linz', name: 'LINZ NETZ', area: 'Linz', powerSince: '2028-01-01' },
-  { id: 'salzburg', name: 'Salzburg Netz', area: 'Salzburg', powerSince: '2027-10-01' },
-  { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', powerSince: '2028-01-01' },
-  { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', powerSince: '2028-01-01' },
-  { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', powerSince: '2027-07-01' },
-  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', powerSince: '2028-01-01' },
-  { id: 'tirol', name: 'TINETZ', area: 'Tirol', powerSince: '2028-01-01' },
-  { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', powerSince: '2028-01-01' },
-  { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', powerSince: '2028-01-01' },
-];
+  { id: 'burgenland', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
+  { id: 'wien', name: 'Wiener Netze', area: 'Wien', code: 'AT001000', land: 'wien', powerSince: '2028-01-01' },
+  { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', powerSince: '2028-01-01' },
+  { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', powerSince: '2028-01-01' },
+  { id: 'linz', name: 'LINZ NETZ', area: 'Linz', code: 'AT003100', land: 'ooe', powerSince: '2028-01-01' },
+  { id: 'salzburg', name: 'Salzburg Netz', area: 'Salzburg', code: 'AT004000', land: 'salzburg', powerSince: '2027-10-01' },
+  { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', powerSince: '2028-01-01' },
+  { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', powerSince: '2028-01-01' },
+  { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', powerSince: '2027-07-01' },
+  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', powerSince: '2028-01-01' },
+  { id: 'tirol', name: 'TINETZ', area: 'Tirol', code: 'AT005000', land: 'tirol', powerSince: '2028-01-01' },
+  { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', code: 'AT005100', land: 'tirol', powerSince: '2028-01-01' },
+  { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', code: 'AT006000', land: 'vorarlberg', powerSince: '2028-01-01' },
+].map((o) => ({ ...o, bereich: o.id }));
+
+/**
+ * Alle übrigen Verteilernetzbetreiber (Stadtwerke, E-Werke, Genossenschaften), Stand 2.12.2026.
+ * code: Marktpartnerkennung = Anfang der Zählpunktnummer. Sie gehören zum Netzbereich ihres Bundeslands
+ * (gleiche Netzentgelte), nur das Kleinwalsertal ist ein eigener Netzbereich.
+ * Quellen: Verzeichnisse auf smartmeter-portal.at und stromliste.at.
+ */
+export const SMALL_OPERATORS = [
+  ['AT007240', 'aae-wasserkraft', 'AAE Wasserkraft', 'kaernten'],
+  ['AT008310', 'bad-gleichenberger-energie', 'Bad Gleichenberger Energie', 'steiermark'],
+  ['AT008730', 'ew-ebner', 'E-Werk Ebner', 'steiermark'],
+  ['AT008210', 'ew-goesting', 'E-Werk Gösting', 'steiermark'],
+  ['AT002250', 'ew-schwaighofer', 'E-Werk Schwaighofer', 'noe'],
+  ['AT003460', 'ebner-strom', 'Ebner Strom', 'ooe'],
+  ['AT008510', 'elektrizitaetsgenossenschaft-laintal', 'Elektrizitätsgenossenschaft Laintal', 'steiermark'],
+  ['AT004110', 'ew-bad-hofgastein', 'E-Werk Bad Hofgastein', 'salzburg'],
+  ['AT005540', 'ew-gries-am-brenner', 'E-Werk Gries am Brenner', 'tirol'],
+  ['AT008110', 'ew-kindberg', 'E-Werk Kindberg', 'steiermark'],
+  ['AT008570', 'ew-fernitz', 'E-Werk Fernitz', 'steiermark'],
+  ['AT008620', 'ew-groebming', 'E-Werk Gröbming', 'steiermark'],
+  ['AT008650', 'ew-mariahof', 'E-Werk Mariahof', 'steiermark'],
+  ['AT003310', 'ew-perg', 'E-Werk Perg', 'ooe'],
+  ['AT005460', 'ew-prantl', 'E-Werk Prantl', 'tirol'],
+  ['AT005340', 'ew-schattwald', 'E-Werk Schattwald', 'tirol'],
+  ['AT005480', 'ew-winkler', 'E-Werk Winkler', 'tirol'],
+  ['AT008450', 'ew-bad-radkersburg', 'E-Werke Bad Radkersburg', 'steiermark'],
+  ['AT002210', 'ew-eisenhuber', 'E-Werke Eisenhuber', 'noe'],
+  ['AT005110', 'ew-reutte', 'E-Werke Reutte', 'tirol'],
+  ['AT005490', 'elektrowerk-assling', 'Elektrowerk Assling', 'tirol'],
+  ['AT005330', 'elektrowerkgenossenschaft-hopfgarten-i-def', 'Elektrowerkgenossenschaft Hopfgarten i. Def.', 'tirol'],
+  ['AT003200', 'energie-ried', 'Energie Ried', 'ooe'],
+  ['AT006230', 'energieversorgung-kleinwalsertal', 'Energieversorgung Kleinwalsertal', 'vorarlberg'],
+  ['AT008580', 'lugitsch-gruppe', 'Lugitsch Gruppe', 'steiermark'],
+  ['AT003300', 'eww-wels', 'eww Wels', 'ooe'],
+  ['AT008770', 'feistritzthaler-elektrizitaetswerk', 'Feistritzthaler Elektrizitätswerk', 'steiermark'],
+  ['AT008130', 'feistritzwerke-steweag', 'Feistritzwerke-STEWEAG', 'steiermark'],
+  ['AT005120', 'hallag-kommunal-hall-in-tirol', 'HALLAG Kommunal (Hall in Tirol)', 'tirol'],
+  ['AT005650', 'kommunalbetriebe-rinn', 'Kommunalbetriebe Rinn', 'tirol'],
+  ['AT003510', 'kraftwerk-glatzing-ruestorf-kwg', 'Kraftwerk Glatzing-Rüstorf (KWG)', 'ooe'],
+  ['AT005210', 'kraftwerk-haim', 'Kraftwerk Haim', 'tirol'],
+  ['AT002300', 'licht-und-kraftstromvertrieb-opponitz', 'Licht- und Kraftstromvertrieb Opponitz', 'noe'],
+  ['AT002130', 'licht-und-kraftvertrieb-hollenstein-an-der-ybbs', 'Licht- und Kraftvertrieb Hollenstein an der Ybbs', 'noe'],
+  ['AT008420', 'versorgungsbetriebe-neumarkt', 'Versorgungsbetriebe Neumarkt', 'steiermark'],
+  ['AT006220', 'montafonerbahn', 'Montafonerbahn', 'vorarlberg'],
+  ['AT008430', 'murauer-stadtwerke', 'Murauer Stadtwerke', 'steiermark'],
+  ['AT002270', 'polsterer-kerres-ruttin', 'Polsterer Kerres Ruttin', 'noe'],
+  ['AT005370', 'stw-imst', 'Stadtwerke Imst', 'tirol'],
+  ['AT008360', 'evu-mureck', 'EVU Mureck', 'steiermark'],
+  ['AT002110', 'stw-amstetten', 'Stadtwerke Amstetten', 'noe'],
+  ['AT006110', 'stw-feldkirch', 'Stadtwerke Feldkirch', 'vorarlberg'],
+  ['AT008470', 'stw-hartberg', 'Stadtwerke Hartberg', 'steiermark'],
+  ['AT008160', 'stw-judenburg', 'Stadtwerke Judenburg', 'steiermark'],
+  ['AT008170', 'stw-kapfenberg', 'Stadtwerke Kapfenberg', 'steiermark'],
+  ['AT005130', 'stw-kitzbuehel', 'Stadtwerke Kitzbühel', 'tirol'],
+  ['AT008180', 'stw-koeflach', 'Stadtwerke Köflach', 'steiermark'],
+  ['AT005140', 'stw-kufstein', 'Stadtwerke Kufstein', 'tirol'],
+  ['AT008190', 'stw-muerzzuschlag', 'Stadtwerke Mürzzuschlag', 'steiermark'],
+  ['AT005150', 'stw-schwaz', 'Stadtwerke Schwaz', 'tirol'],
+  ['AT008490', 'stw-trofaiach', 'Stadtwerke Trofaiach', 'steiermark'],
+  ['AT005160', 'stw-woergl', 'Stadtwerke Wörgl', 'tirol'],
+  ['AT002230', 'wuesterstrom-e-werk', 'wüsterstrom E-Werk', 'noe'],
+  ['AT008550', 'evu-braunstein', 'EVU Braunstein', 'steiermark'],
+  ['AT005550', 'anton-kittel-muehle-plaika-tirol', 'Anton Kittel Mühle Plaika (Tirol)', 'tirol'],
+  ['AT002220', 'anton-kittel-muehle-plaika', 'Anton Kittel Mühle Plaika', 'noe'],
+  ['AT003900', 'ew-altenfelden', 'E-Werk Altenfelden', 'ooe'],
+  ['AT008410', 'ew-unzmarkt-frauenburg', 'E-Werk Unzmarkt-Frauenburg', 'steiermark'],
+  ['AT003920', 'ew-dietrichschlag', 'E-Werk Dietrichschlag', 'ooe'],
+  ['AT008740', 'ew-gleinstaetten', 'E-Werk Gleinstätten', 'steiermark'],
+  ['AT003590', 'ew-ranklleiten', 'E-Werk Ranklleiten', 'ooe'],
+  ['AT002900', 'ew-sarmingstein', 'E-Werk Sarmingstein', 'noe'],
+  ['AT008540', 'ew-sigl', 'E-Werk Sigl', 'steiermark'],
+  ['AT005470', 'ew-stadler', 'E-Werk Stadler', 'tirol'],
+  ['AT008910', 'ew-stubenberg', 'E-Werk Stubenberg', 'steiermark'],
+  ['AT004130', 'ew-august-lechner', 'E-Werk August Lechner', 'salzburg'],
+  ['AT002910', 'ew-clam', 'E-Werk Clam', 'ooe'],
+  ['AT008460', 'ew-poelsler', 'E-Werk Pölsler', 'steiermark'],
+  ['AT008370', 'ew-muerzsteg', 'E-Werk Mürzsteg', 'steiermark'],
+  ['AT006210', 'ew-frastanz', 'E-Werke Frastanz', 'vorarlberg'],
+  ['AT005630', 'elektrogenossenschaft-weerberg', 'Elektrogenossenschaft Weerberg', 'tirol'],
+  ['AT003910', 'ew-redlmuehle-drack', 'E-Werk Redlmühle (Drack)', 'ooe'],
+  ['AT008720', 'elektrowerk-schoeder', 'Elektrowerk Schöder', 'steiermark'],
+  ['AT009220', 'energie-guessing', 'Energie Güssing', 'burgenland'],
+  ['AT003580', 'energieversorgungs-gmbh-auberg', 'Energieversorgungs GmbH Auberg', 'ooe'],
+  ['AT008560', 'envesta', 'ENVESTA', 'steiermark'],
+  ['AT008330', 'evu-niklasdorf', 'EVU Niklasdorf', 'steiermark'],
+  ['AT003570', 'ew-mathe', 'E-Werk Mathe', 'ooe'],
+  ['AT005320', 'ewa-st-anton', 'EWA St. Anton', 'tirol'],
+  ['AT002290', 'forstverwaltung-neuhaus', 'Forstverwaltung Neuhaus', 'noe'],
+  ['AT002280', 'forstverwaltung-seehof', 'Forstverwaltung Seehof', 'noe'],
+  ['AT005350', 'gemeindewerke-kematen', 'Gemeindewerke Kematen', 'tirol'],
+  ['AT008690', 'gertraud-schafler', 'Gertraud Schafler', 'steiermark'],
+  ['AT006240', 'getzner-textil', 'Getzner Textil', 'vorarlberg'],
+  ['AT002400', 'h-polsterer-u-mitgesellschafter', 'H. Polsterer u. Mitgesellschafter', 'noe'],
+  ['AT008950', 'ing-peter-boehm', 'Ing. Peter Böhm', 'steiermark'],
+  ['AT008930', 'joh-pengg', 'Joh. Pengg', 'steiermark'],
+  ['AT003520', 'k-u-f-drack', 'K. u. F. Drack', 'ooe'],
+  ['AT003470', 'karlstrom', 'KARLSTROM', 'ooe'],
+  ['AT008250', 'klausbauer-wasser-kraft', 'Klausbauer Wasser Kraft', 'steiermark'],
+  ['AT005600', 'kommunalbetriebe-hopfgarten', 'Kommunalbetriebe Hopfgarten', 'tirol'],
+  ['AT005690', 'kraftwerk-reinisch', 'Kraftwerk Reinisch', 'tirol'],
+  ['AT008970', 'kraut-e-werk', 'Kraut E-Werk', 'kaernten'],
+  ['AT002120', 'licht-und-kraftstromvertrieb-goestling-an-der-ybbs', 'Licht- und Kraftstromvertrieb Göstling an der Ybbs', 'noe'],
+  ['AT004120', 'lichtgenossenschaft-neukirchen', 'Lichtgenossenschaft Neukirchen', 'salzburg'],
+  ['AT008990', 'ew-tassotti', 'E-Werk Tassotti', 'steiermark'],
+  ['AT008390', 'evu-eibiswald', 'EVU Eibiswald', 'steiermark'],
+  ['AT008630', 'p-k-energieversorgung', 'P.K. Energieversorgung', 'steiermark'],
+  ['AT003540', 'reverterasches-elektrizitaetswerk', 'Reverterasches Elektrizitätswerk', 'ooe'],
+  ['AT008850', 'schwarz-wagendorffer-co-e-werk', 'Schwarz, Wagendorffer & Co E-Werk', 'steiermark'],
+  ['AT008440', 'stadtbetriebe-mariazell', 'Stadtbetriebe Mariazell', 'steiermark'],
+  ['AT008350', 'staedtische-betriebe-rottenmann', 'Städtische Betriebe Rottenmann', 'steiermark'],
+  ['AT008140', 'stw-bruck-an-der-mur', 'Stadtwerke Bruck an der Mur', 'steiermark'],
+  ['AT008150', 'stw-fuerstenfeld', 'Stadtwerke Fürstenfeld', 'steiermark'],
+  ['AT008120', 'stw-voitsberg', 'Stadtwerke Voitsberg', 'steiermark'],
+  ['AT005610', 'wasserkraft-soelden', 'Wasserkraft Sölden', 'tirol'],
+  ['', 'alfenzwerke', 'Alfenzwerke', 'vorarlberg'],
+  ['', 'ew-koetschach', 'E-Werk Kötschach', 'kaernten'],
+  ['', 'ew-neudau', 'E-Werk Neudau', 'steiermark'],
+  ['', 'ew-dandler', 'E-Werk Dandler', 'tirol'],
+  ['', 'elektrowerk-hechenblaikner', 'Elektrowerk Hechenblaikner', 'tirol'],
+  ['', 'kneidinger-1880', 'Kneidinger 1880', 'ooe'],
+].map(([code, id, name, land]) => ({ id, name, code: code || null, land, bereich: id === 'energieversorgung-kleinwalsertal' ? 'kleinwalsertal' : land, area: LAND_NAMES[land], small: true }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+SMALL_OPERATORS.find((o) => o.bereich === 'kleinwalsertal').powerSince = '2028-07-01';
+
+/** Alle Netzbetreiber Österreichs */
+export const ALL_OPERATORS = [...OPERATORS, ...SMALL_OPERATORS];
+
+/** Netzbetreiber aus der Zählpunktnummer (AT + 6 Ziffern Marktpartnerkennung) */
+export function operatorForMeter(zaehlpunkt) {
+  const m = /^AT(\d{6})/.exec(String(zaehlpunkt || '').replace(/\s+/g, ''));
+  return m ? ALL_OPERATORS.find((o) => o.code === `AT${m[1]}`) || null : null;
+}
+
 
 /**
  * Weitere Datenquellen, die später dazukommen sollen.
@@ -31,7 +171,7 @@ export const FUTURE_SOURCES = [
   { id: 'eda', name: 'EDA-Portal', area: 'Energiegemeinschaften', why: 'Zugang nur für Betreiber einer Energiegemeinschaft' },
 ];
 
-export const operatorById = (id) => OPERATORS.find((o) => o.id === id) || null;
+export const operatorById = (id) => ALL_OPERATORS.find((o) => o.id === id) || null;
 
 /** Gewählter Netzbetreiber aus den Einstellungen; Bestandsnutzer sind immer Netz Burgenland */
 export function currentOperator(settings) {

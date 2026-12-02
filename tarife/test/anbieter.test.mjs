@@ -76,7 +76,7 @@ test('Wien Energie: Preis ohne Bindung, Gebiet aus dem Blatt-Link', () => {
   const [w] = wienenergie.parse([{ url: 'https://dokumente.wienenergie.at/link/soptb_0002-w/', pdf: true, text }]);
   assert.equal(noe.ap, 12);
   assert.equal(noe.gp, 6);
-  assert.deepEqual(noe.areas, ['noe', 'burgenland']);
-  assert.deepEqual(w.areas, ['wien']);
+  assert.deepEqual(noe.areas, ['land:noe', 'land:burgenland', 'noe', 'burgenland']);
+  assert.deepEqual(w.areas, ['land:wien', 'wien']);
   assert.match(noe.note, /Bindung 10,0000 ct/);
 });

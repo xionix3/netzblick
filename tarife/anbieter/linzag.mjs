@@ -9,7 +9,7 @@ export default {
   name: 'LINZ AG',
   web: 'https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife',
   // regionaler Lieferant; Belieferung außerhalb Oberösterreichs nicht bestätigt
-  areas: ['linz', 'ooe'],
+  areas: ['land:ooe', 'linz', 'ooe'],
   sources: ['https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife'],
   parse(pages) {
     const out = [];

@@ -10,7 +10,7 @@ export default {
   id: 'wienenergie',
   name: 'Wien Energie',
   web: 'https://www.wienenergie.at/privat/produkte/strom/',
-  areas: ['wien', 'noe', 'burgenland'],
+  areas: ['land:wien', 'land:noe', 'land:burgenland', 'wien', 'noe', 'burgenland'],
   ignoreRobots: true,
   sources: [
     { url: 'https://www.wienenergie.at/preisblatt-optimaentspanntplus/', links: /soptb_0002-(w|noe)\//i, max: 2, linksOnly: true },
@@ -22,7 +22,7 @@ export default {
       if (!p.pdf) continue;
       const t = p.text;
       const a = area(p.url);
-      const areas = a === 'wien' ? ['wien'] : ['noe', 'burgenland'];
+      const areas = a === 'wien' ? ['land:wien', 'wien'] : ['land:noe', 'land:burgenland', 'noe', 'burgenland'];
       const suffix = a === 'wien' ? 'wien' : 'noe-bgld';
       const wienNote = a === 'wien' ? 'Preis inkl. 7 % Wiener Gebrauchsabgabe' : null;
       if (/OPTIMA Entspannt plus/i.test(t)) {
