@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T18:08:43.858Z",
+ "updated": "2026-12-02T18:13:34.601Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -3260,7 +3260,8 @@
     }
    ],
    "note": "April bis September 10 bis 16 Uhr 6,00 ct",
-   "lastObs": "2026-08-13"
+   "lastObs": "2026-08-13",
+   "ended": "2026-12-02"
   },
   "ikb/ikb-comfort-plus": {
    "id": "ikb/ikb-comfort-plus",
@@ -3280,7 +3281,8 @@
      "to": null
     }
    ],
-   "lastObs": "2026-08-13"
+   "lastObs": "2026-08-13",
+   "ended": "2026-12-02"
   },
   "ikb/ikb-flex-plus": {
    "id": "ikb/ikb-flex-plus",
@@ -3302,7 +3304,8 @@
      "to": null
     }
    ],
-   "lastObs": "2026-08-13"
+   "lastObs": "2026-08-13",
+   "ended": "2026-12-02"
   },
   "kelag/strom-bonus": {
    "id": "kelag/strom-bonus",
@@ -3325,7 +3328,8 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-09-05"
+   "lastObs": "2026-09-05",
+   "ended": "2026-12-02"
   },
   "linzag/mein-strom-ideal": {
    "id": "linzag/mein-strom-ideal",
@@ -3345,7 +3349,8 @@
      "to": null
     }
    ],
-   "lastObs": "2024-02-24"
+   "lastObs": "2024-02-24",
+   "ended": "2026-12-02"
   },
   "linzag/mein-naturstrom-ideal": {
    "id": "linzag/mein-naturstrom-ideal",
@@ -3366,7 +3371,8 @@
     }
    ],
    "eco": true,
-   "lastObs": "2024-02-24"
+   "lastObs": "2024-02-24",
+   "ended": "2026-12-02"
   },
   "gutmann/oekostrom-west": {
    "id": "gutmann/oekostrom-west",
