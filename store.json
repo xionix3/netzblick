@@ -1,0 +1,352 @@
+{
+ "version": 1,
+ "updated": "2026-12-02T15:17:03.542Z",
+ "suppliers": {
+  "burgenlandenergie": {
+   "id": "burgenlandenergie",
+   "name": "Burgenland Energie",
+   "web": "https://www.burgenlandenergie.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "gruenwelt": {
+   "id": "gruenwelt",
+   "name": "Grünwelt Energie",
+   "web": "https://www.gruenwelt.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "gutmann": {
+   "id": "gutmann",
+   "name": "Gutmann",
+   "web": "https://www.gutmann.cc",
+   "areas": null
+  },
+  "stw-klagenfurt": {
+   "id": "stw-klagenfurt",
+   "name": "Energie Klagenfurt",
+   "web": "https://www.stw.at",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "stadtwerke-woergl": {
+   "id": "stadtwerke-woergl",
+   "name": "Stadtwerke Wörgl",
+   "web": "https://www.stww.at",
+   "areas": [
+    "tirol"
+   ],
+   "lastOk": "2026-12-02"
+  }
+ },
+ "tariffs": {
+  "burgenlandenergie/optima12-waerme": {
+   "id": "burgenlandenergie/optima12-waerme",
+   "supplier": "burgenlandenergie",
+   "name": "Optima12 Wärme",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 14.5338,
+     "gp": 0,
+     "seen": [
+      "2025-10-01",
+      "2025-10-01"
+     ],
+     "validFrom": "2025-10-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Waerme_2024_10_257566391c.pdf",
+     "from": "2025-10-01",
+     "to": null
+    }
+   ],
+   "note": "Zusatztarif für einen eigenen Zähler (Heizung, Wärmepumpe)",
+   "newCustomers": false,
+   "lastObs": "2025-10-01",
+   "ended": "2025-10-01"
+  },
+  "burgenlandenergie/optima12": {
+   "id": "burgenlandenergie/optima12",
+   "supplier": "burgenlandenergie",
+   "name": "Optima12+",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.61,
+     "gp": 5.5333,
+     "seen": [
+      "2025-10-01",
+      "2025-10-01"
+     ],
+     "validFrom": "2025-10-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_2024_10_5a5fbed839.pdf",
+     "from": "2025-10-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2025-10-01",
+   "ended": "2025-10-01"
+  },
+  "burgenlandenergie/optima-basis": {
+   "id": "burgenlandenergie/optima-basis",
+   "supplier": "burgenlandenergie",
+   "name": "Optima Basis",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.2,
+     "gp": 1.61,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima_Basis_2025_01_b6c7ad5cfb.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
+  },
+  "burgenlandenergie/optima12-unabhaengig-4-0": {
+   "id": "burgenlandenergie/optima12-unabhaengig-4-0",
+   "supplier": "burgenlandenergie",
+   "name": "Optima12 Unabhängig+ 4.0",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 17.46,
+     "gp": 6.228,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Unabhaengig_4_0_2025_04_8c0bae5147.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
+  },
+  "burgenlandenergie/optima-premium": {
+   "id": "burgenlandenergie/optima-premium",
+   "supplier": "burgenlandenergie",
+   "name": "Optima Premium",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 17.4,
+     "gp": 3.67,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima_Premium_2024_04_60decbbe47.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
+  },
+  "burgenlandenergie/optima-komfort": {
+   "id": "burgenlandenergie/optima-komfort",
+   "supplier": "burgenlandenergie",
+   "name": "Optima Komfort",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 16.37,
+     "gp": 2.78,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima_Komfort_2024_04_f745c16d1a.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
+  },
+  "burgenlandenergie/optima-plus": {
+   "id": "burgenlandenergie/optima-plus",
+   "supplier": "burgenlandenergie",
+   "name": "Optima Plus",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.16,
+     "gp": 0,
+     "seen": [
+      "2026-01-01",
+      "2026-01-01"
+     ],
+     "validFrom": "2026-01-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima_Plus_2025_01_b98c12de4c.pdf",
+     "from": "2026-01-01",
+     "to": null
+    }
+   ],
+   "newCustomers": false,
+   "lastObs": "2026-01-01"
+  },
+  "burgenlandenergie/optima12-unabhaengig-5-0": {
+   "id": "burgenlandenergie/optima12-unabhaengig-5-0",
+   "supplier": "burgenlandenergie",
+   "name": "Optima12 Unabhängig+ 5.0",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 15.8532,
+     "gp": 6.228,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Unabhaengig_5_0_57b9fb5bb7.pdf",
+     "from": "2026-12-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "gruenwelt/gruenstrom-12": {
+   "id": "gruenwelt/gruenstrom-12",
+   "supplier": "gruenwelt",
+   "name": "grünstrom 12",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 27.6,
+     "gp": 7.2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-12-02",
+     "src": "https://www.gruenwelt.at/docs/Preisblaetter/Preisblatt_gruenstrom12.pdf",
+     "from": "2026-12-02",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "gruenwelt/gruenstrom-24": {
+   "id": "gruenwelt/gruenstrom-24",
+   "supplier": "gruenwelt",
+   "name": "grünstrom 24",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 31.2,
+     "gp": 10.8,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-10-31",
+     "src": "https://www.gruenwelt.at/docs/Preisblaetter/Preisblatt_gruenstrom24.pdf",
+     "from": "2026-10-31",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "lastObs": "2026-12-02"
+  },
+  "stw-klagenfurt/waerme-loyal": {
+   "id": "stw-klagenfurt/waerme-loyal",
+   "supplier": "stw-klagenfurt",
+   "name": "Heizung und Wärmepumpe Loyal",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.8,
+     "gp": 5.99,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-03-01",
+     "src": "https://www.stw.at/wp-content/uploads/2026/06/260519_preisblatt_heizung-und-waermepumpe-loyal_o-netz.pdf",
+     "from": "2026-03-01",
+     "to": null
+    }
+   ],
+   "note": "für Heizung und Wärmepumpe",
+   "lastObs": "2026-12-02"
+  },
+  "stadtwerke-woergl/stromfix28": {
+   "id": "stadtwerke-woergl/stromfix28",
+   "supplier": "stadtwerke-woergl",
+   "name": "stromFIX28",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.99,
+     "gp": 7.2,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-07-01",
+     "src": "https://www.stww.at/wp-content/uploads/2026/06/260608_Produktblatt_stromFIX28_web.pdf",
+     "from": "2026-07-01",
+     "to": null
+    }
+   ],
+   "note": "günstigerer Arbeitspreis im Sommer",
+   "lastObs": "2026-12-02"
+  },
+  "stadtwerke-woergl/stromregional": {
+   "id": "stadtwerke-woergl/stromregional",
+   "supplier": "stadtwerke-woergl",
+   "name": "stromREGIONAL",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.99,
+     "gp": 6,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-06-01",
+     "src": "https://www.stww.at/wp-content/uploads/2026/10/261019_Produktblatt_stromREGIONAL_web.pdf",
+     "from": "2026-06-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  },
+  "stadtwerke-woergl/stromgrundversorgung": {
+   "id": "stadtwerke-woergl/stromgrundversorgung",
+   "supplier": "stadtwerke-woergl",
+   "name": "stromGRUNDVERSORGUNG",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 13.99,
+     "gp": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2025-04-01",
+     "src": "https://www.stww.at/wp-content/uploads/2026/03/260326_Produktblatt_stromGRUNDVERSORGUNG_neuesLabeling.pdf",
+     "from": "2025-04-01",
+     "to": null
+    }
+   ],
+   "lastObs": "2026-12-02"
+  }
+ }
+}

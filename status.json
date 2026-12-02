@@ -1,0 +1,37 @@
+{
+ "date": "2026-12-02",
+ "ok": 4,
+ "failed": 1,
+ "suppliers": {
+  "burgenlandenergie": {
+   "ok": true,
+   "tariffs": 8,
+   "problems": [
+    "Optima12+: doppelt",
+    "Optima12 Wärme: doppelt",
+    "Optima12+: doppelt",
+    "Optima12 Wärme: doppelt",
+    "Optima12 Wärme: doppelt"
+   ]
+  },
+  "gruenwelt": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
+  "gutmann": {
+   "ok": false,
+   "error": "keine Tarife erkannt"
+  },
+  "stw-klagenfurt": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "stadtwerke-woergl": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  }
+ }
+}
