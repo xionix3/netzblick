@@ -1,0 +1,82 @@
+// Leser gegen kurze, nachgebaute Textstücke (Aufbau wie auf den Seiten und Preisblättern, Zahlen erfunden).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { numberAfter, columnPairs, energyPrice, validFrom } from '../lib/sheet.mjs';
+import kelag from '../anbieter/kelag.mjs';
+import evn from '../anbieter/evn.mjs';
+import gutmann from '../anbieter/gutmann.mjs';
+import hofer from '../anbieter/hofer.mjs';
+import naturkraft, { parseSheet } from '../anbieter/naturkraft.mjs';
+import voltino from '../anbieter/voltino.mjs';
+import wienenergie from '../anbieter/wienenergie.mjs';
+
+test('Hilfen: Zahl nach Beschriftung, Spaltenblatt, NT nur als Wort, zweistellige Jahre', () => {
+  assert.equal(numberAfter('Grundpreis\n86,4000\nEUR/Jahr', /Grundpreis/), 86.4);
+  assert.equal(numberAfter('gültig 2026\nGrundpreis 2026 12,50', /Grundpreis/), 12.5);
+  assert.deepEqual(columnPairs('Euro netto Euro brutto Cent netto Cent brutto\n30,00 36,00 10,0000 12,0000'), { gpYear: 36, ap: 12 });
+  assert.equal(energyPrice('Arbeitspreis Cent/kWh 10,0000 12,0000\nGrundpreis Euro/Monat 1,00 1,20'), 12);
+  assert.equal(energyPrice('Arbeitspreis NT Cent/kWh 5,00 6,00'), null);
+  assert.equal(validFrom('Gültig ab 1.7.26 — bis auf Widerruf'), '2026-07-01');
+  assert.equal(validFrom('Gültig österreichweit ab 02.12.2026 für Privatkunden'), '2026-12-02');
+});
+
+test('Kelag: Tarifkarten, Börsentarif, Zusatztarife weggelassen', () => {
+  const text = '\nKelag\nStrom Klassik\nGrundpauschale\nEuro pro Jahr |\n50,00 |\n60,00 |\nVerbrauchspreis\nCent pro kWh |\n10,00 |\n12,00 |\nGültig ab 1.10.2025 — bis auf Widerruf\n'
+    + '\nKELAG\nSTROM PRO\nGrundpauschale\nEuro pro Jahr |\n50,00 |\n60,00 |\nVerbrauchspreis\nCent pro kWh |\nEPEX SPOT AT |\nAbwicklungsgebühr\nCent pro kWh |\n1,50 |\n1,80 |\n'
+    + '\nKelag\nStrom Nacht\nVerbrauchspreis\nCent pro kWh |\n8,00 |\n9,60 |\n';
+  const r = kelag.parse([{ url: 'u', text }]);
+  assert.deepEqual(r.map((t) => [t.name, t.kind, t.ap ?? t.ct, t.gp]), [['Strom Klassik', 'fixed', 12, 5], ['Strom Pro', 'dynamic', 1.8, 5]]);
+});
+
+test('EVN: Bruttopreise der Seite, Börsentarif aus dem Preisblatt (netto → brutto)', () => {
+  const page = (k, body) => ({ url: `https://www.evn.at/home/strom/${k}`, text: `\n${body}\nPreise inkl. 20% USt.` });
+  const r = evn.parse([
+    page('optimagarantstrom', 'Verbrauchspreis\n20,0000\nct/kWh\nGrundpreis\n60,0000\nEUR/Jahr'),
+    page('optima-voll-aktiv-strom', 'Verbrauchspreis (heute)\n10,0 – 30,0\nct/kWh\nGrundpreis\n90,0000\nEUR/Jahr'),
+    { url: 'https://www.evn.at/api/v1/tariff-products/pricesheet?productId=X', pdf: true, text: '+ prozentueller Aufschlag iHv 7 % : + prozentueller Aufschlag iHv 7 % :\nVerbrauchspreis* in ct/kWh + absoluter Aufschlag + absoluter Aufschlag\n1,5000 ct/kWh 1,5000 ct/kWh\n+ 20 % USt' },
+  ]);
+  assert.deepEqual(r.map((t) => [t.id, t.ap ?? t.ct, t.pct ?? null, t.gp]), [['optima-garant', 20, null, 5], ['optima-voll-aktiv', 1.8, 7, 7.5]]);
+});
+
+test('Gutmann: Ost/West-Blatt auch mit „20% USt.“ und Link statt Dateiname', () => {
+  const text = 'Gültig ab 06.10.2026.\nTARIF Ökostrom WEST\nNetto (exkl. 20% USt.) 10,00 Cent\nBrutto (inkl. 20% USt.) 12,00 Cent\nJährliche Grundgebühr Brutto 48,00 Euro';
+  const [t] = gutmann.parse([{ url: 'http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-west', label: 'Preisblatt Ökostrom West', pdf: true, text }]);
+  assert.equal(t.id, 'oekostrom-west');
+  assert.equal(t.ap, 12);
+  assert.equal(t.gp, 4);
+  assert.ok(t.areas.includes('tirol') && !t.areas.includes('burgenland'));
+});
+
+test('HOFER: neuestes Blatt je Tarif, Nettopreise → brutto', () => {
+  const fix = { url: 'https://x/preisinformation-fix2612.pdf', pdf: true, text: 'Preise gültig ab 01.12.2026\n18,1667 Cent/kWh netto\n4,1250 €/Monat netto' };
+  const older = { url: 'https://x/preisinformation-fix2611.pdf', pdf: true, text: '17,0000 Cent/kWh netto\n4,1250 €/Monat netto' };
+  const spot = { url: 'https://x/preisinformation-spot3.pdf', pdf: true, text: 'Viertelstündlicher Spot Preis* + 1,5833 Cent/kWh netto\n4,1250 €/Monat netto' };
+  const r = hofer.parse([fix, older, spot]);
+  assert.deepEqual(r.map((t) => [t.id, t.ap ?? t.ct, t.gp]), [['fix', 21.8, 4.95], ['spot', 1.9, 4.95]]);
+});
+
+test('Naturkraft: Preisblatt mit Version im Namen → Kennung ohne Version', () => {
+  const t = parseSheet('Informations- und Preisblatt\nÖkoStrom Garant 8.0\nGültig österreichweit ab 02.12.2026 für Privat\nexkl. 20 % USt. 50,00 10,000\ninkl. 20 % USt. 60,00 12,000', 'u');
+  assert.equal(t.id, 'ÖkoStrom Garant');
+  assert.equal(t.ap, 12);
+  assert.equal(t.gp, 5);
+  assert.equal(t.validFrom, '2026-12-02');
+  assert.equal(naturkraft.ignoreRobots, true);
+});
+
+test('VOLTINO: Produktblatt, Bestandskundentarif markiert', () => {
+  const sheet = (name, url) => ({ url, pdf: true, text: `Produkt: ${name} & ${name} Wärme\nArbeitspreis 10,00 Cent/kWh 12,00 Cent/kWh\n4,00 €/Monat 4,80 €/Monat\nGrundpreis` });
+  const r = voltino.parse([sheet('VOLTINO Fix 26/02', 'https://v/Preisblatt_VOLTINO_Fix_26_02.pdf'), sheet('VOLTINO Flexi 26', 'https://v/VOLTINO_Flexi_26_4.Quartal.pdf')]);
+  assert.deepEqual(r.map((t) => [t.name, t.kind, t.ap, t.gp, t.newCustomers ?? true]), [['VOLTINO Fix 26/02', 'fixed', 12, 4.8, true], ['VOLTINO Flexi 26', 'variable', 12, 4.8, false]]);
+});
+
+test('Wien Energie: Preis ohne Bindung, Gebiet aus dem Blatt-Link', () => {
+  const text = 'Strom OPTIMA Entspannt plus\nreduzierter Verbrauchspreis\n1 1x pro Jahr 1\n72,0000 EUR/Jahr brutto 10,0000 Cent/kWh brutto\nOption “Keine Vertragsbindung“\nGrundpreis Verbrauchspreis\n1 1\n72,0000 EUR/Jahr brutto 1x pro Jahr 12,0000 Cent/kWh brutto';
+  const [noe] = wienenergie.parse([{ url: 'https://dokumente.wienenergie.at/link/soptb_0002-noe/', pdf: true, text }]);
+  const [w] = wienenergie.parse([{ url: 'https://dokumente.wienenergie.at/link/soptb_0002-w/', pdf: true, text }]);
+  assert.equal(noe.ap, 12);
+  assert.equal(noe.gp, 6);
+  assert.deepEqual(noe.areas, ['noe', 'burgenland']);
+  assert.deepEqual(w.areas, ['wien']);
+  assert.match(noe.note, /Bindung 10,0000 ct/);
+});

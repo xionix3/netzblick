@@ -81,7 +81,7 @@ export function num(s) {
   return isFinite(x) ? x : null;
 }
 
-const NUM = String.raw`(-?\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?|-?\d+(?:[.,]\d+)?)`;
+const NUM = String.raw`(-?\d{1,3}(?:[.\s]\d{3})+(?:,\d+)?(?!\d)|-?\d+(?:[.,]\d+)?)`;
 export const NUM_RE = NUM;
 
 /**
