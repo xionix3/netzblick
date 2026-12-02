@@ -125,6 +125,18 @@ jobs:
             echo "SIGNING=debug" >> "$GITHUB_ENV"
           fi
 
+      # Maven Central drosselt die Adressen der GitHub-Runner (429). Abhängigkeiten von dort kommen über den
+      # offiziellen Spiegel bei Google; der Inhalt ist derselbe, Gradle prüft die Prüfsummen wie sonst.
+      - name: Maven-Spiegel
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-spiegel.gradle <<'EOF'
+          def SPIEGEL = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def umbiegen = { repos -> repos.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) r.url = SPIEGEL } }
+          settingsEvaluated { s -> umbiegen(s.pluginManagement.repositories); umbiegen(s.dependencyResolutionManagement.repositories) }
+          allprojects { umbiegen(buildscript.repositories); umbiegen(repositories) }
+          EOF
+
       - name: APK und App-Bundle bauen
         working-directory: android
         env:
