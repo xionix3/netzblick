@@ -1,11 +1,9 @@
 // Naturkraft (österreichweit): ÖkoStrom/NaturStrom Garant (Fixpreis), Aktiv (Monatspreis nach ÖSPI),
-// Voll Aktiv (Börse je Viertelstunde). Die Preisblätter kommen aus einem Dokumentensystem, das zu jedem
-// Stichtag das damals gültige Blatt liefert (reference_date) – daraus entsteht der Verlauf.
+// Voll Aktiv (Börse je Viertelstunde). Die Preisblätter kommen aus einem Dokumentensystem; der Stichtag
+// (reference_date) wird dort nicht beachtet, es gibt immer das aktuelle Blatt – Verlauf nur über das Webarchiv.
 import { splitBy, numberAfter, validFrom } from '../lib/sheet.mjs';
 import { num } from '../lib/text.mjs';
 
-const SHEET_IDS = ['5761', '5762', '5693', '5695'];
-const sheetUrl = (id, date = '') => `https://joules.naturkraft.at/index.php?r=documentSet/documentSetTariff/getHashedFile&client_type=MA%3D%3D&base_tariff_id=${encodeURIComponent(Buffer.from(id).toString('base64'))}&counter=MQ%3D%3D&document_type=cHJpY2Vfc2hlZXQ%3D&unzipped_files=MQ%3D%3D&reference_date=${date}`;
 // Tarifname ohne Versionsnummer: „ÖkoStrom Garant 8.0“ → Kennung „ÖkoStrom Garant“ (Verlauf über Versionen hinweg)
 const stem = (name) => name.replace(/\s+[\d.]+$/, '').trim();
 const kindOf = (name) => (/Voll Aktiv/i.test(name) ? 'dynamic' : /Aktiv/i.test(name) ? 'variable' : 'fixed');
@@ -50,26 +48,6 @@ export default {
           if (ap) out.push({ ...base, ap: num(ap[1]), bindung: kind === 'fixed' ? 12 : 0, note: kind === 'variable' ? 'Monatspreis nach ÖSPI' : '12 Monate Preisgarantie' });
         }
         done.add(b.name);
-      }
-    }
-    return out;
-  },
-  /** Verlauf: Preisblätter zum Monatsersten seit `since` → [{…tarif, asOf}] */
-  async history(fetch, { since = '2022-01-01', pdfToText }) {
-    const out = [];
-    const today = new Date().toISOString().slice(0, 10);
-    for (const id of SHEET_IDS) {
-      let last = null;
-      for (let d = new Date(`${since}T00:00:00Z`); d.toISOString().slice(0, 10) <= today; d.setUTCMonth(d.getUTCMonth() + 1)) {
-        const date = d.toISOString().slice(0, 10);
-        const r = await fetch(sheetUrl(id, date));
-        if (!r.ok || !r.pdf) continue;
-        const t = parseSheet(await pdfToText(r.body), sheetUrl(id, date));
-        if (!t) continue;
-        const key = `${t.name}|${t.ap}|${t.gp}`;
-        if (key === last) continue; // nur Änderungen
-        last = key;
-        out.push({ ...t, asOf: date });
       }
     }
     return out;
