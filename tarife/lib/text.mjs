@@ -122,7 +122,9 @@ function vatNear(text, start, end) {
   let best = null;
   const scan = (str, re, val, fromEnd) => {
     for (const m of str.matchAll(re)) {
-      const d = fromEnd ? str.length - (m.index + m[0].length) : m.index;
+      const between = fromEnd ? str.slice(m.index + m[0].length) : str.slice(0, m.index);
+      // Abstand in Zeichen; über einen Zeilenumbruch hinweg zählt es kaum (gehört meist zum Nachbarn)
+      const d = between.length + (between.includes('\n') ? 100 : 0);
       if (!best || d < best.d) best = { d, val };
     }
   };

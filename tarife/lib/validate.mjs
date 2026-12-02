@@ -23,9 +23,10 @@ export function validate(list, adapter) {
     }
     if (!between(t.gp, 0, 40)) why.push(`Grundgebühr ${t.gp} €/Monat`);
     if (!between(t.bonus, 0, 1000)) why.push(`Bonus ${t.bonus}`);
-    if (names.has(t.id || t.name)) why.push('doppelt');
+    const key = `${t.id || t.name}|${t.asOf || ''}`;
+    if (names.has(key)) why.push('doppelt');
     if (why.length) { problems.push(`${t.name}: ${why.join(', ')}`); continue; }
-    names.add(t.id || t.name);
+    names.add(key);
     tariffs.push(t);
   }
   return { tariffs, problems, adapter: adapter && adapter.id };

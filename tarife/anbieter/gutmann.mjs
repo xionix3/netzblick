@@ -11,7 +11,7 @@ export default {
   name: 'Gutmann',
   web: 'https://www.gutmann.cc',
   areas: null,
-  sources: [{ url: 'https://www.gutmann.cc/gas-strom/gutmann-oekostrom/', links: /preisblatt_okostrom_neukunden|floater-strom|informationsblatt_spot/i, max: 6, linksOnly: true }],
+  sources: [{ url: 'https://www.gutmann.cc/gas-strom/gutmann-oekostrom/', links: /preisblatt_okostrom_neukunden|floater-strom|informationsblatt_spot|Preisblatt Ökostrom (West|Ost)|Preisblatt Ökostrom (Floater|Spot)/i, max: 8, linksOnly: true }],
   parse(pages) {
     const out = [];
     for (const p of pages) {
