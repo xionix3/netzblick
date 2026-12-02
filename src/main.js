@@ -1,3 +1,10 @@
+  const items = [
+    ['piggy', 'Neu: „Sparen“. Deine Grundlast und was sie kostet, wann deine Spitzen über 10 kW auftreten, und welcher Tarif mit deinem Verbrauch günstiger wäre.'],
+    ['list', 'Tarifliste: Tarife fast aller Lieferanten in deinem Netz, mit Preisverlauf. Deinen Tarif, auch einen früheren, wählst du unter Strompreis aus der Liste.'],
+    ['sun', 'PV-Rechner: Lohnt sich eine PV-Anlage oder ein Speicher? Mit deinem echten Verbrauch und den Sonnendaten der EU durchgerechnet.'],
+    ['receipt', 'Jahresabrechnung voraussichtlich: Nachzahlung oder Guthaben, gleich auf der Startseite.'],
+    ['bell', 'Erinnerung an günstige Stunden mit dynamischem Tarif, und ein Widget für den Startbildschirm.'],
+  ];
 // Netzblick – App-Steuerung: Start, Anmeldung, Menü, Verbrauchsansicht
 import { PortalApi, ApiError } from './api.js';
 import { KundenportalApi, extractTokens } from './kundenportal.js';
@@ -669,8 +676,8 @@ function showWhatsNew() {
   const body = h('div', { class: 'whatsnew' },
     h('ul', { class: 'whatsnew-list', role: 'list' }, ...items.map(([ic, text]) => h('li', {}, icon(ic), h('span', { text })))),
     h('div', { class: 'sheet-actions' },
-      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Alles so lassen'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { closeSheet(); setTimeout(() => openModeChoice('Ansicht wählen'), 250); } }, 'Ansicht wählen')));
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Schließen'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { closeSheet(); setTimeout(() => goto('savings'), 250); } }, 'Zu „Sparen“')));
   setTimeout(() => openSheet(`Neu in Netzblick ${major}`, body), 700);
   return true;
 }

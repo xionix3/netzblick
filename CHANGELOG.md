@@ -5,6 +5,21 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.11.0] – 2026-12-02
+
+### Neu
+- **Sparen:** neue Seite mit deinen Viertelstundenwerten der letzten 12 Monate.
+  - **Grundlast:** was dein Haushalt ständig braucht, in Watt, was das im Jahr kostet, und wie sich die Grundlast über die Monate verändert.
+  - **Spitzen über 10 kW:** wie oft, an welchen Tagen und zu welcher Uhrzeit (Wochentag × Stunde), die höchsten Viertelstunden und was der Leistungspreis ab 2028 damit kosten würde.
+  - **Tarifvergleich:** was dein Verbrauch bei anderen Tarifen gekostet hätte, mit echten Viertelstunden und Börsenpreisen. Eigene Angebote lassen sich eintragen.
+  - **Günstige Stunden:** mit dynamischem Tarif die günstigsten 1 bis 4 Stunden heute und morgen, mit Erinnerung.
+- **Tarifliste:** Tarife der Lieferanten in deinem Netz, mit Preisverlauf, gelesen von deren Seiten und Preisblättern (eigener Tarif-Crawler, täglich). Unter Strompreis wählst du deinen Tarif oder einen früheren aus der Liste; der Tarifvergleich zeigt die Neukundentarife.
+- **PV-Rechner:** Lohnt sich eine PV-Anlage? Mit deinem Verbrauch und den Sonnendaten von PVGIS (EU) für deine Region: Ertrag, Eigenverbrauch, Unabhängigkeit, Amortisation, mit und ohne Speicher. Mit vorhandener Anlage rechnet er einen Speicher mit deiner echten Einspeisung durch.
+- **Jahresabrechnung voraussichtlich:** Nachzahlung oder Guthaben als Hinweis auf der Startseite und unter Sparen und Abrechnung.
+- **Widget** für den Startbildschirm (Android): Verbrauch gestern und im Monat, höchste Viertelstunde.
+- **Erinnerung** an günstige Zeitfenster auch auf der Seite Börsenpreis.
+- In der einfachen Ansicht steht beim 10-kW-Balken, zu welcher Uhrzeit die Spitzen meist auftreten.
+
 ## [1.10.1] – 2026-11-29
 
 ### Neu

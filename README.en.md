@@ -109,6 +109,10 @@ All images show demo mode with made-up sample data.
 |---|---|
 | **Electricity price** | Fixed price (energy price and base fee) or a **dynamic tariff**: EPEX Spot Austria exchange price plus a markup in cents and/or percent, per quarter hour or hour. Presets for aWATTar, smartENERGY, VERBUND and oekostrom. A fixed price per meter (e.g. a heat pump) is possible. |
 | **Earlier tariffs** | Prices change and suppliers switch: for each earlier tariff you enter when it started, the supplier and the price (fixed or dynamic). Netzblick prices every quarter hour with the tariff valid at the time, even after a switch in the middle of the year. |
+| **Savings** | From the last 12 months of quarter-hour data: base load and its cost, peaks above 10 kW by weekday and hour, tariff comparison with new-customer tariffs and your own offers, cheap hours with reminders (dynamic tariff), expected annual bill. |
+| **Tariff list** | Tariffs of the suppliers in your grid area with price history, from Netzblick's own tariff crawler (`tarife/`, daily, data in the `tarife-daten` branch). Pick your current or a past tariff from the list. |
+| **PV calculator** | Is solar or a battery worth it? Your own consumption with PVGIS solar data (EU, 2020–2023 average) for your region: yield, self-consumption, self-sufficiency, payback; with an existing system, a battery from your real feed-in. |
+| **Widget** | Android home screen: consumption yesterday and this month, highest quarter hour. |
 | **Feed-in** | Its own menu item. With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. What you give to your energy community follows with the EDA portal. |
 | **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Grid costs** | Calculated from Netz Burgenland's price sheet, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. 2027 with the transitional flat fee, from 2028 with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). Whether a meter is a household or interruptible tariff comes from the customer portal. |
@@ -326,7 +330,7 @@ Every push runs three stages on GitHub ([CI](.github/workflows/ci.yml)):
    - exchange prices and dynamic tariff (quarter hour, hourly mean, daily mean, missing prices)
    - exchange price analysis: neighbouring zones, wait times of the service, time windows, typical day
    - reminder and calendar file, version numbers
-2. **UI test** (`test/e2e/smoke.mjs`, 40 scenarios):
+2. **UI test** (`test/e2e/smoke.mjs`, 44 scenarios):
    - all periods, dark mode, filters, multi-select, chart types, power chart with 10 kW line
    - simple view, notes switched off, feed-in page, chart tooltip closes
    - costs and reminder, exchange prices with neighbouring countries, every page
