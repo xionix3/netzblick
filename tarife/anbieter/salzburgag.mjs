@@ -14,7 +14,8 @@ export default {
   web: 'https://www.salzburg-ag.at/strom/privat/stromprodukte.html',
   // Landesversorger, beliefert Haushalte nur im eigenen Netzgebiet
   areas: ['salzburg'],
-  sources: ['Produktblatt_StromPrivat24.pdf', 'Produktblatt_Strom_Preisfix_Privat.pdf', 'Produktblatt_Strom_Index_Privat.pdf', 'Produktblatt_Strom_FlexSpot.pdf'].map((f) => BASE + f),
+  sources: ['Produktblatt_StromPrivat24.pdf', 'Produktblatt_Strom_Preisfix_Privat.pdf', 'Produktblatt_Strom_Index_Privat.pdf', 'Produktblatt_Strom_FlexSpot.pdf'].map((f) => BASE + f)
+    .concat([{ url: 'https://www.salzburg-ag.at/strom/privat/stromprodukte/strom-index-privat.html', optional: true }]),
   parse(pages) {
     const out = [];
     for (const p of pages) {
@@ -27,6 +28,11 @@ export default {
         const c = columnPairs(t);
         const until = /Preisgarantie auf den\s+Arbeitspreis und das Grundentgelt bis zum\s+(\d{1,2}\.\s*[a-zäöü]+\s+\d{4})/i.exec(t) || /bis zum\s+(\d{1,2}\.\s*[a-zäöü]+\s+\d{4})\s+eine Preisgarantie/i.exec(t);
         if (c) out.push({ id: 'strom-preisfix-privat', name: 'Strom Preisfix Privat', kind: 'fixed', ap: c.ap, gp: r4(c.gpYear / 12), eco: true, validFrom: vf, note: until ? `Preisgarantie bis ${until[1].replace(/\s+/g, ' ')}` : undefined, src: p.url });
+      } else if (/strom-index-privat\.html/.test(p.url)) {
+        // Tarifseite: „Arbeitspreis Dezember 2026 brutto 15,97 Cent/kWh … Grundentgelt brutto 36,00 €/Jahr“
+        const ap = /Arbeitspreis\s*\n\s*[A-Za-zäöüÄÖÜ]+ \d{4} brutto\s*\n\s*([\d,]+)\s*\n\s*Cent\/kWh/.exec(t);
+        const gpY = numberAfter(t, /Grundentgelt\s*\n\s*brutto\s*\n/, { within: 20, max: 300 });
+        if (ap && gpY != null) out.push({ id: 'strom-index-privat', name: 'Strom Index Privat', kind: 'variable', ap: num(ap[1]), gp: r4(gpY / 12), eco: true, note: 'Monatspreis nach ÖSPI', src: p.url });
       } else if (/Index/i.test(p.url)) {
         const gpY = numberAfter(t, /jährliche Grundentgelt beträgt/i, { within: 20, max: 300 });
         // Monatstabelle „Jänner 273,10 10,9566 29,92 …“ (Verbrauch, Indextarif ct netto, …) für das Jahr im Kopf
@@ -35,8 +41,6 @@ export default {
         if (gpY == null) continue;
         const gp = r4((gpY * 1.2) / 12);
         if (year) for (const r of rows) out.push({ id: 'strom-index-privat', name: 'Strom Index Privat', kind: 'variable', ap: r.ap, gp, eco: true, note: 'Monatspreis nach ÖSPI', asOf: `${year[1]}-${String(r.i + 1).padStart(2, '0')}-01`, src: p.url });
-        const cur = /Arbeitspreis[^\n]{0,40}?aktuell[^\n]{0,40}?([\d,]+)\s*(?:Cent|ct)/i.exec(t);
-        if (cur) out.push({ id: 'strom-index-privat', name: 'Strom Index Privat', kind: 'variable', ap: r4(num(cur[1]) * 1.2), gp, eco: true, note: 'Monatspreis nach ÖSPI', src: p.url });
       } else if (/FlexSpot/i.test(p.url)) {
         const m = /Aufschlag von\s*([\d,]+)\s*%[\s\S]{0,160}?fixen Aufschlag von\s*\n?\s*([\d,]+)\s*Cent\/kWh netto\s*\(([\d,]+)\s*Cent\/kWh brutto\)/i.exec(t);
         const gpY = numberAfter(t, /jährliche Grundentgelt beträgt/i, { within: 20, max: 300 });

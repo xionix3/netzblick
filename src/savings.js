@@ -619,7 +619,7 @@ function catalogBox(ctx, mp, data, base, mine) {
     const shown = 8;
     const row = (r) => h('tr', {},
       h('td', {}, h('b', { text: r.t.supplierName }), ` ${r.t.name}`, h('br'),
-        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}` })),
+        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}${r.t.note ? `. ${r.t.note}` : ''}` })),
       h('td', { class: 'num', text: euro(r.cost.total) }),
       mine ? h('td', { class: `num ${r.cost.total < mine.total ? 'is-better' : 'is-worse'}`, text: signedEuro(r.cost.total - mine.total) }) : null);
     const tbody = h('tbody', {}, ...rows.slice(0, shown).map(row));

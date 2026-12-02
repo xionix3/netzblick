@@ -47,12 +47,12 @@ export default {
     const spot = out.find((t) => t.pending);
     if (spot) {
       out.splice(out.indexOf(spot), 1);
+      // „+ prozentueller Aufschlag iHv 7 %“, „+ absoluter Aufschlag 1,4200 ct/kWh … + 20 % USt“ (netto)
       const s = spotSheet && spotSheet.text;
-      const m = s && (/Aufschlag[^\n]{0,60}?([\d,]+)\s*(?:Cent|ct)\/kWh[^\n]{0,30}?(?:inkl|brutto)/i.exec(s) || /([\d,]+)\s*(?:Cent|ct)\/kWh[^\n]{0,20}?(?:inkl|brutto)[^\n]{0,40}Aufschlag/i.exec(s));
-      const net = s && /Aufschlag[^\n]{0,60}?([\d,]+)\s*(?:Cent|ct)\/kWh[^\n]{0,30}?(?:exkl|netto)/i.exec(s);
-      const ct = m ? num(m[1]) : net ? Math.round(num(net[1]) * 1.2 * 10000) / 10000 : null;
+      const pct = s && /prozentueller Aufschlag iHv\s*([\d,]+)\s*%/i.exec(s);
+      const abs = s && /absoluter Aufschlag\s*\n?\s*([\d,]+)\s*ct\/kWh/i.exec(s);
       delete spot.pending;
-      if (ct != null) out.push({ ...spot, ct, pct: 0, interval: 15 });
+      if (abs) out.push({ ...spot, ct: Math.round(num(abs[1]) * 1.2 * 10000) / 10000, pct: pct ? num(pct[1]) : 0, interval: 15 });
     }
     return out;
   },
