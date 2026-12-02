@@ -1611,7 +1611,7 @@
      "gp": 6,
      "bindung": 12,
      "seen": [
-      "2021-01-01",
+      "2026-12-02",
       "2026-12-02"
      ],
      "validFrom": "2026-12-02",
@@ -3160,19 +3160,6 @@
    "periods": [
     {
      "gp": 5.5519,
-     "ct": 1.42,
-     "pct": 7,
-     "interval": 60,
-     "seen": [
-      "2026-12-02",
-      "2026-12-02"
-     ],
-     "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
-     "from": "2026-12-02",
-     "to": "2026-12-02"
-    },
-    {
-     "gp": 5.5519,
      "ct": 1.704,
      "pct": 7,
      "interval": 60,
@@ -3181,7 +3168,7 @@
       "2026-12-02"
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
-     "from": "2026-12-03",
+     "from": "2026-12-02",
      "to": null
     }
    ],
@@ -3200,19 +3187,6 @@
    "periods": [
     {
      "gp": 5.1887,
-     "ct": 1.42,
-     "pct": 7,
-     "interval": 60,
-     "seen": [
-      "2026-12-02",
-      "2026-12-02"
-     ],
-     "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
-     "from": "2026-12-02",
-     "to": "2026-12-02"
-    },
-    {
-     "gp": 5.1887,
      "ct": 1.704,
      "pct": 7,
      "interval": 60,
@@ -3221,7 +3195,7 @@
       "2026-12-02"
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
-     "from": "2026-12-03",
+     "from": "2026-12-02",
      "to": null
     }
    ],
