@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T19:57:25.590Z",
+ "updated": "2026-12-02T21:51:17.376Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -1555,6 +1555,19 @@
      ],
      "src": "https://www.energieag.at/privat/strom/standard-tarife/feelgoodone",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 18.84,
+     "gp": 6.3,
+     "bindung": 12,
+     "gratisTage": 40,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energieag.at/privat/strom/standard-tarife/feelgoodone",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -2477,11 +2490,24 @@
      "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
      "from": "2026-11-01",
      "approx": true,
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 18,
+     "gp": 5.04,
+     "bindung": 12,
+     "ap1": 12,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
+     "from": "2026-12-03",
      "to": null
     }
    ],
    "eco": true,
-   "note": "Neukunden im 1. Jahr 12,00 ct",
+   "note": "12 Monate Preisgarantie",
    "lastObs": "2026-12-02"
   },
   "vkw/strom-duo": {
@@ -3163,6 +3189,20 @@
      "validFrom": "2026-11-09",
      "src": "https://a.storyblok.com/f/288716040987838/x/1e042b86e4/20261109_myelectric_strom_privat_relax_produktblatt_neukundenaktion_155-gt_vollversion.pdf",
      "from": "2026-11-09",
+     "to": "2026-12-01"
+    },
+    {
+     "ap": 21.48,
+     "gp": 7.2,
+     "bindung": 12,
+     "gratisTage": 155,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-09",
+     "src": "https://a.storyblok.com/f/288716040987838/x/1e042b86e4/20261109_myelectric_strom_privat_relax_produktblatt_neukundenaktion_155-gt_vollversion.pdf",
+     "from": "2026-12-02",
      "to": null
     }
    ],
@@ -3938,6 +3978,18 @@
      ],
      "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/Preisblatt_VOLTINO_Fix_26_02_und_Fix_Waerme_26_02_01.10.2026_V2.pdf",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 20.28,
+     "gp": 5.88,
+     "gratisTage": 30,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/Preisblatt_VOLTINO_Fix_26_02_und_Fix_Waerme_26_02_01.10.2026_V2.pdf",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -4430,6 +4482,20 @@
      ],
      "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 34.032,
+     "gp": 4.5,
+     "bindung": 12,
+     "rabatt1": 50,
+     "rabattKwh": 3749,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -4708,6 +4774,19 @@
      ],
      "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZemB_2027_Neukunden.pdf",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 23.99,
+     "gp": 6.6,
+     "bindung": 12,
+     "ap1": 17.99,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZemB_2027_Neukunden.pdf",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -4730,6 +4809,19 @@
      ],
      "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZeoB_2027_Neukunden-1.pdf",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 23.99,
+     "gp": 6.6,
+     "bindung": 0,
+     "ap1": 20.39,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZeoB_2027_Neukunden-1.pdf",
+     "from": "2026-12-03",
      "to": null
     }
    ],
@@ -4984,10 +5076,23 @@
      ],
      "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 19.8,
+     "gp": 6.96,
+     "bindung": 0,
+     "ap1": 17.28,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+     "from": "2026-12-03",
      "to": null
     }
    ],
-   "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 17,28 ct",
+   "note": "Fixpreis, im ersten Jahr mit Rabatt für Neukunden",
    "lastObs": "2026-12-02"
   },
   "energie-graz/strom-flex": {
@@ -5029,11 +5134,24 @@
      ],
      "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 21.18,
+     "gp": 6.96,
+     "bindung": 0,
+     "ap1": 18.66,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+     "from": "2026-12-03",
      "to": null
     }
    ],
    "eco": true,
-   "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 18,66 ct",
+   "note": "Fixpreis, im ersten Jahr mit Rabatt für Neukunden",
    "lastObs": "2026-12-02"
   },
   "energie-ried/inn4tler-power-spot": {
@@ -5197,6 +5315,19 @@
      ],
      "src": "https://www.energie-ried.at/media/attachments/2026/10/29/preisblatt_power26.pdf",
      "from": "2026-12-02",
+     "to": "2026-12-02"
+    },
+    {
+     "ap": 22.39,
+     "gp": 3.96,
+     "bindung": 0,
+     "ap1": 13.19,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "src": "https://www.energie-ried.at/media/attachments/2026/10/29/preisblatt_power26.pdf",
+     "from": "2026-12-03",
      "to": null
     }
    ],
