@@ -1,0 +1,10 @@
+{
+  "comment": "Energie Graz lässt automatische Abrufe nicht zu (Abfrage, ob ein Mensch zugreift). Diese Werte wurden im Browser von der Produktseite abgelesen; die tägliche Prüfung meldet, wenn sie älter als 35 Tage sind.",
+  "checked": "2026-12-02",
+  "source": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
+  "tariffs": [
+    { "id": "strom-klassik", "name": "Graz StromKlassik", "kind": "fixed", "ap": 19.80, "gp": 6.96, "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 17,28 ct" },
+    { "id": "strom-flex", "name": "Graz StromFlex", "kind": "variable", "ap": 38.3920, "gp": 4.20, "validFrom": "2026-12-01", "note": "Indexpreis, monatliche Anpassung (Preis für Dezember 2026)" },
+    { "id": "naturstrom", "name": "Graz Naturstrom", "kind": "fixed", "ap": 21.18, "gp": 6.96, "eco": true, "note": "Fixpreis; Verbrauchspreis inkl. Rabatt 18,66 ct" }
+  ]
+}

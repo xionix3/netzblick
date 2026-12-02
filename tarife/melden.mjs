@@ -29,6 +29,13 @@ export function findProblems(status, old, store, adapters, { only = null, maxAge
     else if (prev && prev.ok && prev.tariffs > s.tariffs) out.push({ ...base, kind: 'weniger', text: `${s.tariffs} statt ${prev.tariffs} Tarife erkannt` });
     else if (s.problems && s.problems.length) out.push({ ...base, kind: 'verworfen', text: `${s.problems.length} Tarif(e) verworfen: ${s.problems.join('; ').slice(0, 300)}` });
   }
+  // Lieferanten mit Werten aus einem Import (Seite sperrt automatische Abrufe): melden, wenn der Import alt ist
+  for (const a of adapters) {
+    let imported = null;
+    try { imported = a.imported; } catch { imported = null; }
+    if (!imported || (only && !only.has(a.id)) || daysBetween(imported, status.date) <= 35) continue;
+    out.push({ id: a.id, name: a.name, urls: [a.web], lastOk: imported, kind: 'veraltet', text: `Werte aus dem Import vom ${imported}; die Seite sperrt automatische Abrufe, bitte im Browser neu ablesen (tarife/import/${a.id}.json)` });
+  }
   // Lieferanten, die im Lauf gar nicht vorkamen, aber schon lange nicht mehr erfolgreich waren
   if (!only && store) {
     for (const [id, sup] of Object.entries(store.suppliers || {})) {
