@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-02T18:13:34.601Z",
+ "updated": "2026-12-02T19:05:55.235Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -250,6 +250,13 @@
    "id": "spotty",
    "name": "spotty.app",
    "web": "https://spotty.app/at/haushalte",
+   "areas": null,
+   "lastOk": "2026-12-02"
+  },
+  "drei": {
+   "id": "drei",
+   "name": "Drei Energie",
+   "web": "https://www.drei-energie.at/strom.html",
    "areas": null,
    "lastOk": "2026-12-02"
   }
@@ -3731,6 +3738,30 @@
    ],
    "note": "Preis je Quartal nach EEX",
    "newCustomers": false,
+   "lastObs": "2026-12-02"
+  },
+  "drei/strom-fix": {
+   "id": "drei/strom-fix",
+   "supplier": "drei",
+   "name": "Drei Strom Fix",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 20.64,
+     "gp": 6,
+     "bindung": 0,
+     "seen": [
+      "2026-12-02",
+      "2026-12-02"
+     ],
+     "validFrom": "2026-11-25",
+     "src": "https://www.drei-energie.at/dam/jcr:d719de96-0be9-4e52-92c1-3cb44abb4792/20261125_Preisblatt_Drei_Strom_fix.pdf",
+     "from": "2026-11-25",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
    "lastObs": "2026-12-02"
   }
  }
