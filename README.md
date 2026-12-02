@@ -122,7 +122,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 
 ### Netzbetreiber
 
-Beim ersten Start wählst du deinen Netzbetreiber. Angebunden ist derzeit **Netz Burgenland**; die anderen österreichischen Netzbetreiber stehen grau in der Liste und kommen später dazu. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
+Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Angebunden ist derzeit **Netz Burgenland**; die anderen stehen grau in der Liste und kommen später dazu. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
 
 ### Netz Burgenland
 

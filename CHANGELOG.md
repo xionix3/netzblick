@@ -5,11 +5,14 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.12.0] – 2026-12-02
+
 ### Neu
+- **Alle Netzbetreiber Österreichs:** Neben den großen Netzen stehen jetzt auch über 100 Stadtwerke und kleine Netzbetreiber in der Liste, mit Suche. Angebunden ist weiterhin Netz Burgenland; die anderen kommen später dazu.
 - **Energiegemeinschaft in der Nähe:** Auf „Sparen“ ein Link zur Plattform „Strom verbindet“ mit der Postleitzahl deines Zählpunkts; mit PV-Anlage direkt zum Teilen des Überschusses.
 
 ### Geändert
-- **Tarifliste:** über 30 Lieferanten mit rund 100 Tarifen, je nach Netzgebiet; Hinweise wie Preisgarantie, Neukundenrabatt oder Sommerpreis stehen jetzt beim Tarif.
+- **Tarifliste:** 57 Lieferanten mit rund 130 aktuellen Tarifen aus ganz Österreich, je nach Netzgebiet; Stadtwerke mit eigenem Liefergebiet erscheinen nur dort. Hinweise wie Preisgarantie, Neukundenrabatt oder befristeter Bonus stehen beim Tarif, gelistet ist der reguläre Preis.
 
 ## [1.11.1] – 2026-12-02
 

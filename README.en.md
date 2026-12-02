@@ -124,7 +124,7 @@ All images show demo mode with made-up sample data.
 
 ### Grid operators
 
-On first start you choose your grid operator. Only **Netz Burgenland** is connected so far; the other Austrian grid operators are greyed out in the list and will follow later. The EDA portal for energy communities is planned as a future data source.
+On first start you choose your grid operator; besides the large grids, the municipal utilities and small grid operators are listed too (with search). Only **Netz Burgenland** is connected so far; the others are greyed out and will follow later. The tariff list already works for every grid area. The EDA portal for energy communities is planned as a future data source.
 
 ### Netz Burgenland
 
