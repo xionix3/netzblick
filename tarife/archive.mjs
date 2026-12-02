@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { politeFetch } from './lib/fetch.mjs';
 import { htmlToText, pdfToText } from './lib/text.mjs';
-import { emptyStore, addObservations, publicView } from './lib/store.mjs';
+import { emptyStore, addObservations, publicView, endStale } from './lib/store.mjs';
 import { validate } from './lib/validate.mjs';
 import { loadAdapters } from './crawl.mjs';
 
@@ -69,6 +69,7 @@ async function main() {
         added += tariffs.length;
       } catch (e) { console.log(`${a.name}: Verlauf nicht lesbar (${e.message})`); }
     }
+    endStale(store, a.id);
     console.log(`${a.name}: ${added} Beobachtungen aus dem Webarchiv und eigenen Preisblättern`);
     await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
   }

@@ -66,3 +66,19 @@ test('Text: Zahlen, Preise, HTML, robots.txt, Kürzel', () => {
   assert.deepEqual(parseRobots('User-agent: *\nDisallow: /intern\n'), [{ allow: false, path: '/intern' }]);
   assert.equal(slug('Öko Strom Fix 12 – Ökö!'), 'oeko-strom-fix-12-oekoe');
 });
+
+test('Webarchiv: nur im Archiv bekannte Tarife enden mit ihrer letzten Beobachtung', async () => {
+  const { emptyStore, addObservations, endStale, publicView } = await import('../lib/store.mjs');
+  const s = emptyStore();
+  const sup = { id: 'x', name: 'X', web: 'w' };
+  s.suppliers.x = { id: 'x', name: 'X' };
+  addObservations(s, sup, [{ name: 'Neu', kind: 'fixed', ap: 20, gp: 5 }], '2026-12-02', { complete: true });
+  addObservations(s, sup, [{ name: 'Alt', kind: 'fixed', ap: 12, gp: 5 }], '2024-03-01', { source: 'archive' });
+  addObservations(s, sup, [{ name: 'Alt', kind: 'fixed', ap: 12, gp: 5 }], '2024-09-01', { source: 'archive' });
+  endStale(s, 'x');
+  const v = publicView(s);
+  const alt = v.tariffs.find((t) => t.name === 'Alt');
+  assert.equal(alt.ended, '2024-09-01');
+  assert.equal(alt.periods.at(-1).to, '2024-09-01');
+  assert.equal(v.tariffs.find((t) => t.name === 'Neu').ended, undefined);
+});

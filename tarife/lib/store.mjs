@@ -59,6 +59,16 @@ export function addObservations(store, supplier, obs, date, { complete = false, 
   }
 }
 
+/**
+ * Tarife, die nur noch aus dem Webarchiv bekannt sind (beim neuesten Lauf des Lieferanten nicht mehr gesehen),
+ * enden mit ihrer letzten Beobachtung – sonst gälten alte Tarife aus dem Archiv als heute erhältlich.
+ */
+export function endStale(store, supplierId) {
+  const ts = Object.values(store.tariffs).filter((t) => t.supplier === supplierId);
+  const newest = ts.reduce((m, t) => ((t.lastObs || '') > m ? t.lastObs : m), '');
+  for (const t of ts) if (!t.ended && t.lastObs && t.lastObs < newest) t.ended = t.lastObs;
+}
+
 /** Beobachtung einsortieren und Zeiträume neu bilden */
 function insertPoint(t, p) {
   const points = [];
