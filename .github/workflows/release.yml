@@ -86,7 +86,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+
+      # Gradle-Abhängigkeiten zwischenspeichern. Der Schlüssel hängt nicht an der Versionsnummer in build.gradle;
+      # notfalls wird der letzte Stand übernommen, damit Maven Central nicht alles neu liefern muss (429).
+      - name: Gradle-Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/variables.gradle', 'android/capacitor.settings.gradle') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+            setup-java-${{ runner.os }}-
 
       - run: npm ci
 
