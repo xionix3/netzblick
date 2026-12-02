@@ -67,11 +67,11 @@ export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 3
       const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, 'accept-language': 'de-AT,de;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
       const type = r.headers.get('content-type') || '';
       if ((r.status === 429 || r.status >= 500) && attempt < retries) { await sleep(5000 * (attempt + 1)); continue; }
-      const pdf = /pdf/i.test(type) || /\.pdf(\?|$)/i.test(r.url);
-      if (pdf) return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body: await r.arrayBuffer() };
-      // manche Server liefern Preisblätter als „octet-stream“ oder „text/html“: am Anfang erkennen
+      // PDF am Anfang erkennen: manche Server liefern Preisblätter als „octet-stream“ oder „text/html“, andere
+      // schicken unter einer .pdf-Adresse eine Fehler- oder Abwehrseite
       const body = await r.arrayBuffer();
-      if (new TextDecoder('latin1').decode(new Uint8Array(body).slice(0, 5)) === '%PDF-') return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body };
+      const magic = new TextDecoder('latin1').decode(new Uint8Array(body).slice(0, 1024)).includes('%PDF-');
+      if (magic) return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body };
       return { ok: r.ok, status: r.status, url: r.url, type, pdf: false, text: decode(body, type) };
     } catch (e) {
       if (attempt >= retries) throw e;
