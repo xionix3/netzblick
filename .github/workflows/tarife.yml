@@ -1,0 +1,81 @@
+# Tarif-Crawler: liest einmal am Tag die Strompreise der Lieferanten und legt sie mit Verlauf im Zweig
+# „tarife-daten“ ab (tarife.json für die App, store.json mit allem, status.json je Lieferant).
+# Von Hand mit „archiv“ startet die Suche nach früheren Preisen im Webarchiv (dauert lange).
+name: Tarife
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      archiv:
+        description: 'Auch frühere Preise aus dem Webarchiv holen'
+        type: boolean
+        default: false
+      nur:
+        description: 'Nur diese Lieferanten (IDs, mit Komma getrennt; leer = alle)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tarife
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: tarife/package-lock.json
+
+      - run: npm ci --prefix tarife
+
+      - name: Datenzweig holen
+        run: |
+          git config user.name "Netzblick Tarife"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin tarife-daten; then
+            git worktree add -B tarife-daten daten FETCH_HEAD
+          else
+            git worktree add --detach daten
+            cd daten
+            git checkout --orphan tarife-daten
+            git rm -rfq .
+            cp ../tarife/DATEN-README.md README.md
+          fi
+
+      - name: Tarife lesen
+        env:
+          NUR: ${{ github.event.inputs.nur }}
+        run: node tarife/crawl.mjs daten ${NUR:+--only=$NUR}
+
+      - name: Webarchiv
+        if: ${{ github.event.inputs.archiv == 'true' }}
+        env:
+          NUR: ${{ github.event.inputs.nur }}
+        run: node tarife/archive.mjs daten ${NUR:+--only=$NUR}
+
+      - name: Speichern
+        run: |
+          cd daten
+          cp ../tarife/DATEN-README.md README.md
+          git add -A
+          if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
+          git commit -qm "Tarife $(date -u +%F)"
+          git push origin tarife-daten
+
+      - name: Zusammenfassung
+        if: always()
+        run: |
+          if [ -f daten/status.json ]; then
+            node -e "const s=require('./daten/status.json');let o='## Tarife '+s.date+'\n\n'+s.ok+' Lieferanten gelesen, '+s.failed+' fehlgeschlagen\n\n| Lieferant | Ergebnis |\n|---|---|\n';for(const[k,v]of Object.entries(s.suppliers))o+='| '+k+' | '+(v.ok?v.tariffs+' Tarife'+(v.problems.length?' ('+v.problems.length+' verworfen)':''):'Fehler: '+v.error.replace(/\|/g,'/'))+' |\n';require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,o)"
+          fi

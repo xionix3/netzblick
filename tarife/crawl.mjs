@@ -22,7 +22,31 @@ export async function loadAdapters() {
   return list;
 }
 
-/** Quellen eines Lesers laden → [{url, text, html|null, pdf}] */
+/** Links einer Seite → [{href (absolut), label}] */
+export function linksOf(html, base) {
+  const out = [];
+  const seen = new Set();
+  for (const m of String(html).matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let u;
+    try { u = new URL(m[1].replace(/&amp;/g, '&'), base).href; } catch { continue; }
+    if (seen.has(u)) continue;
+    seen.add(u);
+    out.push({ href: u, label: htmlToText(m[2]).replace(/\s+/g, ' ').trim() });
+  }
+  return out;
+}
+
+async function toPage(r, url, extra = {}) {
+  return r.pdf
+    ? { url, finalUrl: r.url, pdf: true, html: null, text: await pdfToText(r.body), ...extra }
+    : { url, finalUrl: r.url, pdf: false, html: r.text, text: htmlToText(r.text), ...extra };
+}
+
+/**
+ * Quellen eines Lesers laden → [{url, text, html|null, pdf, label?, from?}]
+ * Eine Quelle kann Links entdecken: {url, links: RegExp (auf Adresse oder Linktext), max} – dann kommen die
+ * gefundenen Seiten (meist Preisblätter) dazu, mit label und from (Adresse der Übersicht).
+ */
 export async function loadPages(adapter, fetcher = politeFetch) {
   const pages = [];
   for (const src of adapter.sources) {
@@ -32,8 +56,15 @@ export async function loadPages(adapter, fetcher = politeFetch) {
       if (s.optional) continue;
       throw new Error(`${s.url}: ${r.status}`);
     }
-    if (r.pdf) pages.push({ url: s.url, finalUrl: r.url, pdf: true, html: null, text: await pdfToText(r.body) });
-    else pages.push({ url: s.url, finalUrl: r.url, pdf: false, html: r.text, text: htmlToText(r.text) });
+    if (!s.linksOnly) pages.push(await toPage(r, s.url));
+    if (s.links && !r.pdf) {
+      const re = s.links instanceof RegExp ? s.links : new RegExp(s.links, 'i');
+      const found = linksOf(r.text, r.url).filter((l) => re.test(l.href) || re.test(l.label)).slice(0, s.max || 12);
+      for (const l of found) {
+        const x = await fetcher(l.href).catch(() => null);
+        if (x && x.ok) pages.push(await toPage(x, l.href, { label: l.label, from: s.url }));
+      }
+    }
   }
   return pages;
 }
@@ -51,7 +82,12 @@ async function main() {
       const raw = await a.parse(pages, { date: today });
       const { tariffs, problems } = validate(raw, a);
       if (!tariffs.length) throw new Error(`keine Tarife erkannt${problems.length ? `: ${problems.join('; ')}` : ''}`);
-      addObservations(store, a, tariffs.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true });
+      // Beobachtungen mit eigenem Datum (archivierte Preisblätter auf der Seite des Lieferanten) zuerst
+      const dated = tariffs.filter((t) => t.asOf && t.asOf < today);
+      for (const t of dated.sort((x, y) => (x.asOf < y.asOf ? -1 : 1))) addObservations(store, a, [{ ...t, src: t.src || pages[0].url }], t.asOf, { source: 'archive' });
+      const now = tariffs.filter((t) => !(t.asOf && t.asOf < today));
+      addObservations(store, a, now.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true, keep: new Set(dated.map((t) => t.id || t.name)) });
+      for (const t of dated) if (t.ended) { const x = Object.values(store.tariffs).find((y) => y.supplier === a.id && y.name === t.name); if (x && !now.some((n) => n.name === t.name)) x.ended = t.ended; }
       store.suppliers[a.id].lastOk = today;
       status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems };
       status.ok++;

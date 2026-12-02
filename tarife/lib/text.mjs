@@ -51,9 +51,20 @@ export async function pdfToText(buffer) {
       if (!it.str || !it.str.trim()) continue;
       const y = Math.round(it.transform[5] / 3) * 3;
       if (!rows.has(y)) rows.set(y, []);
-      rows.get(y).push({ x: it.transform[4], s: it.str });
+      rows.get(y).push({ x: it.transform[4], w: it.width || 0, size: Math.abs(it.transform[0]) || 10, s: it.str });
     }
-    const lines = [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, items]) => items.sort((a, b) => a.x - b.x).map((x) => x.s).join(' ').replace(/\s+/g, ' ').trim());
+    // Zeile zusammensetzen; gesperrt gesetzte Zeichen („1 7 , 9 0“) ohne Leerzeichen, wenn sie fast aneinanderstoßen
+    const joinRow = (items) => {
+      let out = '', end = null;
+      for (const it of items.sort((a, b) => a.x - b.x)) {
+        const gap = end == null ? 0 : it.x - end;
+        if (end != null) out += gap > it.size * 0.18 ? ' ' : '';
+        out += it.s;
+        end = it.x + it.w;
+      }
+      return out.replace(/\s+/g, ' ').trim();
+    };
+    const lines = [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, items]) => joinRow(items));
     pages.push(lines.join('\n'));
   }
   await doc.destroy();

@@ -31,7 +31,7 @@ export function emptyStore() {
  * obs: [{name, kind, …Preise, validFrom?, eco?, note?, src}], date: 'JJJJ-MM-TT'
  * complete: true, wenn der Lauf vollständig war (dann gelten fehlende Tarife als beendet; nicht beim Webarchiv)
  */
-export function addObservations(store, supplier, obs, date, { complete = false, source = 'live' } = {}) {
+export function addObservations(store, supplier, obs, date, { complete = false, source = 'live', keep = null } = {}) {
   const sid = supplier.id;
   const seenNow = new Set();
   for (const o of obs) {
@@ -54,7 +54,7 @@ export function addObservations(store, supplier, obs, date, { complete = false, 
   }
   if (complete) {
     for (const t of Object.values(store.tariffs)) {
-      if (t.supplier === sid && !seenNow.has(t.id) && !t.ended) t.ended = date;
+      if (t.supplier === sid && !seenNow.has(t.id) && !t.ended && !(keep && keep.has(t.name))) t.ended = date;
     }
   }
 }
