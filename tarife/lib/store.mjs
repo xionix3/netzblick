@@ -54,7 +54,7 @@ export function addObservations(store, supplier, obs, date, { complete = false, 
   }
   if (complete) {
     for (const t of Object.values(store.tariffs)) {
-      if (t.supplier === sid && !seenNow.has(t.id) && !t.ended && !(keep && keep.has(t.name))) t.ended = date;
+      if (t.supplier === sid && !seenNow.has(t.id) && !t.ended && !(keep && keep.has(t.name))) t.ended = t.lastObs && t.lastObs < date ? t.lastObs : date; // zuletzt gesehen
     }
   }
 }
