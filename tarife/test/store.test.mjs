@@ -40,14 +40,14 @@ test('„gültig ab“ aus der Quelle gewinnt', () => {
   assert.deepEqual(p.map((x) => [x.from, x.to]), [['2026-10-01', '2026-10-31'], ['2026-11-01', null]]);
 });
 
-test('vollständiger Lauf ohne den Tarif: beendet; taucht er wieder auf, läuft er weiter', () => {
+test('vollständiger Lauf ohne den Tarif: beendet mit der letzten Beobachtung; taucht er wieder auf, läuft er weiter', () => {
   const s = emptyStore();
   addObservations(s, sup, [fix(19.9), { name: 'Float', kind: 'dynamic', ct: 1.8, gp: 3 }], '2026-11-01', { complete: true });
   addObservations(s, sup, [fix(19.9)], '2026-11-02', { complete: true });
-  assert.equal(s.tariffs['test/float'].ended, '2026-11-02');
+  assert.equal(s.tariffs['test/float'].ended, '2026-11-01');
   const v = publicView(s);
   const fl = v.tariffs.find((t) => t.id === 'test/float');
-  assert.equal(fl.periods[0].to, '2026-11-02');
+  assert.equal(fl.periods[0].to, '2026-11-01');
   addObservations(s, sup, [fix(19.9), { name: 'Float', kind: 'dynamic', ct: 1.8, gp: 3 }], '2026-11-03', { complete: true });
   assert.equal(s.tariffs['test/float'].ended, undefined);
 });
