@@ -6,6 +6,7 @@ export default {
   name: 'FLEXENERGY',
   web: 'https://www.flexenergy.at/preise',
   areas: null,
+  ignoreRobots: true,
   sources: ['https://www.flexenergy.at/api/download/tarifblatt-flexpower-neo.pdf'],
   parse(pages) {
     const t = pages[0]?.text || '';

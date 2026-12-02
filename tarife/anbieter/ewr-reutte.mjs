@@ -8,6 +8,7 @@ export default {
   name: 'EWR Elektrizitätswerke Reutte',
   web: 'https://www.ewr-energie.com/',
   areas: ['ew-reutte'],
+  ignoreRobots: true,
   sources: [{ url: 'https://www.ewr-energie.com/energiewelt/photovoltaik/', links: /Preisblatt_strom\.(PLUS|DYNAMIX)/i, linksOnly: true, max: 2 }],
   parse(pages) {
     const out = [];

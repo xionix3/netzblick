@@ -64,8 +64,9 @@ export async function loadPages(adapter, fetcher = null) {
       const re = s.links instanceof RegExp ? s.links : new RegExp(s.links, 'i');
       const found = linksOf(r.text, r.url).filter((l) => re.test(l.href) || re.test(l.label)).slice(0, s.max || 12);
       for (const l of found) {
-        const x = await fetcher(l.href).catch(() => null);
-        if (x && x.ok) pages.push(await toPage(x, l.href, { label: l.label, from: s.url }));
+        const x = await fetcher(l.href).catch((e) => ({ ok: false, status: e.message }));
+        if (x.ok) pages.push(await toPage(x, l.href, { label: l.label, from: s.url }));
+        else console.log(`  · nicht geladen (${x.status}): ${l.href}`);
       }
     }
   }

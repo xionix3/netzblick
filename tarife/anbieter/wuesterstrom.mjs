@@ -8,6 +8,7 @@ export default {
   name: 'wüsterstrom',
   web: 'https://www.wuesterstrom.at/tarifuebersicht/',
   areas: null,
+  ignoreRobots: true,
   sources: [{ url: 'https://www.wuesterstrom.at/tarifuebersicht/', links: /Preisblatt/i, linksOnly: true, max: 4 }],
   parse(pages) {
     const out = [];
