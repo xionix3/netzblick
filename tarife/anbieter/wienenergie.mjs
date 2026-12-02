@@ -36,7 +36,7 @@ export default {
         const gp = /([\d,]+)\s*EUR\/Jahr brutto/i.exec(t) || /Grundpreis[^\n]{0,40}?([\d,]+)\s*EUR\/Jahr/i.exec(t);
         if (!abs || !gp) continue;
         // fixer Aufschlag steht netto im Blatt (1,42 ct netto); brutto inkl. USt (Wien zusätzlich Gebrauchsabgabe, hier nicht eingerechnet)
-        const netto = /netto/i.test(t.slice(abs.index, abs.index + 120));
+        const netto = /netto|\+\s*20\s*%\s*USt/i.test(t.slice(abs.index, abs.index + 160));
         out.push({ id: `optima-voll-aktiv-${suffix}`, name: 'OPTIMA Voll Aktiv', kind: 'dynamic', ct: netto ? r4(num(abs[1]) * 1.2) : num(abs[1]), pct: pct ? num(pct[1]) : 0, gp: r4(num(gp[1]) / 12), interval: 60, eco: true, areas, note: wienNote || undefined, src: p.url });
       }
     }

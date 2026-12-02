@@ -20,7 +20,7 @@ export default {
       const where = `${p.finalUrl || ''} ${p.url} ${p.label || ''}`;
       if (/neukunden-(west|ost)|oekostrom-(west|ost)|Ökostrom (West|Ost)/i.test(where)) {
         const west = /west/i.test(where);
-        const ap = /Brutto \(inkl\. 20 % USt\.\)\s*([\d,]+)\s*Cent/i.exec(t);
+        const ap = /Brutto \(inkl\.\s*20\s*%\s*USt\.?\)\s*([\d,]+)\s*Cent/i.exec(t);
         const gp = /Grundgebühr Brutto\s*([\d,]+)\s*Euro/i.exec(t);
         if (ap) out.push({ id: west ? 'oekostrom-west' : 'oekostrom-ost', name: `Ökostrom ${west ? 'West' : 'Ost'}`, kind: 'fixed', ap: num(ap[1]), gp: gp ? num(gp[1]) / 12 : 0, areas: west ? WEST : EAST, eco: true, validFrom: vf, src: p.url });
       } else if (/floater/i.test(where)) {
