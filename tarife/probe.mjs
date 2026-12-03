@@ -31,6 +31,15 @@ async function digest(r) {
   const lines = text.split('\n');
   const hits = FULL || (FULL_PDF && r.pdf) ? lines : lines.filter((l) => PRICE.test(l)).slice(0, 60);
   const out = [`## ${r.url} [${r.pdf ? 'pdf' : 'html'}] ${title}`, ...hits.map((l) => `  ${l.slice(0, 300)}`)];
+  // Rohes HTML durchsuchen (z. B. Diagrammdaten in Skripten): RAWGREP=Muster, je Treffer ±300 Zeichen
+  if (process.env.RAWGREP && !r.pdf) {
+    const re = new RegExp(process.env.RAWGREP, 'gi');
+    let k = 0;
+    for (const m of r.text.matchAll(re)) {
+      if (k++ >= 12) break;
+      out.push(`  RAW: ${r.text.slice(Math.max(0, m.index - 300), m.index + 300).replace(/\s+/g, ' ')}`);
+    }
+  }
   if (LINKS && !r.pdf) {
     const seen = new Set();
     for (const m of r.text.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
