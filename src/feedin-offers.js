@@ -210,7 +210,7 @@ export function offerFormula(offer) {
     case 'published': return 'Monatspreis des Abnehmers, im Voraus festgelegt';
     case 'spot': return `Börsenpreis je ${c.interval === 15 ? 'Viertelstunde' : 'Stunde'}${cut()}`;
     case 'index':
-      if (c.index === 'oespi') return `${fmt(c.mult * 100, 1)} × ÖSPI Monat Base ÷ 100, monatlich im Voraus`;
+      if (c.index === 'oespi') return `${(c.mult * 100).toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} × ÖSPI Monat Base ÷ 100, monatlich im Voraus`;
       if (c.index === 'oespiQPeak') return 'Quartalspreis nach dem ÖSPI Quartal Peak';
       if (c.index === 'oemag') return 'OeMAG-Marktpreis des Monats, im Nachhinein';
       return `${INDEX_LABEL[c.index] || c.index}${cut()}, im Nachhinein`;

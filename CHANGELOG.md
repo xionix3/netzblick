@@ -5,6 +5,15 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.15.0] – 2026-12-03
+
+### Neu
+- **Einspeisetarife im Vergleich** (Seite Einspeisung): OeMAG-Marktpreis und die Einspeisetarife von Burgenland Energie, Wien Energie, EVN, Energie AG, Energie Steiermark, aWATTar, Salzburg AG, LINZ AG und vkw, jeder mit seiner Preisformel und deinen echten Viertelstundenwerten der letzten 12 Monate durchgerechnet, zu den Bedingungen von heute. Sortiert nach Erlös, mit Unterschied zu deinem Tarif, Grundgebühren abgezogen. Filter „nur ohne Stromvertrag“ und „auch außerhalb deines Netzgebiets“.
+- Je Tarif Details: Formel, zuletzt bekannter Preis, Bedingungen, Gebiet, deine Monate, Link zum Preisblatt, und **„Als meinen Einspeisetarif eintragen“**. Netzblick rechnet deinen Erlös dann mit den echten Monatswerten weiter.
+- **Marktwerte der letzten Monate:** OeMAG-Marktpreis, Referenzmarktwert PV (E-Control) und ÖSPI Monat Base (Energieagentur), täglich vom Tarif-Crawler gelesen, mit Verlauf. Der Crawler prüft die Formeln gegen die veröffentlichten Preise der Abnehmer.
+- Ohne PV-Anlage zeigt die Seite die Einspeisetarife mit ihrem aktuellen Preis.
+- **Darstellung mit Symbolen im Menü:** Wie System, Hell, Dunkel; auch in den Einstellungen mit Symbolen.
+
 ## [1.14.1] – 2026-12-03
 
 ### Geändert

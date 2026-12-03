@@ -111,7 +111,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | **Tarifliste** | Tarife der Lieferanten im Netzgebiet mit Preisverlauf, vom eigenen Tarif-Crawler (`tarife/`, täglich, Daten im Zweig `tarife-daten`). Eigenen oder früheren Tarif unter Strompreis aus der Liste wählen. |
 | **PV-Rechner** | Lohnt sich PV oder ein Speicher? Eigener Verbrauch mit Sonnendaten von PVGIS (EU, Mittel 2020 bis 2023) für die Region: Ertrag, Eigenverbrauch, Unabhängigkeit, Amortisation; mit vorhandener Anlage Speicher aus der echten Einspeisung. |
 | **Widget** | Android-Startbildschirm: Verbrauch gestern und im Monat, höchste Viertelstunde. |
-| **Einspeisung** | Eigener Menüpunkt. Mit PV-Anlage: Einspeisetarif fest oder nach Börsenpreis (Anteil und Abzug), ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. Abgabe an die Energiegemeinschaft folgt mit dem EDA-Portal. |
+| **Einspeisung** | Eigener Menüpunkt. Mit PV-Anlage: Einspeisetarif fest, nach Börsenpreis oder aus der Liste, ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. **Einspeisetarife im Vergleich:** OeMAG-Marktpreis und die Tarife der Abnehmer (Burgenland Energie, Wien Energie, EVN, Energie AG, Energie Steiermark, aWATTar, Salzburg AG, LINZ AG, vkw) mit ihrer Preisformel und deinen Viertelstundenwerten der letzten 12 Monate durchgerechnet, gefiltert nach Netzgebiet und „ohne Stromvertrag“; Marktwerte (OeMAG, Referenzmarktwert PV, ÖSPI) mit Verlauf. Ohne PV-Anlage: Liste mit aktuellen Preisen. Abgabe an die Energiegemeinschaft folgt mit dem EDA-Portal. |
 | **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Netzkosten** | Rechnet Netzblick selbst nach dem Preisblatt von Netz Burgenland, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. 2027 mit Übergangspauschale, ab 2028 mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt aus dem Kundenportal. |
 | **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag, 20 % USt. |
@@ -135,7 +135,7 @@ Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind
 
 ### Komfort
 
-**Einfache oder ausführliche Ansicht** (einfach: Verbrauch, Kosten und 10-kW-Grenze), Hinweise und Erklärtexte abschaltbar, Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus, Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
+**Einfache oder ausführliche Ansicht** (einfach: Verbrauch, Kosten und 10-kW-Grenze), Hinweise und Erklärtexte abschaltbar, Hoch- und Querformat, für Handy und Tablet gebaut, Dunkelmodus (Hell, Dunkel oder wie das System, mit Symbolen im Menü umschaltbar), Offline-Anzeige der zuletzt geladenen Werte, automatische Neuanmeldung, Demo-Modus mit Beispieldaten, animiertes Markenzeichen beim Start.
 
 ## Installation
 
@@ -191,7 +191,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 - **Vergleich und Filter:** Chips unter dem Datum. Aktive Filter erscheinen dunkel und lassen sich mit ✕ entfernen.
 - **Strompreis:** Preis des Lieferanten (brutto), Erinnerung an Rabatt- oder Bindungsende, Jahreskosten, Netzpreise.
 - **Konto:** Status beider Portale; dort wählst du, ob das Kundenportal die Smart-Meter-Anmeldung nutzt, eigene Zugangsdaten bekommt oder aus ist.
-- **Einstellungen:** Namen der Zählpunkte, Hell oder Dunkel.
+- **Einstellungen:** Namen der Zählpunkte, Hell, Dunkel oder wie das System.
 
 ## Kennzahlen und Kosten erklärt
 
