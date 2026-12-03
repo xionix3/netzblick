@@ -18,6 +18,7 @@ export const icons = {
   filter: svg('<path d="M4 5h16M7 12h10M10 19h4"/>', 'width="18" height="18"'),
   compare: svg('<path d="M4 17l5-5 4 3 7-8"/><path d="M4 20h16" stroke-dasharray="2 3"/>', 'width="18" height="18"'),
   close: svg('<path d="M18 6L6 18M6 6l12 12"/>', 'width="16" height="16"'),
+  trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', 'width="18" height="18"'),
   check: svg('<path d="M5 12l5 5 9-10"/>', 'width="18" height="18" stroke-width="2.6"'),
   warn: svg('<path d="M12 3l9.5 17H2.5z"/><path d="M12 10v4M12 17.5v.01"/>', 'width="16" height="16"'),
   up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>', 'width="16" height="16"'),

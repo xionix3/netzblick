@@ -235,12 +235,26 @@ await scenario('Hohe Statusleiste: Kopfzeile mit Menü bleibt sichtbar', {
     ];
   },
 });
+await scenario('Frag den Geist: Menüpunkt, Gespräch gespeichert, Knopf unten rechts', {
+  query: '&period=month&sel=all',
+  actions: async (page) => {
+    await page.waitForSelector('#geistFab', { timeout: 20000 });
+    await openMenuItem(page, 'geist');
+    await page.waitForSelector('#pageBody .chat-input .input');
+    await page.type('#pageBody .chat-input .input', 'Wie viel habe ich im Oktober verbraucht?');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /kWh verbraucht/.test(document.querySelector('#pageBody .chat-log').innerText), { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll('#pageBody .geist-item').length > 0 && /Fragen?/.test(document.querySelector('#pageBody .geist-list').innerText), { timeout: 5000 });
+  },
+  checks: () => [],
+});
+
 await scenario('Menü: Einstellungen und Zählpunktwahl öffnen', {
   query: '&period=month',
   actions: async (page) => {
     await openMenuItem(page, 'settings');
-    await page.click('#sheetClose');
-    await sleep(300);
+    await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Einstellungen' && document.querySelector('#pageBody .settings'), { timeout: 8000 });
+    await openMenuItem(page, 'usage');
     await page.click('#meterBtn');
     await sleep(300);
   },

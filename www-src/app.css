@@ -1056,3 +1056,33 @@ img.geist { display: block; border-radius: 50%; }
 
 .ki-box > .btn { justify-self: start; }
 .ki-box > p { margin: 0; }
+
+/* Geist: Knopf unten rechts, kleines Fenster, Seite mit Gesprächen */
+.geist-fab { position: fixed; right: calc(var(--sar, 0px) + 18px); bottom: calc(var(--sab, 0px) + 18px); z-index: 28; width: 60px; height: 60px; border-radius: 50%; padding: 4px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.22); cursor: pointer; transition: transform .15s; }
+.geist-fab:hover { transform: scale(1.06); }
+.geist-fab:focus-visible { outline: 3px solid var(--series-1); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .geist-fab { transition: none; } .geist-fab:hover { transform: none; } }
+.geist-panel { position: fixed; right: calc(var(--sar, 0px) + 18px); bottom: calc(var(--sab, 0px) + 18px); z-index: 29; width: min(400px, calc(100vw - 36px)); max-height: min(620px, calc(100vh - 36px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); overflow: hidden; }
+.geist-panel-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.geist-panel-head b { flex: 1; font-size: 16px; }
+.geist-panel .chat { padding: 10px 12px 12px; min-height: 0; flex: 1; }
+.geist-panel .chat-log { max-height: none; flex: 1; min-height: 200px; }
+.chat--compact .chat-bubble { font-size: 14px; }
+.chat-all { margin-top: 6px; }
+.geist-page { display: grid; gap: 16px; padding: 8px 16px 24px; }
+.geist-main .chat-log { max-height: 60vh; min-height: 240px; }
+.geist-list { display: grid; gap: 6px; align-content: start; }
+.geist-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.geist-list-head h2 { font-size: 17px; margin: 0; }
+.geist-item { display: flex; align-items: center; gap: 6px; border-radius: 12px; }
+.geist-item.on { background: color-mix(in srgb, var(--series-1) 12%, transparent); }
+.geist-item-open { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; padding: 8px 10px; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.geist-item-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.geist-item-date { font-size: 12px; color: var(--muted); }
+@media (min-width: 900px) {
+  .geist-page { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .geist-main .chat-log { max-height: calc(100vh - 300px); }
+}
+@media (max-width: 699px) { .ki-bar { left: 12px; right: calc(var(--sar, 0px) + 90px); transform: none; max-width: none; } }
+.chat-sheet { min-width: 0; }
+.geist-page > * { min-width: 0; }

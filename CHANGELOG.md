@@ -5,6 +5,17 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.14.0] – 2026-12-03
+
+### Neu
+- **Frag den Geist im Menü:** eigene Seite zum Plaudern mit dem Geist, mit früheren Gesprächen zum Wieder-Aufrufen, „Neues Gespräch“ und Löschen (einzeln oder alle). Die Gespräche bleiben nur auf dem Gerät; Abmelden löscht sie mit.
+- **Geist-Knopf unten rechts** wie auf einer Website, am Handy und am Computer. Am Computer öffnet er ein kleines Chat-Fenster (mit „Neu“ und „Alle“), am Handy das Chat-Blatt. Abschaltbar auf der Seite „Frag den Geist“ oder in den Einstellungen; dann gibt es den Geist nur über das Menü.
+- Mit KI-Chat plaudert der Geist auch über andere Themen und lenkt dann zurück auf Strom und Sparen. Ohne KI sagt der Daten-Chat ehrlich, wenn eine Frage nicht zu deinen Daten passt.
+
+### Geändert
+- **Einstellungen** sind eine eigene Seite wie alle anderen Menüpunkte statt eines Fensters; Namen der Zählpunkte werden beim Verlassen des Felds gespeichert.
+- Der Sparcheck wird nach dem Öffnen nicht mehr automatisch angeboten; er steht im Ratgeber.
+
 ## [1.13.4] – 2026-12-03
 
 ### Geändert

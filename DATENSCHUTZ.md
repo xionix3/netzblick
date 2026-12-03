@@ -32,7 +32,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 | Tarifliste der Lieferanten (öffentliche Preise) | Tarif wählen, Tarifvergleich | Zwischenspeicher auf deinem Gerät |
 | Kennzahlen für das Widget (Verbrauch gestern und im Monat, höchste Viertelstunde) | Anzeige am Startbildschirm (Android). Ist ein Widget eingerichtet und „Angemeldet bleiben“ aktiv, holt die App diese Werte etwa alle 4 Stunden im Hintergrund beim Smart-Meter-Portal, mit den verschlüsselt gespeicherten Zugangsdaten. | auf deinem Gerät |
 | Eigene Tarifangebote und Angaben im PV-Rechner (Anlagengröße, Kosten, Region) | Tarifvergleich und PV-Rechner auf der Seite Sparen | auf deinem Gerät |
-| Fragen und Antworten im Chat „Frag den Geist“ | Antworten aus deinen Daten, beim KI-Chat mit dem Sprachmodell auf dem Gerät | nur im Arbeitsspeicher, solange der Chat offen ist |
+| Gespräche mit dem Geist („Frag den Geist“: Fragen und Antworten) | Antworten aus deinen Daten, beim KI-Chat mit dem Sprachmodell auf dem Gerät; frühere Gespräche wieder aufrufen | auf deinem Gerät (die letzten 40 Gespräche), bis du sie löschst oder dich abmeldest |
 | Sprachmodell für den KI-Chat (öffentliche Datei, etwa 2,4 GB) | KI-Chat | auf deinem Gerät, bis du es in den Einstellungen entfernst |
 
 Die Zugangsdaten werden nur an die Portale von Netz Burgenland übertragen, genauso wie bei der Anmeldung im Web-Portal.
@@ -60,7 +60,8 @@ Wenn du „CSV teilen“ verwendest, erzeugt die App eine Datei mit den angezeig
 
 ## Löschen
 
-- **Abmelden** (Menü oder Konto) löscht gespeicherte Zugangsdaten beider Portale und den Zwischenspeicher der Messwerte.
+- **Abmelden** (Menü oder Konto) löscht gespeicherte Zugangsdaten beider Portale, den Zwischenspeicher der Messwerte und die Gespräche mit dem Geist.
+- **Gespräche löschen** (Seite „Frag den Geist“) entfernt einzelne oder alle Gespräche.
 - **Zwischenspeicher leeren** (Konto) löscht nur die zwischengespeicherten Messwerte.
 - **Deinstallieren** entfernt alle Daten der App vom Gerät.
 - Android-Backups sind für Netzblick deaktiviert. Es landen also keine Daten der App in Cloud-Sicherungen.

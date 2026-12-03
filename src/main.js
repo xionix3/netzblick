@@ -266,6 +266,10 @@ async function logout() {
   for (const k of ['username', 'password', 'kpUser', 'kpPass']) await secure.remove(k).catch(() => {});
   try { localStorage.removeItem('nb.accounts'); } catch { /* */ }
   cacheClear();
+  // Gespräche mit dem Geist enthalten Daten zum Verbrauch: beim Abmelden mitlöschen
+  clearChats();
+  closeGeistPanel();
+  document.getElementById('geistFab')?.remove();
   Object.assign(state, { api: null, view: null, kp: null, kpData: null, kpError: null, kpCreds: null, page: 'usage' });
   state.readings.clear();
   updateWidget(null);
@@ -345,6 +349,7 @@ const NAV = [
   { id: 'power', label: 'Leistung', icon: 'gauge', x: true },
   { id: 'costs', label: 'Kosten', icon: 'wallet' },
   { id: 'savings', label: 'Sparen', icon: 'piggy' },
+  { id: 'geist', label: 'Frag den Geist', geist: true },
   { id: 'tariff', label: 'Strompreis', icon: 'euro' },
   { id: 'feedin', label: 'Einspeisung', icon: 'sun', pv: true },
   { id: 'spot', label: 'Börsenpreis', icon: 'spot', x: true },
@@ -357,7 +362,7 @@ const NAV = [
   { id: 'contact', label: 'Kontakt', icon: 'phone' },
   { sep: true },
   { id: 'account', label: 'Konto', icon: 'user' },
-  { id: 'settings', label: 'Einstellungen', icon: 'settings', sheet: true },
+  { id: 'settings', label: 'Einstellungen', icon: 'settings' },
   { id: 'info', label: 'Info', icon: 'info' },
 ];
 let navMark = null;
@@ -438,7 +443,7 @@ function buildNav() {
       h('button', {
         type: 'button', class: 'nav-item', 'data-nav': it.id,
         onclick: () => { if (it.sheet) { closeNav(); openSettings(); } else goto(it.id); },
-      }, icon(it.icon), h('span', { text: it.label }))))),
+      }, it.geist ? geist({ size: 24 }) : icon(it.icon), h('span', { text: it.label }))))),
     h('div', { class: 'nav-foot' },
       h('p', { class: 'nav-user', id: 'navUser' }),
       h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav())),
@@ -481,7 +486,7 @@ function closeNav() {
   return true;
 }
 
-const PAGE_TITLES = { power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', savings: 'Sparen', pv: 'PV-Rechner', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
+const PAGE_TITLES = { settings: 'Einstellungen', geist: 'Frag den Geist', power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', savings: 'Sparen', pv: 'PV-Rechner', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
 function goto(page) {
   closeNav();
   charts.hideTips();
@@ -492,12 +497,13 @@ function goto(page) {
   $('pageUsage').hidden = !usage;
   $('pageOther').hidden = usage;
   window.scrollTo(0, 0);
+  renderGeistFab();
   if (usage) {
     if (state.view) renderAll();
     return;
   }
   $('pageTitle').textContent = PAGE_TITLES[page] || '';
-  $('pageRefresh').hidden = ['info', 'outage', 'contact'].includes(page);
+  $('pageRefresh').hidden = ['info', 'outage', 'contact', 'geist', 'settings'].includes(page);
   renderPage();
   if (['plants', 'billing', 'account', 'community', 'tariff', 'feedin', 'power', 'costs', 'savings', 'pv'].includes(page)) ensureKp().catch(() => {});
 }
@@ -546,7 +552,7 @@ function renderPage() {
   const ctx = pageCtx();
   const helper = pageHelper(state.page);
   if (helper) body.append(helper);
-  const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
+  const fn = { settings: renderSettingsPage, geist: renderGeistPage, power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
 }
@@ -615,6 +621,7 @@ function enterDashboard() {
   setTimeout(() => runRatgeber().catch(() => {}), 8000);
   // laufenden oder pausierten KI-Download anzeigen
   setTimeout(() => initKi().catch(() => {}), 1500);
+  renderGeistFab();
 }
 
 /* ================================================================ Ratgeber */
@@ -640,7 +647,6 @@ async function runRatgeber({ force = false } = {}) {
   }
   state.tips = tips;
   renderRatgeber();
-  offerSparcheck();
   if (PARAMS.has('demo')) return;
   const pick = ratgeber.notifyPick(tips, prefs);
   if (!pick) return;
@@ -679,7 +685,7 @@ function renderRatgeber() {
   };
   el.append(h('section', { class: 'panel ratgeber', 'aria-label': 'Ratgeber' },
     h('div', { class: 'panel-head' }, h('h2', { class: 'with-geist' }, geist({ size: 30 }), 'Ratgeber'),
-      h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings() }, 'Anpassen')),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings('settings-geist') }, 'Anpassen')),
     h('div', { class: 'tip-actions helper-actions' },
       h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'),
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Geist'),
@@ -1047,23 +1053,79 @@ async function kiContext(api) {
   return v;
 }
 
-/** Chat mit dem Geist: Fragen in eigenen Worten, Antworten aus deinen Daten, alles auf dem Gerät.
- *  Mit KI formuliert das Sprachmodell, die Zahlen rechnet weiter der Daten-Chat. */
-function openGeistChat(first = null) {
+/* ---------------------------------------------------------------- Gespräche mit dem Geist (nur auf dem Gerät) */
+const CHAT_KEY = 'nb.geist.chats';
+const CHAT_MAX = 40;
+function loadChats() {
+  try { const l = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+function saveChats(list) {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(0, CHAT_MAX))); } catch { /* voll: alte Gespräche fallen weg */ }
+}
+const newConv = () => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, created: Date.now(), updated: Date.now(), title: '', msgs: [] });
+/** aktuelles Gespräch: dasselbe im kleinen Fenster und auf der Seite */
+let geistConv = null;
+function currentConv() {
+  if (!geistConv) geistConv = loadChats()[0] && Date.now() - loadChats()[0].updated < 6 * 3600e3 ? loadChats()[0] : newConv();
+  return geistConv;
+}
+function storeConv(conv) {
+  if (!conv.msgs.length) return;
+  conv.updated = Date.now();
+  if (!conv.title) conv.title = (conv.msgs.find((m) => m.who === 'du') || {}).text?.slice(0, 60) || 'Gespräch';
+  saveChats([conv, ...loadChats().filter((c) => c.id !== conv.id)]);
+}
+function clearChats() {
+  try { localStorage.removeItem(CHAT_KEY); } catch { /* */ }
+  geistConv = null;
+}
+
+const GEIST_HELLO = 'Hallo, ich bin der Geist. Frag mich zu deinem Verbrauch, deinen Kosten oder wo du sparen kannst. Ich rechne direkt auf deinem Gerät.';
+
+/**
+ * Chat-Ansicht mit dem Geist für das kleine Fenster, das Blatt am Handy und die Seite „Frag den Geist“.
+ * Antworten kommen aus dem Daten-Chat; mit KI formuliert das Sprachmodell, die Zahlen rechnet weiter der Daten-Chat.
+ */
+function chatView({ conv, compact = false, onNav = null, onChange = null } = {}) {
   const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
-  const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '300' });
+  const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '300', 'aria-label': 'Frage an den Geist' });
   const sendBtn = h('button', { class: 'btn btn--primary', type: 'button' }, 'Senden');
   const mode = h('p', { class: 'hint chat-mode' });
-  const history = [];
   let busy = false;
+  const nav = (page) => { if (onNav) onNav(); goto(page); };
+  const pageBtn = (a) => (a && a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => nav(a.page) }, a.label || 'Ansehen') : null);
   const bubble = (who, text, extra = null) => h('div', { class: `chat-msg chat-msg--${who}` },
-    who === 'geist' ? geist({ size: 34 }) : null, h('div', { class: 'chat-bubble' }, h('p', { text }), extra));
-  const pageBtn = (a) => (a && a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null);
+    who === 'geist' ? geist({ size: compact ? 28 : 34 }) : null, h('div', { class: 'chat-bubble' }, h('p', { text }), extra));
   const scroll = () => { log.scrollTop = log.scrollHeight; };
+  const reportBtn = (q, text, p, btn) => {
+    const b = h('button', { class: 'link-btn chat-report', type: 'button', onclick: () => {
+      const body = `Frage: ${q}\n\nAntwort der KI:\n${text}\n\nWas stimmt nicht?\n`;
+      p.textContent = 'Antwort ausgeblendet. Danke für die Meldung!';
+      b.remove();
+      if (btn) btn.remove();
+      const m = conv.msgs.find((x) => x.text === text && x.ki);
+      if (m) { m.text = 'Antwort ausgeblendet.'; m.ki = false; storeConv(conv); }
+      Promise.resolve(openExternal(`mailto:patrick-schloegl@gmx.at?subject=${encodeURIComponent('Netzblick: KI-Antwort melden')}&body=${encodeURIComponent(body)}`)).catch(() => {});
+    } }, 'Antwort melden');
+    return b;
+  };
+  const draw = () => {
+    log.replaceChildren(bubble('geist', GEIST_HELLO));
+    let lastQ = '';
+    for (const m of conv.msgs) {
+      if (m.who === 'du') { lastQ = m.text; log.append(bubble('du', m.text)); continue; }
+      const btn = pageBtn(m);
+      const el = bubble('geist', m.text, btn);
+      if (m.ki) el.querySelector('.chat-bubble').append(reportBtn(lastQ, m.text, el.querySelector('p'), btn));
+      log.append(el);
+    }
+    requestAnimationFrame(scroll);
+  };
 
   const showMode = async () => {
     const s = await kiState();
     mode.replaceChildren();
+    const setup = h('button', { class: 'link-btn', type: 'button', onclick: () => { if (onNav) onNav(); setTimeout(() => openSheet('KI-Chat', h('div', { class: 'helper' }, kiSettingsBox({ heading: false }))), 250); } }, 'KI einrichten');
     if (!s.supported) { mode.textContent = 'Daten-Chat: ich rechne mit deinen Zahlen. Für den KI-Chat braucht es ein neueres Gerät.'; return; }
     if (kiDl.running) { mode.textContent = `Das Sprachmodell lädt (${kiPct()} %); bis dahin antwortet der Daten-Chat.`; return; }
     if (s.installed || s.otherInstalled) {
@@ -1072,8 +1134,7 @@ function openGeistChat(first = null) {
         h('span', { text: 'KI-Chat (lokal)' })));
       return;
     }
-    mode.append(h('span', { text: 'Tipp: Mit einem eigenen Sprachmodell kann ich auch frei plaudern, alles bleibt auf dem Gerät. ' }),
-      h('button', { class: 'link-btn', type: 'button', onclick: () => { closeSheet(); setTimeout(() => openSheet('KI-Chat', h('div', { class: 'helper' }, kiSettingsBox({ heading: false }))), 250); } }, 'KI einrichten'));
+    mode.append(h('span', { text: 'Mit dem KI-Chat plaudere ich auch frei, alles bleibt auf dem Gerät. ' }), setup);
   };
 
   const finish = () => { busy = false; sendBtn.textContent = 'Senden'; };
@@ -1083,13 +1144,20 @@ function openGeistChat(first = null) {
     if (!q) return;
     input.value = '';
     log.append(bubble('du', q));
+    conv.msgs.push({ who: 'du', text: q });
+    storeConv(conv);
+    if (onChange) onChange();
     busy = true;
     const api = chatApi();
     if (!(await kiActive())) {
       const wait = bubble('geist', 'Ich schau nach …');
       log.append(wait); scroll();
-      const a = await chat.reply(q, api).catch(() => ({ text: 'Da ist etwas schiefgegangen. Versuch es nochmal oder frag anders.' }));
+      let a = await chat.reply(q, api).catch(() => ({ text: 'Da ist etwas schiefgegangen. Versuch es nochmal oder frag anders.' }));
+      // ohne KI kein freies Plaudern: ehrlich sagen statt irgendeine Zahl zu nennen
+      if (a.matched === false && a.intent === 'verbrauch') a = { text: 'Darüber kann ich ohne KI-Chat nicht plaudern. Frag mich zu Verbrauch, Kosten, Spitzen, Grundlast oder wo du sparen kannst.' };
       wait.replaceWith(bubble('geist', a.text, pageBtn(a)));
+      conv.msgs.push({ who: 'geist', text: a.text, page: a.page || null, label: a.label || null });
+      storeConv(conv);
       scroll();
       finish();
       return;
@@ -1098,6 +1166,7 @@ function openGeistChat(first = null) {
     const wait = bubble('geist', kiInfo && kiInfo.loaded ? 'Ich denke nach …' : 'Ich wache auf und denke nach …');
     wait.classList.add('chat-msg--denkt');
     log.append(wait); scroll();
+    const history = conv.msgs.slice(0, -1).slice(-4).map((m) => ({ role: m.who === 'du' ? 'user' : 'assistant', content: m.text }));
     const [calc, ctx] = await Promise.all([chat.reply(q, api).catch(() => null), kiContext(api).catch(() => null)]);
     const p = wait.querySelector('.chat-bubble p');
     let streamed = '';
@@ -1113,50 +1182,118 @@ function openGeistChat(first = null) {
       kiInfo = { ...(kiInfo || {}), loaded: true };
       text = ki.cleanAnswer(out || streamed) || (calc ? calc.text : 'Dazu fällt mir gerade nichts ein.');
     } catch (e) {
-      text = calc ? calc.text : 'Die KI ist gerade nicht bereit. Versuch es nochmal.';
+      text = calc && calc.matched ? calc.text : 'Die KI ist gerade nicht bereit. Versuch es nochmal.';
       toast(e.message || 'KI-Fehler');
     }
     wait.classList.remove('chat-msg--denkt');
     p.textContent = text;
-    const btn = calc && calc.matched ? pageBtn(calc) : null;
+    const target = calc && calc.matched && calc.page ? calc : null;
+    const btn = pageBtn(target);
     if (btn) p.after(btn);
-    // Melden (Vorgabe für KI-Inhalte im Play Store): Antwort ausblenden und an den Entwickler schicken
-    const report = h('button', { class: 'link-btn chat-report', type: 'button', onclick: () => {
-      const body = `Frage: ${q}\n\nAntwort der KI:\n${text}\n\nWas stimmt nicht?\n`;
-      p.textContent = 'Antwort ausgeblendet. Danke für die Meldung!';
-      report.remove();
-      if (btn) btn.remove();
-      Promise.resolve(openExternal(`mailto:patrick-schloegl@gmx.at?subject=${encodeURIComponent('Netzblick: KI-Antwort melden')}&body=${encodeURIComponent(body)}`)).catch(() => {});
-    } }, 'Antwort melden');
-    p.parentElement.append(report);
-    history.push({ role: 'user', content: q }, { role: 'assistant', content: text });
+    p.parentElement.append(reportBtn(q, text, p, btn));
+    conv.msgs.push({ who: 'geist', text, ki: true, page: target ? target.page : null, label: target ? target.label : null });
+    storeConv(conv);
     scroll();
     finish();
   };
   sendBtn.addEventListener('click', () => send());
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
-  const sugg = (isSimple() ? chat.CHAT_SUGGESTIONS.slice(0, 3) : chat.CHAT_SUGGESTIONS);
-  log.append(bubble('geist', 'Hallo, ich bin der Geist. Frag mich zu deinem Verbrauch, deinen Kosten oder wo du sparen kannst. Ich rechne direkt auf deinem Gerät.'));
-  openSheet('Frag den Geist', h('div', { class: 'chat' }, log,
+  const sugg = (isSimple() || compact ? chat.CHAT_SUGGESTIONS.slice(0, 3) : chat.CHAT_SUGGESTIONS);
+  const el = h('div', { class: `chat${compact ? ' chat--compact' : ''}` }, log,
     h('div', { class: 'chips chat-chips' }, ...sugg.map((q) => h('button', { type: 'button', class: 'chip', onclick: () => send(q) }, q))),
-    h('div', { class: 'chat-input' }, input, sendBtn), mode), () => { if (busy) ki.kiStop(); });
+    h('div', { class: 'chat-input' }, input, sendBtn), mode);
+  draw();
   showMode();
-  if (first) send(first);
+  return { el, send, stop: () => { if (busy) ki.kiStop(); }, focus: () => input.focus() };
+}
+
+/** kleines Chat-Fenster unten rechts (Computer, Tablet) bzw. Blatt (Handy) */
+const wideScreen = () => window.matchMedia('(min-width: 700px)').matches;
+function closeGeistPanel() {
+  const p = document.getElementById('geistPanel');
+  if (!p) return;
+  if (p._chat) p._chat.stop();
+  p.remove();
+  renderGeistFab();
+}
+function openGeistChat(first = null) {
+  const conv = currentConv();
+  if (!wideScreen()) {
+    const v = chatView({ conv, onNav: () => closeSheet() });
+    openSheet('Frag den Geist', h('div', { class: 'chat-sheet' }, v.el,
+      h('button', { class: 'link-btn chat-all', type: 'button', onclick: () => { closeSheet(); goto('geist'); } }, 'Alle Gespräche')), () => v.stop());
+    if (first) v.send(first);
+    return;
+  }
+  closeGeistPanel();
+  const v = chatView({ conv, compact: true, onNav: () => closeGeistPanel() });
+  const panel = h('section', { id: 'geistPanel', class: 'geist-panel', role: 'dialog', 'aria-label': 'Frag den Geist' },
+    h('header', { class: 'geist-panel-head' }, geist({ size: 30 }), h('b', { text: 'Frag den Geist' }),
+      h('button', { class: 'link-btn', type: 'button', title: 'Neues Gespräch', onclick: () => { geistConv = newConv(); openGeistChat(); } }, 'Neu'),
+      h('button', { class: 'link-btn', type: 'button', title: 'Alle Gespräche', onclick: () => { closeGeistPanel(); goto('geist'); } }, 'Alle'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Schließen', onclick: () => closeGeistPanel() }, icon('close'))),
+    v.el);
+  panel._chat = v;
+  document.body.append(panel);
+  fillIcons(panel);
+  renderGeistFab();
+  v.focus();
+  if (first) v.send(first);
 }
 const openFragen = () => openGeistChat();
 
-/** Erster Start: Sparcheck einmal anbieten */
-function offerSparcheck() {
-  if (state.settings.sparcheckOffered || !$('scrim').hidden) return;
-  state.settings.sparcheckOffered = true;
-  saveSettings(state.settings);
-  openSheet('Sparcheck', h('div', {},
-    h('div', { class: 'with-geist with-geist--big' }, geist({ size: 120, full: true }), h('p', { text: isSimple() ? 'Hallo, ich bin der Geist. In vier kurzen Schritten zeige ich dir, wo du sparen kannst.' : 'Hallo, ich bin der Geist. In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' })),
-    h('p', { class: 'hint', text: 'Später findest du ihn auf der Startseite im Ratgeber.' }),
-    h('div', { class: 'sheet-actions' },
-      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Später'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'))));
+/** schwebender Geist-Knopf unten rechts wie auf einer Website; abschaltbar */
+function renderGeistFab() {
+  let fab = document.getElementById('geistFab');
+  const show = state.settings.geistFab !== false && !!state.mps.length && state.page !== 'geist' && !document.getElementById('geistPanel') && !(document.getElementById('login') && !document.getElementById('login').hidden);
+  if (!show) { if (fab) fab.remove(); return; }
+  if (fab) return;
+  fab = h('button', { id: 'geistFab', class: 'geist-fab', type: 'button', 'aria-label': 'Frag den Geist', title: 'Frag den Geist', onclick: () => openGeistChat() }, geist({ size: 52 }));
+  document.body.append(fab);
 }
+
+/** Seite „Frag den Geist“: großes Gespräch und frühere Gespräche */
+function renderGeistPage(body) {
+  closeGeistPanel();
+  const list = h('div', { class: 'geist-list' });
+  const chatBox = h('div', { class: 'geist-main' });
+  const open = (conv) => {
+    geistConv = conv;
+    const v = chatView({ conv, onChange: () => drawList() });
+    chatBox.replaceChildren(v.el);
+    drawList();
+    v.focus();
+  };
+  const drawList = () => {
+    const chats = loadChats();
+    const cur = currentConv();
+    list.replaceChildren(...[
+      h('div', { class: 'geist-list-head' }, h('h2', { text: 'Gespräche' }),
+        h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => open(newConv()) }, 'Neues Gespräch')),
+      chats.length ? null : h('p', { class: 'hint', text: 'Noch keine früheren Gespräche. Sie bleiben nur auf diesem Gerät.' }),
+      ...chats.map((c) => h('div', { class: `geist-item${c.id === cur.id ? ' on' : ''}` },
+        h('button', { class: 'geist-item-open', type: 'button', onclick: () => open(c) },
+          h('span', { class: 'geist-item-title', text: c.title || 'Gespräch' }),
+          h('span', { class: 'geist-item-date', text: `${dateNum(new Date(c.updated))} · ${c.msgs.filter((m) => m.who === 'du').length} Fragen` })),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Gespräch löschen', onclick: () => {
+          saveChats(loadChats().filter((x) => x.id !== c.id));
+          if (cur.id === c.id) open(newConv()); else drawList();
+        } }, icon('trash')))),
+      chats.length ? h('button', { class: 'link-btn', type: 'button', onclick: (e) => {
+        if (e.currentTarget.dataset.sure) { clearChats(); open(newConv()); return; }
+        e.currentTarget.dataset.sure = '1';
+        e.currentTarget.textContent = 'Wirklich alle löschen?';
+      } }, 'Alle Gespräche löschen') : null,
+      h('label', { class: 'check-row' },
+        h('input', { type: 'checkbox', checked: state.settings.geistFab !== false ? true : null, onchange: (e) => { state.settings.geistFab = e.target.checked; saveSettings(state.settings); renderGeistFab(); } }),
+        h('span', { text: 'Geist-Knopf unten rechts anzeigen' }))].filter(Boolean));
+    fillIcons(list);
+  };
+  body.append(h('div', { class: 'geist-page' }, chatBox, list));
+  open(currentConv());
+}
+
+/** Erster Start: Sparcheck einmal anbieten */
 
 /** Kleine Erklärung oben auf jeder Seite, mit dem nächsten Schritt; je Seite ausblendbar */
 function pageHelper(page) {
@@ -1199,6 +1336,9 @@ function ratgeberSettings() {
     h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.helferPages !== false ? true : null, onchange: (e) => { state.settings.helferPages = e.target.checked; if (e.target.checked) state.settings.helferClosed = {}; saveSettings(state.settings); } }),
       h('span', { text: 'Helfer: kurze Erklärung oben auf jeder Seite' })),
+    h('label', { class: 'check-row' },
+      h('input', { type: 'checkbox', checked: state.settings.geistFab !== false ? true : null, onchange: (e) => { state.settings.geistFab = e.target.checked; saveSettings(state.settings); renderGeistFab(); } }),
+      h('span', { text: 'Geist-Knopf unten rechts (sonst nur über das Menü „Frag den Geist“)' })),
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); setTimeout(openSparcheck, 250); } }, 'Sparcheck starten'),
     kiSettingsBox(),
   ];
@@ -2476,9 +2616,28 @@ function openYearPicker() {
   openSheet('Jahr wählen', list);
 }
 
-function openSettings() {
+/** Einstellungen als eigene Seite (wie alle anderen Menüpunkte); section: Abschnitt, zu dem gesprungen wird */
+function openSettings(section = null) {
+  goto('settings');
+  if (section) requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }));
+}
+
+function renderSettingsPage(page) {
   const s = state.settings;
-  const nameInputs = state.mps.map((mp) => ({ mp, el: h('input', { class: 'input', type: 'text', placeholder: 'z. B. Haus, Wärmepumpe', value: s.meterNames[mp.id] || '', maxlength: '40' }) }));
+  // Namen speichern, sobald ein Feld verlassen wird
+  const saveName = (mp, el) => {
+    const n = el.value.trim();
+    if (n === (s.meterNames[mp.id] || '')) return;
+    if (n) s.meterNames[mp.id] = n; else delete s.meterNames[mp.id];
+    saveSettings(s);
+    renderHeader();
+    toast('Name gespeichert');
+  };
+  const nameInputs = state.mps.map((mp) => {
+    const el = h('input', { class: 'input', type: 'text', placeholder: 'z. B. Haus, Wärmepumpe', value: s.meterNames[mp.id] || '', maxlength: '40' });
+    el.addEventListener('change', () => saveName(mp, el));
+    return { mp, el };
+  });
   const themeBtns = [['system', 'Wie System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([id, label]) => h('button', {
     type: 'button', class: s.theme === id ? 'on' : '', 'aria-pressed': s.theme === id ? 'true' : 'false',
     onclick: (e) => {
@@ -2491,7 +2650,7 @@ function openSettings() {
   const body = h('div', { class: 'settings' },
     h('h3', { text: 'Kosten' }),
     h('p', { class: 'hint', 'data-info': '', text: 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung findest du auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.' }),
-    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); goto('tariff'); } }, icon('euro'), 'Strompreis öffnen'),
+    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => goto('tariff') }, icon('euro'), 'Strompreis öffnen'),
     h('h3', { text: 'Namen der Zählpunkte' }),
     h('p', { class: 'hint', 'data-info': '', text: 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal.' }),
     ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el)),
@@ -2499,24 +2658,12 @@ function openSettings() {
     h('p', { class: 'hint', 'data-info': '', text: 'Einfach zeigt Verbrauch, Kosten und die 10-kW-Grenze, ausführlich alle Auswertungen.' }),
     modeSeg(),
     hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
+    h('div', { id: 'settings-geist' }),
     ...ratgeberSettings(),
     h('h3', { text: 'Darstellung' }),
     h('div', { class: 'seg seg--small' }, ...themeBtns),
-    h('div', { class: 'sheet-actions' },
-      h('button', {
-        class: 'btn btn--primary', type: 'button',
-        onclick: () => {
-          nameInputs.forEach(({ mp, el }) => { const n = el.value.trim(); if (n) s.meterNames[mp.id] = n; else delete s.meterNames[mp.id]; });
-          saveSettings(s);
-          closeSheet();
-          renderHeader();
-          renderAll();
-          if (state.page !== 'usage') renderPage();
-          toast('Einstellungen gespeichert');
-        },
-      }, 'Speichern')),
     h('p', { class: 'fineprint', text: `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
-  openSheet('Einstellungen', body);
+  page.append(body);
 }
 
 /* ================================================================ CSV */
