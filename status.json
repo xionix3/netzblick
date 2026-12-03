@@ -382,6 +382,90 @@
    "linzag/mein-sonnenstrom-float": {
     "ok": true,
     "checked": false
+   },
+   "burgenlandenergie/set1-2-0-gewerbe": {
+    "ok": true,
+    "checked": false
+   },
+   "evn/sonnenstrom-monat-mega": {
+    "ok": true,
+    "checked": false
+   },
+   "hofer/gruenstrom-sonne": {
+    "ok": true,
+    "checked": false
+   },
+   "efriends/der-bessere-tarif": {
+    "ok": true,
+    "checked": false
+   },
+   "web/floater-m": {
+    "ok": true,
+    "checked": false
+   },
+   "maxenergy/x-powr-fair-plus": {
+    "ok": true,
+    "checked": false
+   },
+   "smartenergy/smartsunhourly": {
+    "ok": true,
+    "checked": false
+   },
+   "kelag/sonnenplus-smart": {
+    "ok": true,
+    "checked": false
+   },
+   "verbund/abnahme-float": {
+    "ok": true,
+    "checked": false
+   },
+   "tiwag/einspeisevertrag": {
+    "ok": true,
+    "checked": false
+   },
+   "ikb/einspeisung": {
+    "ok": true,
+    "checked": false
+   },
+   "energieried/sonne-plus-26": {
+    "ok": true,
+    "checked": false
+   },
+   "ewg/pv-ueberschuss-2-0": {
+    "ok": true,
+    "checked": false
+   },
+   "stw-kapfenberg/einspeisung": {
+    "ok": true,
+    "checked": false
+   },
+   "aae/sonnenschein-fix-26": {
+    "ok": true,
+    "checked": false
+   },
+   "gutmann/pv-einspeisung": {
+    "ok": true,
+    "checked": false
+   },
+   "drei/sonne": {
+    "ok": true,
+    "checked": false
+   },
+   "gogreenenergy/sonne": {
+    "ok": true,
+    "checked": false
+   },
+   "lidl/sonne": {
+    "ok": true,
+    "checked": false
+   },
+   "wasserkraft/sonne": {
+    "ok": true,
+    "checked": false
+   },
+   "stw-amstetten/solar-fix": {
+    "ok": true,
+    "checked": false
    }
   }
  }

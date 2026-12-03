@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-03T14:45:43.029Z",
+ "updated": "2026-12-03T18:21:34.825Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -5575,8 +5575,45 @@
    "salzburgag/solar-einspeisetarif": {
     "lastOk": "2026-12-03"
    },
-   "linzag/mein-sonnenstrom-float": {}
+   "linzag/mein-sonnenstrom-float": {},
+   "burgenlandenergie/set1-2-0-gewerbe": {},
+   "evn/sonnenstrom-monat-mega": {},
+   "hofer/gruenstrom-sonne": {},
+   "efriends/der-bessere-tarif": {},
+   "web/floater-m": {},
+   "maxenergy/x-powr-fair-plus": {},
+   "smartenergy/smartsunhourly": {},
+   "kelag/sonnenplus-smart": {},
+   "verbund/abnahme-float": {
+    "published": {
+     "2026-09": 8.41
+    }
+   },
+   "tiwag/einspeisevertrag": {
+    "published": {
+     "2026-10": 15.31,
+     "2026-11": 15.31,
+     "2026-12": 15.31
+    }
+   },
+   "ikb/einspeisung": {
+    "published": {
+     "2026-10": 15.31,
+     "2026-11": 15.31,
+     "2026-12": 15.31
+    }
+   },
+   "energieried/sonne-plus-26": {},
+   "ewg/pv-ueberschuss-2-0": {},
+   "stw-kapfenberg/einspeisung": {},
+   "aae/sonnenschein-fix-26": {},
+   "gutmann/pv-einspeisung": {},
+   "drei/sonne": {},
+   "gogreenenergy/sonne": {},
+   "lidl/sonne": {},
+   "wasserkraft/sonne": {},
+   "stw-amstetten/solar-fix": {}
   },
-  "updated": "2026-12-03T14:45:43.029Z"
+  "updated": "2026-12-03T18:21:34.825Z"
  }
 }
