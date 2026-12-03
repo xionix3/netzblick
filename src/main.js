@@ -26,6 +26,7 @@ import { peakStats } from './analysis.js';
 import { useDemoCatalog } from './catalog.js';
 import * as savings from './savings.js';
 import * as ratgeber from './ratgeber.js';
+import * as helfer from './helfer.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
@@ -540,6 +541,8 @@ function renderPage() {
   body.querySelectorAll('.chart').forEach((c) => charts.dispose(c));
   body.textContent = '';
   const ctx = pageCtx();
+  const helper = pageHelper(state.page);
+  if (helper) body.append(helper);
   const fn = { power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
@@ -625,12 +628,14 @@ async function runRatgeber({ force = false } = {}) {
     const facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
     if (!facts) return;
     tips = ratgeber.buildTips(facts);
+    state.facts = facts;
     state.settings.ratgeberCache = { at: Date.now(), tips };
     if (facts.firstYearEnd) planRabattReminder(facts, prefs);
     saveSettings(state.settings);
   }
   state.tips = tips;
   renderRatgeber();
+  offerSparcheck();
   if (PARAMS.has('demo')) return;
   const pick = ratgeber.notifyPick(tips, prefs);
   if (!pick) return;
@@ -660,7 +665,7 @@ function renderRatgeber() {
   el.textContent = '';
   const prefs = ratgeber.prefsOf(state.settings);
   const list = ratgeber.visibleTips(state.tips || [], prefs);
-  if (!list.length || state.flow !== 'consumption') return;
+  if (prefs.level === 'aus' || !state.tips || state.flow !== 'consumption') return;
   const dismiss = (t) => {
     const p = state.settings.ratgeber = ratgeber.prefsOf(state.settings);
     p.dismissed = { ...p.dismissed, [t.id]: t.key };
@@ -670,6 +675,10 @@ function renderRatgeber() {
   el.append(h('section', { class: 'panel ratgeber', 'aria-label': 'Ratgeber' },
     h('div', { class: 'panel-head' }, h('h2', { text: 'Ratgeber' }),
       h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings() }, 'Anpassen')),
+    h('div', { class: 'tip-actions helper-actions' },
+      h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'),
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Helfer')),
+    list.length ? null : h('p', { class: 'hint', text: 'Gerade nichts Dringendes. Der Ratgeber meldet sich, sobald sich etwas lohnt.' }),
     ...list.slice(0, 3).map((t) => h('div', { class: `tip tip--p${t.prio}` },
       h('p', { class: 'tip-title', text: t.title }),
       h('p', { class: 'tip-text', text: t.text }),
@@ -677,6 +686,84 @@ function renderRatgeber() {
         t.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(t.page) }, 'Ansehen') : null,
         h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => dismiss(t) }, 'Ausblenden')))),
     list.length > 3 ? h('p', { class: 'hint', text: `Dazu ${list.length - 3} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
+}
+
+/** Fakten für Helfer und Sparcheck: aus dem letzten Ratgeber-Lauf oder neu gerechnet */
+async function ensureFacts() {
+  if (state.facts) return state.facts;
+  const mp = savings.chosenMeter(pageCtx());
+  if (!mp) return null;
+  state.facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
+  if (state.facts) state.tips = ratgeber.buildTips(state.facts);
+  return state.facts;
+}
+
+const hasTariff = () => state.mps.some((m) => supplierFor(state.settings, m.id));
+
+/** Sparcheck: Schritt für Schritt durch Tarif, Grundlast, Spitzen, Vergleich, PV und die Vorschläge */
+async function openSparcheck() {
+  const box = h('div', { class: 'sparcheck' }, savings.spinnerLine('Netzblick rechnet mit deinen Viertelstundenwerten …'));
+  openSheet('Sparcheck', box);
+  const f = await ensureFacts();
+  const steps = helfer.sparcheckSteps(f, state.tips || [], { hasTariff: hasTariff() });
+  let i = 0;
+  const show = () => {
+    const st = steps[i];
+    box.textContent = '';
+    box.append(
+      h('p', { class: 'sparcheck-step', text: `Schritt ${i + 1} von ${steps.length}` }),
+      h('h3', { text: st.title }),
+      h('p', { class: 'sparcheck-text', text: st.text }),
+      h('div', { class: 'sheet-actions' },
+        i > 0 ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { i--; show(); } }, 'Zurück') : null,
+        st.page ? h('button', { class: 'btn', type: 'button', onclick: () => { closeSheet(); goto(st.page); } }, st.label || 'Ansehen') : null,
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { if (i < steps.length - 1) { i++; show(); } else closeSheet(); } }, i < steps.length - 1 ? 'Weiter' : 'Fertig')));
+  };
+  show();
+}
+
+/** Fragen-Helfer: fertige Fragen, Antwort aus deinen Daten mit Sprung zur passenden Stelle */
+async function openFragen() {
+  const out = h('div', { class: 'helper-answer', 'aria-live': 'polite' });
+  const ask = async (id, label) => {
+    out.textContent = '';
+    out.append(savings.spinnerLine('Einen Moment …'));
+    const f = await ensureFacts();
+    const a = helfer.answer(id, f, state.tips || [], { hasTariff: hasTariff() });
+    out.textContent = '';
+    out.append(h('p', { class: 'helper-q', text: label }), h('p', { text: a.text }),
+      a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null);
+  };
+  openSheet('Frag den Helfer', h('div', { class: 'helper' },
+    h('div', { class: 'chips helper-chips' }, ...helfer.QUESTIONS.map(([id, label]) => h('button', { type: 'button', class: 'chip', onclick: () => ask(id, label) }, label))),
+    out));
+}
+
+/** Erster Start: Sparcheck einmal anbieten */
+function offerSparcheck() {
+  if (state.settings.sparcheckOffered || !$('scrim').hidden) return;
+  state.settings.sparcheckOffered = true;
+  saveSettings(state.settings);
+  openSheet('Sparcheck', h('div', {},
+    h('p', { text: 'In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' }),
+    h('p', { class: 'hint', text: 'Später findest du ihn auf der Startseite im Ratgeber.' }),
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Später'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'))));
+}
+
+/** Kleine Erklärung oben auf jeder Seite, mit dem nächsten Schritt; je Seite ausblendbar */
+function pageHelper(page) {
+  const help = helfer.PAGE_HELP[page];
+  const st = state.settings;
+  if (!help || st.helferPages === false || (st.helferClosed || {})[page]) return null;
+  const box = h('aside', { class: 'helper-box', 'aria-label': 'Helfer' },
+    h('p', { text: help.text }),
+    h('div', { class: 'tip-actions' },
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(help.next[1]) }, help.next[0]),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openFragen() }, 'Frag den Helfer'),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); box.remove(); } }, 'Verstanden')));
+  return box;
 }
 
 /** Einstellungen: wie viel der Ratgeber sagt und ob er Benachrichtigungen schickt */
@@ -701,6 +788,10 @@ function ratgeberSettings() {
     isNative ? h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: prefs.notify ? true : null, onchange: (e) => save({ notify: e.target.checked }) }),
       h('span', { text: `Benachrichtigungen, höchstens ${prefs.level === 'wichtig' ? 'einmal im Monat' : prefs.level === 'alles' ? 'alle drei Tage' : 'einmal pro Woche'}` })) : null,
+    h('label', { class: 'check-row' },
+      h('input', { type: 'checkbox', checked: state.settings.helferPages !== false ? true : null, onchange: (e) => { state.settings.helferPages = e.target.checked; if (e.target.checked) state.settings.helferClosed = {}; saveSettings(state.settings); } }),
+      h('span', { text: 'Helfer: kurze Erklärung oben auf jeder Seite' })),
+    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); setTimeout(openSparcheck, 250); } }, 'Sparcheck starten'),
   ];
 }
 

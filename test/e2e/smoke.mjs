@@ -119,8 +119,28 @@ await scenario('Ratgeber: Hinweise auf der Startseite, ausblenden', {
     const titles = await page.$$eval('#ratgeber .tip-title', (x) => x.map((e) => e.textContent));
     if (!titles.some((t) => /W laufen rund um die Uhr|Tarifwechsel spart|kostet Leistung|PV-Anlage|dynamischer Tarif/.test(t))) throw new Error(`unerwartete Hinweise: ${titles.join(' | ')}`);
     const first = titles[0];
-    await page.click('#ratgeber .tip .btn--ghost');
+    await page.evaluate(() => document.querySelector('#ratgeber .tip .btn--ghost').click());
     await page.waitForFunction((t) => ![...document.querySelectorAll('#ratgeber .tip-title')].some((e) => e.textContent === t), {}, first);
+  },
+  checks: () => [],
+});
+
+await scenario('Helfer: Sparcheck durchklicken, Frage stellen, Seitenhilfe', {
+  query: `&period=month&date=${PREV_MONTH}&sel=all`,
+  actions: async (page) => {
+    await page.waitForSelector('#ratgeber .helper-actions', { timeout: 40000 });
+    // ersten Start: Angebot schließen, falls offen
+    const later = await page.$$eval('.sheet button', (b) => b.findIndex((x) => x.textContent === 'Später'));
+    if (later >= 0) await page.evaluate((i) => document.querySelectorAll('.sheet button')[i].click(), later);
+    await page.evaluate(() => [...document.querySelectorAll('#ratgeber button')].find((b) => b.textContent === 'Sparcheck starten').click());
+    await page.waitForFunction(() => /Schritt 1 von 7/.test(document.body.innerText), { timeout: 20000 });
+    for (let i = 0; i < 6; i++) await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent === 'Weiter').click());
+    await page.waitForFunction(() => /Deine Vorschläge/.test(document.body.innerText));
+    await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent === 'Fertig').click());
+    await page.evaluate(() => [...document.querySelectorAll('#ratgeber button')].find((b) => b.textContent === 'Frag den Helfer').click());
+    await page.waitForSelector('.helper-chips .chip');
+    await page.evaluate(() => [...document.querySelectorAll('.helper-chips .chip')].find((b) => /Grundlast|so viel Strom/.test(b.textContent)).click());
+    await page.waitForFunction(() => / W, das sind /.test(document.querySelector('.helper-answer').innerText), { timeout: 20000 });
   },
   checks: () => [],
 });

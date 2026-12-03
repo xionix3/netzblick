@@ -7,6 +7,7 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Neu
 - **Ratgeber:** Hinweise aus deinen eigenen Daten auf der Startseite: Tarifwechsel mit Ersparnis, auslaufender Neukundenpreis, hohe Grundlast, Leistungsspitzen vor dem Leistungspreis, dynamischer Tarif, PV. Dosierbar in den Einstellungen (Aus, Nur Wichtiges, Normal, Alles); auf dem Handy auf Wunsch mit Benachrichtigung, höchstens einmal pro Woche (Nur Wichtiges: einmal im Monat) und 30 Tage vor Ende des Neukundenpreises. Gerechnet wird auf dem Gerät.
+- **Helfer:** Sparcheck führt in sieben Schritten durch Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischen Tarif und PV und endet mit deinen Vorschlägen (beim ersten Start angeboten, sonst im Ratgeber). „Frag den Helfer“ beantwortet fertige Fragen wie „Wo kann ich sparen?“ aus deinen Daten, mit Sprung zur passenden Stelle. Oben auf jeder Seite eine kurze Erklärung mit dem nächsten Schritt, je Seite mit „Verstanden“ ausblendbar und in den Einstellungen abschaltbar.
 
 ## [1.12.2] – 2026-12-03
 

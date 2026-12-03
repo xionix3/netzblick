@@ -33,7 +33,7 @@ const kpiTile = (label, value, sub) => h('div', { class: 'kpi' },
   h('p', { class: 'kpi-value', text: value }),
   sub ? h('p', { class: 'kpi-sub', text: sub }) : null);
 const signedEuro = (x) => (Math.abs(x) < 0.005 ? euro(0) : `${x > 0 ? '+' : '−'}${euro(Math.abs(x))}`);
-const spinnerLine = (text) => h('p', { class: 'hint load-line' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('span', { text }));
+export const spinnerLine = (text) => h('p', { class: 'hint load-line' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('span', { text }));
 const parseNum = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : null; };
 
 /* ------------------------------------------------------------ Zählpunkt und Daten */

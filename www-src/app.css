@@ -997,3 +997,12 @@ body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([dat
 .tip-text { margin: 0 0 8px; color: var(--ink-2); }
 .tip--p3 .tip-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); margin-right: 8px; vertical-align: middle; }
 .tip-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Helfer */
+.helper-actions { margin: 4px 0 8px; }
+.helper-box { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--series-1); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.helper-box p { margin: 0 0 8px; color: var(--ink-2); }
+.helper-chips { flex-wrap: wrap; margin-bottom: 12px; }
+.helper-answer .helper-q { font-weight: 600; margin-bottom: 4px; }
+.sparcheck-step { color: var(--muted); font-size: .85em; margin: 0; }
+.sparcheck-text { white-space: pre-line; }
