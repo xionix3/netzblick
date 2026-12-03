@@ -5,6 +5,16 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.13.3] – 2026-12-03
+
+### Geändert
+- **KI am Computer ohne Umweg:** Das Sprachmodell lädt beim Start automatisch im Hintergrund, der KI-Chat ist am Computer gleich eingeschaltet. Pausieren und Fortsetzen über die Leiste unten; wer pausiert oder das Modell entfernt, wird nicht wieder automatisch beladen.
+- **Breite Bildschirme:** Der Ratgeber steht über die volle Breite unter den Kennzahlen, die Hinweise nebeneinander, statt in einer schmalen Spalte neben leerem Platz.
+- **KI-Bereich aufgeräumt:** keine doppelte Überschrift, Knöpfe in normaler Größe, die Beschreibung ist immer sichtbar.
+
+### Behoben
+- **Fenster unter Windows:** Netzblick passt das Fenster an den sichtbaren Bereich ohne Taskleiste an, auch wenn eine früher gespeicherte Größe zu groß war. Fenster unten (z. B. der KI-Chat) wurden sonst abgeschnitten.
+
 ## [1.13.2] – 2026-12-03
 
 ### Behoben

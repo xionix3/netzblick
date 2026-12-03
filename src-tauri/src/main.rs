@@ -223,13 +223,15 @@ fn main() {
 
             // Fenstergröße passend zum Bildschirm: auf kleinen Bildschirmen maximiert, sonst groß und mittig.
             // Eine gespeicherte Größe vom letzten Mal (window-state) hat Vorrang.
+            // Arbeitsbereich ohne Taskleiste, damit unten nichts hinter der Taskleiste verschwindet
             let screen = app.handle().primary_monitor().ok().flatten().map(|m| {
                 let s = m.scale_factor();
-                (m.size().width as f64 / s, m.size().height as f64 / s)
+                let wa = m.work_area();
+                (wa.size.width as f64 / s, wa.size.height as f64 / s)
             });
             let (w, h, maximized) = match screen {
-                Some((sw, sh)) if sw < 1400.0 || sh < 900.0 => (sw.min(1280.0), (sh - 80.0).max(560.0), true),
-                Some((sw, sh)) => ((sw * 0.85).min(1480.0), ((sh - 80.0) * 0.9).min(1000.0), false),
+                Some((sw, sh)) if sw < 1400.0 || sh < 860.0 => (sw.min(1280.0), (sh - 40.0).max(520.0), true),
+                Some((sw, sh)) => ((sw * 0.85).min(1480.0), ((sh - 40.0) * 0.92).min(1000.0), false),
                 None => (1180.0, 760.0, false),
             };
 
@@ -253,9 +255,27 @@ fn main() {
                     }
                     false
                 })
-                .build()?
+                .build()?;
+            // Eine gespeicherte Größe (window-state) darf nicht größer sein als der sichtbare Bereich
+            if let (Some(win), Ok(Some(mon))) = (app.get_webview_window("main"), app.handle().primary_monitor()) {
+                let wa = *mon.work_area();
+                if let (Ok(size), Ok(pos), Ok(false)) = (win.outer_size(), win.outer_position(), win.is_maximized()) {
+                    let fw = size.width.min(wa.size.width);
+                    let fh = size.height.min(wa.size.height);
+                    if fw != size.width || fh != size.height {
+                        let _ = win.set_size(tauri::PhysicalSize::new(fw, fh));
+                    }
+                    let max_x = wa.position.x + wa.size.width as i32 - fw as i32;
+                    let max_y = wa.position.y + wa.size.height as i32 - fh as i32;
+                    let x = pos.x.clamp(wa.position.x, max_x.max(wa.position.x));
+                    let y = pos.y.clamp(wa.position.y, max_y.max(wa.position.y));
+                    if x != pos.x || y != pos.y {
+                        let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+                    }
+                }
                 // Fokus gleich ins Fenster, damit Mausrad und Tastatur sofort scrollen
-                .set_focus()?;
+                let _ = win.set_focus();
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

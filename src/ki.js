@@ -10,7 +10,19 @@ import { MODEL } from './ki-modell.js';
 export { MODEL };
 
 const KiPlugin = isNative && !isIOS ? registerPlugin('Ki') : null;
-const available = !!KiPlugin || isDesktop;
+// Vorführung im Browser (?ki=demo): tut so, als gäbe es die KI, für Oberflächentests ohne Modell
+const DEMO = !KiPlugin && !isDesktop && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ki') === 'demo';
+const available = !!KiPlugin || isDesktop || DEMO;
+const demo = { installed: false, running: false, loaded: 0, timer: null, progress: null, done: null };
+function demoTick() {
+  demo.loaded = Math.min(MODEL.size, demo.loaded + MODEL.size / 20);
+  if (demo.progress) demo.progress(demo.loaded, MODEL.size);
+  if (demo.loaded >= MODEL.size) {
+    clearInterval(demo.timer);
+    Object.assign(demo, { running: false, installed: true });
+    if (demo.done) demo.done({ error: null, paused: false });
+  }
+}
 
 async function tauri(cmd, args) {
   try { return await invoke(cmd, args); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }
@@ -21,6 +33,7 @@ export async function kiStatus() {
   if (!available) return { supported: false, reason: 'Auf diesem Gerät gibt es nur den Daten-Chat.' };
   try {
     const args = { size: MODEL.size, id: MODEL.id };
+    if (DEMO) return { supported: true, installed: demo.installed, otherInstalled: false, downloading: demo.running, loaded: false, partBytes: demo.installed ? 0 : demo.loaded, dlLoaded: demo.loaded, dlTotal: MODEL.size, error: null, ramGb: 8, freeGb: 50, reason: '' };
     const s = KiPlugin ? await KiPlugin.status(args) : await tauri('ki_status', args);
     return {
       supported: !!s.supported, installed: !!s.installed, otherInstalled: !!s.otherInstalled,
@@ -38,6 +51,7 @@ let watching = false;
 export async function kiWatch({ progress, done }) {
   if (watching || !available) return;
   watching = true;
+  if (DEMO) { Object.assign(demo, { progress, done }); return; }
   if (KiPlugin) {
     await KiPlugin.addListener('kiDownload', (e) => progress && progress(e.loaded, e.total));
     await KiPlugin.addListener('kiDownloadDone', (e) => done && done({ error: e.error || null, paused: !!e.paused }));
@@ -51,17 +65,20 @@ export async function kiWatch({ progress, done }) {
  *  → {removedOld}: bei zu wenig Platz wurde das bisherige Modell vorher entfernt */
 export async function kiDownload() {
   const args = { url: MODEL.url, sha256: MODEL.sha256, size: MODEL.size, id: MODEL.id };
+  if (DEMO) { if (!demo.running) { demo.running = true; demo.timer = setInterval(demoTick, 300); } return { removedOld: false }; }
   if (KiPlugin) { const r = await KiPlugin.download(args); return { removedOld: !!(r && r.removedOld) }; }
   return { removedOld: !!(await tauri('ki_download', args)) };
 }
 
 /** Pausieren: Geladenes bleibt, Fortsetzen lädt nur den Rest */
 export async function kiPause() {
+  if (DEMO) { clearInterval(demo.timer); demo.running = false; if (demo.done) demo.done({ error: null, paused: true }); return; }
   if (KiPlugin) return KiPlugin.pause();
   if (isDesktop) return tauri('ki_cancel_download');
 }
 
 export async function kiRemove() {
+  if (DEMO) { clearInterval(demo.timer); Object.assign(demo, { installed: false, running: false, loaded: 0 }); return; }
   if (KiPlugin) return KiPlugin.remove();
   if (isDesktop) return tauri('ki_remove');
 }
@@ -81,6 +98,14 @@ let seq = 0;
 /** Antwort erzeugen; onToken(stück) für die Anzeige während des Schreibens. → ganzer Text */
 export async function kiGenerate(messages, onToken, { maxTokens = 260, temperature = 0.3 } = {}) {
   const id = ++seq;
+  if (DEMO) {
+    const sys = messages[0].content;
+    const calc = (/Auswertung der App zur aktuellen Frage: ([^\n]+)/.exec(sys) || [])[1];
+    const text = calc ? `Gern! ${calc} Schau dir dazu die passende Seite an.` : 'Das ist eine Vorführung ohne Sprachmodell. Frag mich zu Verbrauch, Kosten oder Spitzen.';
+    let out = '';
+    for (const w of text.split(/(?<= )/)) { out += w; if (onToken) onToken(w); await new Promise((r) => setTimeout(r, 25)); }
+    return out;
+  }
   if (KiPlugin) {
     const h = await KiPlugin.addListener('kiToken', (e) => { if (e.id === id && onToken) onToken(e.t); });
     try {
