@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.12.2] – 2026-12-03
+
+### Geändert
+- **Desktop-Updates ohne Klick:** Windows und Linux (AppImage) installieren eine neue Version beim Start im Hintergrund und starten neu. Abschaltbar unter Info („Neue Versionen beim Start automatisch installieren“); klappt es nicht, kommt das Fenster mit „Jetzt aktualisieren“.
+
 ## [1.12.1] – 2026-12-02
 
 ### Geändert

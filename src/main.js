@@ -501,7 +501,7 @@ function pageCtx() {
   return {
     state, APP_VERSION, PREVIEW,
     names: state.settings.meterNames,
-    meterColor, podFor, ensureKp, setupKp, logout, goto, openSettings, toast, renderPage, checkForUpdate,
+    meterColor, podFor, ensureKp, setupKp, logout, goto, openSettings, toast, renderPage, checkForUpdate, autoUpdate, setAutoUpdate,
     showUsage: (ids, period, opts = {}) => {
       if (ids) { state.selected = normalizeSelection(ids, state.mps); saveSelection(); }
       if (opts.power) state.scrollTo = 'powerPanel';
@@ -607,6 +607,15 @@ function enterDashboard() {
   showWhatsNew();
 }
 
+/** Updates beim Start ohne Rückfrage installieren (Standard); abschaltbar unter Info */
+function autoUpdate() {
+  try { return localStorage.getItem('nb.autoUpdate') !== '0'; } catch { return true; }
+}
+
+function setAutoUpdate(on) {
+  try { localStorage.setItem('nb.autoUpdate', on ? '1' : '0'); } catch { /* */ }
+}
+
 /** Warten, bis kein anderes Fenster (z. B. „Neu in Netzblick“) offen ist, höchstens eine Minute */
 async function sheetClosed() {
   for (let i = 0; i < 60 && !$('scrim').hidden; i++) await new Promise((r) => setTimeout(r, 1000));
@@ -637,8 +646,16 @@ async function checkForUpdate({ manual = false } = {}) {
       if (!rel || !isNewer(rel.version, APP_VERSION)) { if (manual) toast(`Du hast die neueste Version (${APP_VERSION}).`); return; }
       version = rel.version; url = rel.url;
     }
-    if (!manual && localStorage.getItem('nb.updateSkip') === version) return;
-    const status = h('p', { class: 'hint', hidden: true });
+    // Beim Start ohne Rückfrage: im Hintergrund laden, Signatur prüfen, installieren und neu starten.
+    // Klappt das nicht, kommt das Fenster mit „Jetzt aktualisieren“ wie bisher.
+    let autoError = null;
+    if (!manual && !url && autoUpdate()) {
+      await sheetClosed();
+      toast(`Netzblick ${version} wird installiert, das Programm startet gleich neu.`);
+      try { await updater.install(); return; } catch (e) { autoError = e; }
+    }
+    if (!manual && !autoError && localStorage.getItem('nb.updateSkip') === version) return;
+    const status = h('p', { class: 'hint', hidden: !autoError, text: autoError ? `Die automatische Aktualisierung hat nicht geklappt (${autoError.message}).` : '' });
     const go = h('button', { class: 'btn btn--primary', type: 'button' }, url ? 'Herunterladen' : 'Jetzt aktualisieren');
     go.addEventListener('click', async () => {
       if (url) { closeSheet(); openExternal(url); return; }

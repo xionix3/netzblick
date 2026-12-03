@@ -410,7 +410,10 @@ export function renderInfo(body, ctx) {
     h('h2', { class: 'info-name', text: 'Netzblick' }),
     h('p', { class: 'info-tag', text: 'Deinen Stromverbrauch im Blick' }),
     h('p', { class: 'info-ver', text: `Version ${ctx.APP_VERSION}` }),
-    isDesktop && !ctx.PREVIEW ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.checkForUpdate({ manual: true }) }, 'Nach neuer Version suchen') : null);
+    isDesktop && !ctx.PREVIEW ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.checkForUpdate({ manual: true }) }, 'Nach neuer Version suchen') : null,
+    isDesktop && !ctx.PREVIEW ? h('label', { class: 'check-row' },
+      h('input', { type: 'checkbox', checked: ctx.autoUpdate() ? true : null, onchange: (e) => ctx.setAutoUpdate(e.target.checked) }),
+      h('span', { text: 'Neue Versionen beim Start automatisch installieren' })) : null);
   body.append(hero);
   requestAnimationFrame(() => requestAnimationFrame(() => spinBrand(mark, ['1', '8', '0'])));
 
