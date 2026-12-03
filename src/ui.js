@@ -78,7 +78,10 @@ export function countUp(el, to, format, ms = 650) {
 
 /* ------------------------------------------------------------ Bottom-Sheet */
 let sheetOnClose = null;
+let sheetHideTimer = null;
 export function openSheet(title, body, onClose) {
+  // ein gerade geschlossenes Blatt darf das neue nicht verstecken
+  clearTimeout(sheetHideTimer);
   $('sheetTitle').textContent = title;
   const b = $('sheetBody');
   b.textContent = '';
@@ -93,7 +96,7 @@ export function closeSheet() {
   if ($('sheet').hidden) return false;
   $('sheet').classList.remove('open');
   $('scrim').classList.remove('open');
-  setTimeout(() => { $('sheet').hidden = true; $('scrim').hidden = true; }, 220);
+  sheetHideTimer = setTimeout(() => { $('sheet').hidden = true; $('scrim').hidden = true; }, 220);
   const cb = sheetOnClose;
   sheetOnClose = null;
   if (cb) cb();

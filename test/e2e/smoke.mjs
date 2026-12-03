@@ -125,7 +125,7 @@ await scenario('Ratgeber: Hinweise auf der Startseite, ausblenden', {
   checks: () => [],
 });
 
-await scenario('Helfer: Sparcheck durchklicken, Frage stellen, Seitenhilfe', {
+await scenario('Geist: Sparcheck durchklicken, Chat mit Daten', {
   query: `&period=month&date=${PREV_MONTH}&sel=all`,
   actions: async (page) => {
     await page.waitForSelector('#ratgeber .helper-actions', { timeout: 40000 });
@@ -137,10 +137,13 @@ await scenario('Helfer: Sparcheck durchklicken, Frage stellen, Seitenhilfe', {
     for (let i = 0; i < 6; i++) await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent === 'Weiter').click());
     await page.waitForFunction(() => /Deine Vorschläge/.test(document.body.innerText));
     await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent === 'Fertig').click());
-    await page.evaluate(() => [...document.querySelectorAll('#ratgeber button')].find((b) => b.textContent === 'Frag den Helfer').click());
-    await page.waitForSelector('.helper-chips .chip');
-    await page.evaluate(() => [...document.querySelectorAll('.helper-chips .chip')].find((b) => /Grundlast|so viel Strom/.test(b.textContent)).click());
-    await page.waitForFunction(() => / W, das sind /.test(document.querySelector('.helper-answer').innerText), { timeout: 20000 });
+    await page.evaluate(() => [...document.querySelectorAll('#ratgeber button')].find((b) => b.textContent === 'Frag den Geist').click());
+    await page.waitForSelector('.chat-chips .chip');
+    await page.evaluate(() => [...document.querySelectorAll('.chat-chips .chip')].find((b) => /letzten Monat verbraucht/.test(b.textContent)).click());
+    await page.waitForFunction(() => /kWh verbraucht/.test(document.querySelector('.chat-log').innerText), { timeout: 20000 });
+    await page.type('.chat-input .input', 'Wann war meine höchste Spitze letzte Woche?');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /höchste Viertelstunde|keine Viertelstundenwerte/.test(document.querySelector('.chat-log').innerText), { timeout: 20000 });
   },
   checks: () => [],
 });

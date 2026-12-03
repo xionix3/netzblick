@@ -27,6 +27,8 @@ import { useDemoCatalog } from './catalog.js';
 import * as savings from './savings.js';
 import * as ratgeber from './ratgeber.js';
 import * as helfer from './helfer.js';
+import * as chat from './chat.js';
+import { geist } from './geist.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
@@ -673,19 +675,19 @@ function renderRatgeber() {
     renderRatgeber();
   };
   el.append(h('section', { class: 'panel ratgeber', 'aria-label': 'Ratgeber' },
-    h('div', { class: 'panel-head' }, h('h2', { text: 'Ratgeber' }),
+    h('div', { class: 'panel-head' }, h('h2', { class: 'with-geist' }, geist({ size: 30 }), 'Ratgeber'),
       h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings() }, 'Anpassen')),
     h('div', { class: 'tip-actions helper-actions' },
       h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'),
-      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Helfer')),
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Geist')),
     list.length ? null : h('p', { class: 'hint', text: 'Gerade nichts Dringendes. Der Ratgeber meldet sich, sobald sich etwas lohnt.' }),
-    ...list.slice(0, 3).map((t) => h('div', { class: `tip tip--p${t.prio}` },
+    ...list.slice(0, isSimple() ? 1 : 3).map((t) => h('div', { class: `tip tip--p${t.prio}` },
       h('p', { class: 'tip-title', text: t.title }),
       h('p', { class: 'tip-text', text: t.text }),
       h('div', { class: 'tip-actions' },
         t.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(t.page) }, 'Ansehen') : null,
         h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => dismiss(t) }, 'Ausblenden')))),
-    list.length > 3 ? h('p', { class: 'hint', text: `Dazu ${list.length - 3} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
+    list.length > (isSimple() ? 1 : 3) ? h('p', { class: 'hint', text: `Dazu ${list.length - (isSimple() ? 1 : 3)} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
 }
 
 /** Fakten für Helfer und Sparcheck: aus dem letzten Ratgeber-Lauf oder neu gerechnet */
@@ -705,7 +707,8 @@ async function openSparcheck() {
   const box = h('div', { class: 'sparcheck' }, savings.spinnerLine('Netzblick rechnet mit deinen Viertelstundenwerten …'));
   openSheet('Sparcheck', box);
   const f = await ensureFacts();
-  const steps = helfer.sparcheckSteps(f, state.tips || [], { hasTariff: hasTariff() });
+  const all = helfer.sparcheckSteps(f, state.tips || [], { hasTariff: hasTariff() });
+  const steps = isSimple() ? all.filter((x) => ['Dein Tarif', 'Deine Grundlast', 'Tarifvergleich', 'Deine Vorschläge'].includes(x.title)) : all;
   let i = 0;
   const show = () => {
     const st = steps[i];
@@ -722,22 +725,93 @@ async function openSparcheck() {
   show();
 }
 
-/** Fragen-Helfer: fertige Fragen, Antwort aus deinen Daten mit Sprung zur passenden Stelle */
-async function openFragen() {
-  const out = h('div', { class: 'helper-answer', 'aria-live': 'polite' });
-  const ask = async (id, label) => {
-    out.textContent = '';
-    out.append(savings.spinnerLine('Einen Moment …'));
-    const f = await ensureFacts();
-    const a = helfer.answer(id, f, state.tips || [], { hasTariff: hasTariff() });
-    out.textContent = '';
-    out.append(h('p', { class: 'helper-q', text: label }), h('p', { text: a.text }),
-      a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null);
+/** Rechenwege für den Daten-Chat: Summen, Kosten, Spitzen, Tagesprofil, Einspeisung – alles aus dem lokalen Speicher */
+function chatApi() {
+  const cons = state.mps.filter((m) => m.flows.consumption);
+  const sum = async (mps, flow, from, to) => {
+    let total = 0, any = false;
+    for (const mp of mps) {
+      const r = await state.store.load(mp, flow, from, to, 'daily').catch(() => null);
+      for (const p of (r && r.points) || []) if (p.v != null) { total += p.v; any = true; }
+    }
+    return any ? total : null;
   };
-  openSheet('Frag den Helfer', h('div', { class: 'helper' },
-    h('div', { class: 'chips helper-chips' }, ...helfer.QUESTIONS.map(([id, label]) => h('button', { type: 'button', class: 'chip', onclick: () => ask(id, label) }, label))),
-    out));
+  return {
+    hasTariff: hasTariff(),
+    facts: () => ensureFacts(),
+    tips: async () => { await ensureFacts(); return state.tips || []; },
+    sumKwh: (from, to) => sum(cons, 'consumption', from, to),
+    feedin: async (from, to) => { const fm = state.mps.filter((m) => m.flows.feedin); return fm.length ? (await sum(fm, 'feedin', from, to)) ?? 0 : null; },
+    cost: async (from, to) => {
+      let total = 0, any = false, withSupplier = true;
+      for (const mp of cons) {
+        const r = await state.store.load(mp, 'consumption', from, to, 'daily').catch(() => null);
+        if (!r || !r.points || !r.points.length) continue;
+        const c = meterCost(r.points, { fine: r.fine, from, to, ...costOptions(mp) });
+        const t = c.total != null ? c.total : c.withoutSupplier;
+        if (c.total == null) withSupplier = false;
+        if (t != null) { total += t; any = true; }
+      }
+      return any ? { total, withSupplier } : null;
+    },
+    peak: async (from, to) => {
+      let best = null;
+      for (const mp of cons) { const pk = await state.store.maxPower(mp, 'consumption', from, to).catch(() => null); if (pk && (!best || pk.kw > best.kw)) best = pk; }
+      return best;
+    },
+    profile: async (days) => {
+      const to = new Date(); const from = new Date(to - days * 864e5);
+      const hours = new Array(24).fill(0); let we = 0, wd = 0, any = false;
+      for (const mp of cons) {
+        const r = await state.store.loadFine(mp, 'consumption', from, to).catch(() => null);
+        for (const p of (r && r.points) || []) {
+          if (p.v == null) continue;
+          any = true; hours[p.t.getHours()] += p.v;
+          if (p.t.getDay() === 0 || p.t.getDay() === 6) we += p.v; else wd += p.v;
+        }
+      }
+      if (!any) return null;
+      const per = hours.map((v) => v / days);
+      const topHour = per.indexOf(Math.max(...per)); const lowHour = per.indexOf(Math.min(...per));
+      const weDays = Math.max(1, Math.round(days * 2 / 7)), wdDays = Math.max(1, days - weDays);
+      return { topHour, topKwh: per[topHour], lowHour, weekendFactor: wd > 0 ? (we / weDays) / (wd / wdDays) : 1 };
+    },
+  };
 }
+
+/** Schafft das Gerät ein Sprachmodell? Desktop ja, Handy ab etwa 6 GB Arbeitsspeicher (Browser meldet höchstens 8) */
+function kiCapable() {
+  if (isDesktop) return true;
+  const mem = navigator.deviceMemory;
+  return isNative && !isIOS && typeof mem === 'number' && mem >= 6;
+}
+
+/** Chat mit dem Geist: Fragen in eigenen Worten, Antworten aus deinen Daten, alles auf dem Gerät */
+function openGeistChat(first = null) {
+  const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
+  const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '200' });
+  const bubble = (who, text, extra = null) => h('div', { class: `chat-msg chat-msg--${who}` },
+    who === 'geist' ? geist({ size: 34 }) : null, h('div', { class: 'chat-bubble' }, h('p', { text }), extra));
+  const send = async (q) => {
+    q = (q || input.value).trim();
+    if (!q) return;
+    input.value = '';
+    log.append(bubble('du', q));
+    const wait = bubble('geist', 'Ich schau nach …');
+    log.append(wait); log.scrollTop = log.scrollHeight;
+    const a = await chat.reply(q, chatApi()).catch(() => ({ text: 'Da ist etwas schiefgegangen. Versuch es nochmal oder frag anders.' }));
+    wait.replaceWith(bubble('geist', a.text, a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null));
+    log.scrollTop = log.scrollHeight;
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  const sugg = (isSimple() ? chat.CHAT_SUGGESTIONS.slice(0, 3) : chat.CHAT_SUGGESTIONS);
+  log.append(bubble('geist', 'Hallo, ich bin der Geist. Frag mich zu deinem Verbrauch, deinen Kosten oder wo du sparen kannst. Ich rechne direkt auf deinem Gerät.'));
+  openSheet('Frag den Geist', h('div', { class: 'chat' }, log,
+    h('div', { class: 'chips chat-chips' }, ...sugg.map((q) => h('button', { type: 'button', class: 'chip', onclick: () => send(q) }, q))),
+    h('div', { class: 'chat-input' }, input, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => send() }, 'Senden'))));
+  if (first) send(first);
+}
+const openFragen = () => openGeistChat();
 
 /** Erster Start: Sparcheck einmal anbieten */
 function offerSparcheck() {
@@ -745,7 +819,7 @@ function offerSparcheck() {
   state.settings.sparcheckOffered = true;
   saveSettings(state.settings);
   openSheet('Sparcheck', h('div', {},
-    h('p', { text: 'In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' }),
+    h('div', { class: 'with-geist' }, geist({ size: 44 }), h('p', { text: isSimple() ? 'Hallo, ich bin der Geist. In vier kurzen Schritten zeige ich dir, wo du sparen kannst.' : 'Hallo, ich bin der Geist. In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' })),
     h('p', { class: 'hint', text: 'Später findest du ihn auf der Startseite im Ratgeber.' }),
     h('div', { class: 'sheet-actions' },
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Später'),
@@ -757,11 +831,13 @@ function pageHelper(page) {
   const help = helfer.PAGE_HELP[page];
   const st = state.settings;
   if (!help || st.helferPages === false || (st.helferClosed || {})[page]) return null;
-  const box = h('aside', { class: 'helper-box', 'aria-label': 'Helfer' },
-    h('p', { text: help.text }),
+  // Einfache Ansicht: jede Erklärung nur einmal, damit niemand überladen wird
+  if (isSimple()) { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); }
+  const box = h('aside', { class: 'helper-box', 'aria-label': 'Geist' },
+    h('div', { class: 'with-geist' }, geist({ size: 32 }), h('p', { text: help.text })),
     h('div', { class: 'tip-actions' },
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(help.next[1]) }, help.next[0]),
-      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openFragen() }, 'Frag den Helfer'),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openFragen() }, 'Frag den Geist'),
       h('button', { class: 'link-btn', type: 'button', onclick: () => { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); box.remove(); } }, 'Verstanden')));
   return box;
 }
@@ -792,6 +868,11 @@ function ratgeberSettings() {
       h('input', { type: 'checkbox', checked: state.settings.helferPages !== false ? true : null, onchange: (e) => { state.settings.helferPages = e.target.checked; if (e.target.checked) state.settings.helferClosed = {}; saveSettings(state.settings); } }),
       h('span', { text: 'Helfer: kurze Erklärung oben auf jeder Seite' })),
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); setTimeout(openSparcheck, 250); } }, 'Sparcheck starten'),
+    kiCapable()
+      ? h('label', { class: 'check-row' },
+        h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); } }),
+        h('span', { text: 'KI-Chat auf diesem Gerät, sobald verfügbar (eigenes Sprachmodell, etwa 1 GB Download, alles bleibt lokal). Bis dahin antwortet der Daten-Chat.' }))
+      : h('p', { class: 'hint', text: 'Auf diesem Gerät antwortet der Daten-Chat. Für den KI-Chat braucht es ein neueres Gerät mit mindestens 6 GB Arbeitsspeicher.' }),
   ];
 }
 

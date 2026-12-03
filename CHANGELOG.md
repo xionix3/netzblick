@@ -7,7 +7,14 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Neu
 - **Ratgeber:** Hinweise aus deinen eigenen Daten auf der Startseite: Tarifwechsel mit Ersparnis, auslaufender Neukundenpreis, hohe Grundlast, Leistungsspitzen vor dem Leistungspreis, dynamischer Tarif, PV. Dosierbar in den Einstellungen (Aus, Nur Wichtiges, Normal, Alles); auf dem Handy auf Wunsch mit Benachrichtigung, höchstens einmal pro Woche (Nur Wichtiges: einmal im Monat) und 30 Tage vor Ende des Neukundenpreises. Gerechnet wird auf dem Gerät.
-- **Helfer:** Sparcheck führt in sieben Schritten durch Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischen Tarif und PV und endet mit deinen Vorschlägen (beim ersten Start angeboten, sonst im Ratgeber). „Frag den Helfer“ beantwortet fertige Fragen wie „Wo kann ich sparen?“ aus deinen Daten, mit Sprung zur passenden Stelle. Oben auf jeder Seite eine kurze Erklärung mit dem nächsten Schritt, je Seite mit „Verstanden“ ausblendbar und in den Einstellungen abschaltbar.
+- **Helfer:** Sparcheck führt in sieben Schritten durch Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischen Tarif und PV und endet mit deinen Vorschlägen (beim ersten Start angeboten, sonst im Ratgeber). Oben auf jeder Seite eine kurze Erklärung mit dem nächsten Schritt, je Seite mit „Verstanden“ ausblendbar und in den Einstellungen abschaltbar.
+- **Der Geist:** Der Helfer hat ein Gesicht, den Geist aus dem geister-it-Logo. Er begleitet Ratgeber, Sparcheck und die Seitenhilfe.
+- **Frag den Geist:** Chat über deine geladenen Daten, in eigenen Worten: „Wie viel im Oktober?“, „Was hat mein Strom dieses Jahr gekostet?“, „Wann war meine höchste Spitze letzte Woche?“, „Wann brauche ich am meisten Strom?“, „Wo kann ich sparen?“, Einspeisung, Grundlast, Tarif. Antworten mit Vergleich zum Zeitraum davor und Sprung zur passenden Seite. Alles wird auf dem Gerät gerechnet, nichts verlässt es. Auf neueren Geräten lässt sich ein KI-Chat vormerken (eigenes Sprachmodell, lokal); bis er kommt, antwortet der Daten-Chat.
+- **Einfache Ansicht:** Ratgeber zeigt nur den wichtigsten Hinweis, der Sparcheck hat vier Schritte, jede Seitenerklärung kommt nur einmal.
+
+### Behoben
+- Ein Fenster, das direkt nach dem Schließen eines anderen aufging, verschwand gleich wieder.
+- Der Knopf „Sparcheck starten“ im Ratgeber war ohne lesbare Schrift.
 
 ## [1.12.2] – 2026-12-03
 
