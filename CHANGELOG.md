@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.14.1] – 2026-12-03
+
+### Geändert
+- **Einstellungen** sehen jetzt aus wie die anderen Seiten: je Thema eine Karte mit Überschrift und kurzer Erklärung (Ansicht und Darstellung, Namen der Zählpunkte, Geist und Ratgeber, KI-Chat, Kosten), auf Computer, Android und iPhone gleich.
+- Unten ist Platz für den Geist-Knopf, er verdeckt keine Inhalte mehr.
+
 ## [1.14.0] – 2026-12-03
 
 ### Neu

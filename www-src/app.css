@@ -1086,3 +1086,13 @@ img.geist { display: block; border-radius: 50%; }
 @media (max-width: 699px) { .ki-bar { left: 12px; right: calc(var(--sar, 0px) + 90px); transform: none; max-width: none; } }
 .chat-sheet { min-width: 0; }
 .geist-page > * { min-width: 0; }
+
+/* Einstellungen als Seite: Karten wie auf den anderen Seiten */
+.settings-page { display: block; padding-bottom: 24px; }
+.settings-body { display: grid; gap: 12px; margin-top: 12px; }
+.settings-body > .seg, .settings-body > .field, .settings-body > .switch { max-width: 560px; }
+.settings-body > .btn-row { margin-top: 0; }
+.settings-label { font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 4px 0 -4px; }
+.settings-page .ki-box { gap: 10px; }
+.settings-fine { padding: 16px 18px 0; }
+body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }

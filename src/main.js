@@ -1246,6 +1246,8 @@ const openFragen = () => openGeistChat();
 function renderGeistFab() {
   let fab = document.getElementById('geistFab');
   const show = state.settings.geistFab !== false && !!state.mps.length && state.page !== 'geist' && !document.getElementById('geistPanel') && !(document.getElementById('login') && !document.getElementById('login').hidden);
+  // Platz unten, damit der Knopf nichts verdeckt
+  document.body.classList.toggle('has-fab', show);
   if (!show) { if (fab) fab.remove(); return; }
   if (fab) return;
   fab = h('button', { id: 'geistFab', class: 'geist-fab', type: 'button', 'aria-label': 'Frag den Geist', title: 'Frag den Geist', onclick: () => openGeistChat() }, geist({ size: 52 }));
@@ -1327,8 +1329,6 @@ function ratgeberSettings() {
     },
   }, label));
   return [
-    h('h3', { text: 'Ratgeber' }),
-    h('p', { class: 'hint', 'data-info': '', text: 'Hinweise aus deinen Daten: Tarifwechsel, auslaufender Neukundenpreis, Grundlast, Leistungsspitzen, PV. Nur Wichtiges zeigt Hinweise mit großer Wirkung, Alles auch kleine Tipps. Gerechnet wird auf dem Gerät.' }),
     h('div', { class: 'seg seg--small' }, ...btns),
     isNative ? h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: prefs.notify ? true : null, onchange: (e) => save({ notify: e.target.checked }) }),
@@ -1339,9 +1339,8 @@ function ratgeberSettings() {
     h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.geistFab !== false ? true : null, onchange: (e) => { state.settings.geistFab = e.target.checked; saveSettings(state.settings); renderGeistFab(); } }),
       h('span', { text: 'Geist-Knopf unten rechts (sonst nur über das Menü „Frag den Geist“)' })),
-    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); setTimeout(openSparcheck, 250); } }, 'Sparcheck starten'),
-    kiSettingsBox(),
-  ];
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten')),
+  ].filter(Boolean);
 }
 
 /** Updates beim Start ohne Rückfrage installieren (Standard); abschaltbar unter Info */
@@ -2647,22 +2646,26 @@ function renderSettingsPage(page) {
       applyTheme();
     },
   }, label));
-  const body = h('div', { class: 'settings' },
-    h('h3', { text: 'Kosten' }),
-    h('p', { class: 'hint', 'data-info': '', text: 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung findest du auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.' }),
-    h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => goto('tariff') }, icon('euro'), 'Strompreis öffnen'),
-    h('h3', { text: 'Namen der Zählpunkte' }),
-    h('p', { class: 'hint', 'data-info': '', text: 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal.' }),
-    ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el)),
-    h('h3', { text: 'Ansicht' }),
-    h('p', { class: 'hint', 'data-info': '', text: 'Einfach zeigt Verbrauch, Kosten und die 10-kW-Grenze, ausführlich alle Auswertungen.' }),
-    modeSeg(),
-    hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
+  // wie auf den anderen Seiten: je Thema eine Karte mit Überschrift und kurzer Erklärung
+  const panel = (title, sub, ...kids) => h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('h2', { text: title })),
+    sub ? h('p', { class: 'panel-sub', text: sub }) : null,
+    h('div', { class: 'settings-body' }, ...kids));
+  const body = h('div', { class: 'settings settings-page' },
+    panel('Ansicht', 'Einfach zeigt Verbrauch, Kosten und die 10-kW-Grenze, ausführlich alle Auswertungen.',
+      modeSeg(),
+      hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
+      h('p', { class: 'settings-label', text: 'Darstellung' }),
+      h('div', { class: 'seg seg--small' }, ...themeBtns)),
+    panel('Namen der Zählpunkte', 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
+      ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el))),
     h('div', { id: 'settings-geist' }),
-    ...ratgeberSettings(),
-    h('h3', { text: 'Darstellung' }),
-    h('div', { class: 'seg seg--small' }, ...themeBtns),
-    h('p', { class: 'fineprint', text: `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
+    panel('Geist und Ratgeber', 'Hinweise aus deinen Daten: Tarifwechsel, auslaufender Neukundenpreis, Grundlast, Leistungsspitzen, PV. Nur Wichtiges zeigt Hinweise mit großer Wirkung, Alles auch kleine Tipps. Gerechnet wird auf dem Gerät.',
+      ...ratgeberSettings()),
+    panel('KI-Chat', null, kiSettingsBox({ heading: false })),
+    panel('Kosten', 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung stehen auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.',
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => goto('tariff') }, icon('euro'), 'Strompreis öffnen'))),
+    h('p', { class: 'fineprint settings-fine', text: `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
   page.append(body);
 }
 
