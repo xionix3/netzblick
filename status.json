@@ -1,5 +1,5 @@
 {
- "date": "2026-12-02",
+ "date": "2026-12-03",
  "ok": 63,
  "failed": 0,
  "suppliers": {
@@ -317,6 +317,72 @@
    "ok": true,
    "tariffs": 1,
    "problems": []
+  }
+ },
+ "feedin": {
+  "indices": {
+   "oemag": {
+    "ok": true,
+    "values": 1
+   },
+   "rmw": {
+    "ok": true,
+    "values": 1
+   },
+   "oespi": {
+    "ok": true,
+    "values": 112
+   }
+  },
+  "offers": {
+   "oemag/marktpreis": {
+    "ok": true,
+    "checked": false
+   },
+   "burgenlandenergie/set1-2-0": {
+    "ok": true
+   },
+   "wienenergie/sonnenstrom-monatsfloater": {
+    "ok": true
+   },
+   "evn/sonnenstrom-monat-optima": {
+    "ok": true,
+    "checked": false
+   },
+   "energieag/team-sonne-float": {
+    "ok": true,
+    "checked": false
+   },
+   "energieag/team-sonne-loyal-float": {
+    "ok": true,
+    "checked": false
+   },
+   "energiesteiermark/sonnenstrom-flex": {
+    "ok": true,
+    "checked": false
+   },
+   "vkw/pv-einspeisetarif-flex": {
+    "ok": true,
+    "checked": false
+   },
+   "vkw/einspeisetarif-dynamisch": {
+    "ok": true,
+    "checked": false
+   },
+   "awattar/sunny-spot": {
+    "ok": true,
+    "checked": false
+   },
+   "awattar/sunny": {
+    "ok": true
+   },
+   "salzburgag/solar-einspeisetarif": {
+    "ok": true
+   },
+   "linzag/mein-sonnenstrom-float": {
+    "ok": true,
+    "checked": false
+   }
   }
  }
 }
