@@ -9,6 +9,14 @@ on:
         description: 'Mehrere Modelle vergleichen'
         type: boolean
         default: false
+      modell:
+        description: 'Statt der App ein bestimmtes Modell (Hugging-Face-Repo)'
+        type: string
+        default: ''
+      muster:
+        description: 'Dateimuster im Repo'
+        type: string
+        default: 'Q4_K_M\.gguf$'
 
 permissions:
   contents: read
@@ -34,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modell: ${{ fromJSON(inputs.vergleich && '["app","unsloth/Qwen3-4B-Instruct-2507-GGUF","unsloth/gemma-3-4b-it-GGUF","unsloth/Qwen3-1.7B-GGUF","unsloth/gemma-3-1b-it-GGUF","ggml-org/SmolLM3-3B-GGUF"]' || '["app"]') }}
+        modell: ${{ fromJSON(inputs.vergleich && '["app","unsloth/Qwen3-4B-Instruct-2507-GGUF","unsloth/gemma-3-4b-it-GGUF","unsloth/Qwen3-1.7B-GGUF","unsloth/gemma-3-1b-it-GGUF","ggml-org/SmolLM3-3B-GGUF"]' || (inputs.modell != '' && format('["{0}"]', inputs.modell)) || '["app"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,6 +55,7 @@ jobs:
       - name: Modell laden
         env:
           MODELL: ${{ matrix.modell }}
+          MUSTER: ${{ inputs.muster || 'Q4_K_M\.gguf$' }}
         run: |
           chmod +x /tmp/ki/netzblick-ki
           if [ "$MODELL" = "app" ]; then
@@ -55,7 +64,7 @@ jobs:
           else
             INFO="$(curl -fsSL "https://huggingface.co/api/models/$MODELL")"
             REV="$(echo "$INFO" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).sha))")"
-            FILE="$(curl -fsSL "https://huggingface.co/api/models/$MODELL/tree/$REV" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const f=JSON.parse(s).find(x=>/Q4_K_M\.gguf$/i.test(x.path));console.log(f?f.path:'')})")"
+            FILE="$(curl -fsSL "https://huggingface.co/api/models/$MODELL/tree/$REV" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const f=JSON.parse(s).find(x=>new RegExp(process.env.MUSTER,'i').test(x.path));console.log(f?f.path:'')})")"
             URL="https://huggingface.co/$MODELL/resolve/$REV/$FILE"
             SHA=""
           fi

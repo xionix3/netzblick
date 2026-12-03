@@ -36,5 +36,5 @@ const fonts = {
 };
 for (const [name, src] of Object.entries(fonts)) copyFileSync(resolve(root, 'node_modules', src), resolve(out, 'fonts', name));
 // Logo von geister-it (Startbildschirm, Info)
-copyFileSync(resolve(root, 'www-src/brand/geister-it.webp'), resolve(out, 'brand', 'geister-it.webp'));
+for (const f of ['geister-it.webp', 'geist.webp', 'geist-kopf.webp']) copyFileSync(resolve(root, 'www-src/brand', f), resolve(out, 'brand', f));
 console.log(`www/ fertig (Version ${version})`);
