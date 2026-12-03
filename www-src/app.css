@@ -1010,8 +1010,10 @@ body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([dat
 
 /* Geist und Chat */
 .geist-wrap { display: inline-flex; flex: none; line-height: 0; }
-[data-theme="dark"] .geist { filter: drop-shadow(0 0 1px rgba(255,255,255,.55)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .geist { filter: drop-shadow(0 0 1px rgba(255,255,255,.55)); } }
+img.geist { display: block; border-radius: 50%; }
+.geist-wrap--full img.geist { border-radius: 0; }
+.with-geist--big { align-items: center; }
+@media (max-width: 380px) { .with-geist--big { flex-direction: column; text-align: center; } }
 .with-geist { display: flex; align-items: center; gap: 10px; }
 .helper-box .with-geist { align-items: flex-start; }
 .chat { min-width: 0; display: flex; flex-direction: column; }

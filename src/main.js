@@ -819,7 +819,7 @@ function offerSparcheck() {
   state.settings.sparcheckOffered = true;
   saveSettings(state.settings);
   openSheet('Sparcheck', h('div', {},
-    h('div', { class: 'with-geist' }, geist({ size: 44 }), h('p', { text: isSimple() ? 'Hallo, ich bin der Geist. In vier kurzen Schritten zeige ich dir, wo du sparen kannst.' : 'Hallo, ich bin der Geist. In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' })),
+    h('div', { class: 'with-geist with-geist--big' }, geist({ size: 120, full: true }), h('p', { text: isSimple() ? 'Hallo, ich bin der Geist. In vier kurzen Schritten zeige ich dir, wo du sparen kannst.' : 'Hallo, ich bin der Geist. In sieben kurzen Schritten durch deine Daten: Tarif, Grundlast, Spitzen, Tarifvergleich, dynamischer Tarif, PV und am Ende deine Vorschläge. Dauert zwei Minuten.' })),
     h('p', { class: 'hint', text: 'Später findest du ihn auf der Startseite im Ratgeber.' }),
     h('div', { class: 'sheet-actions' },
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Später'),

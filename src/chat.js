@@ -14,7 +14,7 @@ export function parsePeriod(q, now = new Date()) {
   const today = d0(now);
   const y = now.getFullYear();
   const m = now.getMonth();
-  const mk = (from, to, label, kind) => ({ from, to, label, kind });
+  const mk = (from, to, label, kind, explicit = true) => ({ from, to, label, kind, explicit });
   let r;
   if ((r = /letzten?\s+(\d{1,3})\s+tage/.exec(t))) { const n = Number(r[1]); return mk(new Date(today - (n - 1) * DAY), new Date(+today + DAY), `in den letzten ${n} Tagen`, 'days'); }
   if (/\bvorgestern\b/.test(t)) return mk(new Date(today - 2 * DAY), new Date(today - DAY), 'vorgestern', 'day');
@@ -34,7 +34,7 @@ export function parsePeriod(q, now = new Date()) {
     }
   }
   if ((r = /\b(20\d{2})\b/.exec(t))) { const yr = Number(r[1]); return mk(new Date(yr, 0, 1), new Date(yr + 1, 0, 1), `${yr}`, 'year'); }
-  return mk(new Date(y, m, 1), new Date(y, m + 1, 1), `im ${MONTHS_LONG[m]}`, 'month');
+  return mk(new Date(y, m, 1), new Date(y, m + 1, 1), `im ${MONTHS_LONG[m]}`, 'month', false);
 }
 
 /** gleich langer Zeitraum davor bzw. ein Jahr davor */
@@ -64,7 +64,10 @@ export function parse(q, now = new Date()) {
   else if (has(/wann .*(meist|viel|höchst)|uhrzeit|tageszeit|wochenende/)) intent = 'profil';
   else if (has(/kost|euro|€|zahl|teuer|rechnung|preis/)) intent = 'kosten';
   else if (has(/durchschnitt|pro tag|täglich|am tag/)) intent = 'schnitt';
-  return { intent, period: parsePeriod(t, now), compare: has(/vergleich|vorjahr|mehr als|weniger als|gegenüber|\bvs\b|zum letzten/) };
+  const period = parsePeriod(t, now);
+  // passt die Frage sicher zu einer Rechnung? (sonst rät der Daten-Chat nur „Verbrauch diesen Monat“)
+  const matched = intent !== 'verbrauch' || period.explicit || has(/verbrauch|verbraucht|kwh|strom (gebraucht|braucht)|wie viel/);
+  return { intent, period, matched, compare: has(/vergleich|vorjahr|mehr als|weniger als|gegenüber|\bvs\b|zum letzten/) };
 }
 
 const pctText = (a, b) => (b > 0 ? `${a >= b ? '+' : '−'}${num(Math.abs((a / b - 1) * 100), 0)} %` : '');
@@ -75,6 +78,11 @@ const pctText = (a, b) => (b > 0 ? `${a >= b ? '+' : '−'}${num(Math.abs((a / b
  */
 export async function reply(q, api, now = new Date()) {
   const p = parse(q, now);
+  const r = await answerFor(p, api, now);
+  return { ...r, intent: p.intent, matched: p.matched };
+}
+
+async function answerFor(p, api, now) {
   const per = p.period;
   const future = per.from > now;
   switch (p.intent) {
