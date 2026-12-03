@@ -47,6 +47,7 @@ export function calcPrice(calc, base) {
   if (base == null || !isFinite(base)) return null;
   let p = base * (calc.mult ?? 1) - Math.max((Math.abs(base) * (calc.cutPct ?? 0)) / 100, calc.cutMin ?? 0);
   if (calc.floor != null) p = Math.max(p, calc.floor);
+  if (calc.cap != null) p = Math.min(p, calc.cap);
   return p;
 }
 
@@ -202,6 +203,7 @@ export function offerFormula(offer) {
     else if (c.cutMin) parts.push(` − ${fmt(c.cutMin)} ct`);
     if (c.floor === 0) parts.push(', nie unter 0');
     else if (c.floor != null) parts.push(`, mindestens ${fmt(c.floor)} ct`);
+    if (c.cap != null) parts.push(`, höchstens ${fmt(c.cap)} ct`);
     return parts.join('');
   };
   switch (c.kind) {

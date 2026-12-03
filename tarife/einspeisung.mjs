@@ -6,7 +6,8 @@
 //   { kind: 'spot', interval: 15 | 60, mult, cutPct, cutMin, floor }
 //   { kind: 'fixed', ct, tiers, yearStart }
 //   { kind: 'published' }   (der Abnehmer veröffentlicht jeden Monat einen Preis; Verlauf in published)
-// Preis = Basis × mult − max(|Basis| × cutPct %, cutMin), nicht unter floor. Basis: Marktwert, Börsenpreis
+// Preis = Basis × mult − max(|Basis| × cutPct %, cutMin), nicht unter floor, nicht über cap.
+// basis: woher die Formel stammt, wenn nicht aus dem Preisblatt des Abnehmers (dann ohne Prüfung). Basis: Marktwert, Börsenpreis
 // (Cent/kWh netto) oder ct. tiers: [{upTo: kWh im Jahr, …Abweichungen}], das Jahr beginnt mit Monat yearStart.
 // Alle Preise so, wie sie ausbezahlt werden (Cent je kWh, ohne Umsatzsteuer: bei der Einspeisung gilt
 // Reverse Charge, Privatpersonen bekommen den Nettobetrag). gp: Grundgebühr in Euro je Monat, so wie sie bezahlt wird.
@@ -149,6 +150,68 @@ export const OFFERS = [
     src: 'https://www.linzag.at/media/dokumente/strom_3/pv_bestandskunden/preisblatt-mein-sonnenstrom-float-jun26.pdf',
     calc: { kind: 'index', index: 'oespiQPeak', mult: 0.050096, yearStart: 1, tiers: [{ upTo: 5000 }, { mult: 0.032006 }] }, contract: 'Stromliefervertrag mit LINZ STROM', maxKwp: 100, areas: ['linz'], gp: 4.69,
     note: 'Quartalspreis nach dem ÖSPI Quartal Peak (2. Quartal 2026: 2,88 Cent bei 57,49 €/MWh), ab 5.001 kWh im Jahr weniger. Servicepauschale 56,28 € im Jahr. Nur im Zentralraum Oberösterreich.' },
+  // Weitere Abnehmer: Formeln aus einem Vergleich, gegen veröffentlichte Monatswerte nachgerechnet; noch ohne eigene Prüfung
+  { id: 'burgenlandenergie/set1-2-0-gewerbe', supplier: 'Burgenland Energie', name: 'SET1 2.0 (Gewerbe, über 30 kW)', web: 'https://www.burgenlandenergie.at/de/service/sonnen-einspeisetarif/',
+    src: 'https://assets.burgenlandenergie.at/SET_1_2_0_sonnen_einspeise_tarif_4a81582053.pdf',
+    calc: { kind: 'index', index: 'oespi', mult: 0.02 }, contract: 'Stromliefervertrag mit Burgenland Energie am gleichen Zähler', maxKwp: 200, areas: ['burgenland'],
+    note: 'Ausgangswert 2,0 × ÖSPI Monat Base ÷ 100, für Gewerbe und Anlagen über 30 kW.' },
+  { id: 'evn/sonnenstrom-monat-mega', supplier: 'EVN', name: 'SonnenStrom Monat Mega', web: 'https://www.evn.at',
+    src: 'https://www.evn.at/getmedia/af773fd9-b29e-4840-9a56-6514bdf2114e/B920_S_SONNENSTROMMONATMEGA_20260801.pdf',
+    calc: { kind: 'index', index: 'oespi', mult: 0.05 }, contract: 'EVN-Haushaltstarif und Mitglied einer Energiegemeinschaft', maxKwp: 49.9, areas: ['noe'],
+    note: 'Ausgangswert 5,0 × ÖSPI Monat Base ÷ 100, für Mitglieder einer Energiegemeinschaft. Nur im Netz Niederösterreich.' },
+  { id: 'hofer/gruenstrom-sonne', supplier: 'HOFER GRÜNSTROM', name: 'SONNE', web: 'https://www.hofer-grünstrom.at/tarife-zum-geld-sparen', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'index', index: 'rmw', cutMin: 1.5, floor: 0 }, contract: null, maxKwp: 50, areas: null,
+    note: 'Referenzmarktwert PV minus 1,5 Cent, nie unter 0.' },
+  { id: 'efriends/der-bessere-tarif', supplier: 'eFriends', name: 'der bessere Tarif (FLUX)', web: 'https://www.efriends.at/new/prices/', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'index', index: 'rmw', cutMin: 1.25, floor: 1, cap: 10 }, contract: null, maxKwp: 40, areas: null, gp: 5.99,
+    note: 'Referenzmarktwert PV minus 1,25 Cent, mindestens 1 und höchstens 10 Cent. Grundgebühr 5,99 € im Monat, entfällt mit eFriends-Strom.' },
+  { id: 'web/floater-m', supplier: 'W.E.B', name: 'Lieferant Floater M', web: 'https://www.web.energy/at-de/privatkunde/gruenstrom-privat', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'index', index: 'rmw', mult: 0.6, floor: 0 }, contract: 'Grünstrom-Vertrag mit W.E.B', maxKwp: 25, areas: null, gp: 3,
+    note: '60 % des Referenzmarktwerts PV, nie unter 0. Grundgebühr 3 € im Monat, Smart Meter nötig.' },
+  { id: 'maxenergy/x-powr-fair-plus', supplier: 'X-POWR', name: 'fair +', web: 'https://www.maxenergy.at/tarifuebersicht.html?tariff_type=electricity', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 6.65 }, contract: 'Stromliefervertrag mit X-POWR', maxKwp: 50, areas: null, gp: 3,
+    note: 'Die ersten 12 Monate fix 6,65 Cent, danach Referenzmarktwert PV minus 2 Cent (nie negativ). Grundgebühr 3 € im Monat, 12 Monate Bindung.' },
+  { id: 'smartenergy/smartsunhourly', supplier: 'smartENERGY', name: 'smartSUNHOURLY', web: 'https://www.smartenergy.at/smartcontrol', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'spot', interval: 60, cutPct: 20 }, contract: 'Stromliefervertrag mit smartENERGY', maxKwp: 50, areas: null,
+    note: 'Börsenpreis je Stunde minus 20 % seines Betrags, auch bei negativen Preisen. Ohne Viertelstundenwerte gilt smartSUNMONTHLY.' },
+  { id: 'kelag/sonnenplus-smart', supplier: 'Kelag', name: 'Sonnenplus Smart', web: 'https://www.kelag.at', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'spot', interval: 60 }, contract: 'Energieliefervertrag mit Kelag, Smart Meter mit Viertelstundenwerten', maxKwp: 249, areas: ['kaernten'],
+    note: 'Börsenpreis je Stunde. Nur im Netz von Kärnten Netz.' },
+  { id: 'verbund/abnahme-float', supplier: 'VERBUND', name: 'Abnahme-Float', web: 'https://www.verbund.com/de/privat/strom/verbund-strom', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'published' }, contract: 'Stromliefervertrag mit VERBUND', maxKwp: 50, areas: null, seed: { '2026-09': 8.41 },
+    note: 'Monatspreis, im Nachhinein festgelegt. Netzblick kennt erst einzelne Monate.' },
+  { id: 'tiwag/einspeisevertrag', supplier: 'TIWAG', name: 'Einspeisevertrag', web: 'https://www.tiwag.at/privat/strom/stromprodukte/', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'published' }, contract: 'Stromkunde bei TIWAG', maxKwp: 100, areas: ['tirol'], seed: { '2026-10': 15.31, '2026-11': 15.31, '2026-12': 15.31 },
+    note: 'Quartalspreis: 80 % der Strom-Terminpreise (EEX, Quartal Base). 4. Quartal 2026: 15,31 Cent. Nur im Netz von TINETZ.' },
+  { id: 'ikb/einspeisung', supplier: 'IKB', name: 'PV-Einspeisung', web: 'https://www.ikb.at/energie/stromtarife-privat', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'published' }, contract: 'Stromkunde bei der IKB', maxKwp: 100, areas: ['innsbruck'], seed: { '2026-10': 15.31, '2026-11': 15.31, '2026-12': 15.31 },
+    note: 'Quartalspreis, 4. Quartal 2026: 15,31 Cent. Nur im Netz der IKB.' },
+  { id: 'energieried/sonne-plus-26', supplier: 'Energie Ried', name: 'Sonne+26', web: 'https://www.energie-ried.at/index.php/start/strom-privat/strompreise-privat', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 10 }, contract: 'Energievertrag mit Energie Ried', maxKwp: 30, areas: null, gp: 3,
+    note: 'Fixpreis 10 Cent, garantiert bis 31. 1. 2027. Grundgebühr 3 € im Monat, 12 Monate Bindung.' },
+  { id: 'ewg/pv-ueberschuss-2-0', supplier: 'E-Werk Gösting (Franz)', name: 'PV-Überschussenergie 2.0', web: 'https://www.ewg.at/service/downloads/', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 4, yearStart: 1, tiers: [{ upTo: 1000, ct: 6 }, { ct: 4 }] }, contract: 'Stromliefervertrag mit dem E-Werk Gösting', maxKwp: 25, areas: null, gp: 3,
+    note: 'Erste 1.000 kWh im Jahr 6 Cent, darüber 4 Cent. Grundgebühr 3 € im Monat; Einspeisung höchstens so viel wie dein Verbrauch.' },
+  { id: 'stw-kapfenberg/einspeisung', supplier: 'Stadtwerke Kapfenberg', name: 'PV-Einspeisung', web: 'https://www.stadtwerke-kapfenberg.at/strompreis.html', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 5 }, contract: 'Stromliefervertrag mit den Stadtwerken Kapfenberg', maxKwp: 20, areas: null, gp: 3,
+    note: 'Fixpreis 5 Cent, 12 Monate. Außerhalb des Netzes Kapfenberg 3 € Servicegebühr im Monat (hier eingerechnet).' },
+  { id: 'aae/sonnenschein-fix-26', supplier: 'AAE Naturstrom', name: 'Sonnenschein FIX 26', web: 'https://aae.at/stromprodukte/stromprodukte-privat/', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 5 }, contract: 'Stromliefervertrag mit AAE', maxKwp: 10, areas: null, gp: 4.68,
+    note: 'Fixpreis 5 Cent, garantiert bis 31. 5. 2027. Grundgebühr 4,68 € im Monat.' },
+  { id: 'gutmann/pv-einspeisung', supplier: 'Gutmann', name: 'PV-Einspeisung', web: 'https://www.gutmann.cc', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 3.5 }, contract: 'Stromliefervertrag mit Gutmann', maxKwp: 50, areas: null,
+    note: 'Fixpreis 3,5 Cent, garantiert bis 30. 6. 2027.' },
+  { id: 'drei/sonne', supplier: 'Drei Energie', name: 'Sonne', web: 'https://www.drei-energie.at/strom.html', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 3 }, contract: 'Stromliefervertrag mit Drei Energie', maxKwp: 50, areas: null, note: 'Fixpreis 3 Cent.' },
+  { id: 'gogreenenergy/sonne', supplier: 'go green energy', name: 'sonne', web: 'https://www.gogreenenergy.at/strom.html', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 3 }, contract: 'Stromliefervertrag mit go green energy', maxKwp: 50, areas: null, note: 'Fixpreis 3 Cent.' },
+  { id: 'lidl/sonne', supplier: 'Lidl Energie', name: 'Sonne', web: 'https://www.lidl-energie.at/strom.html', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 3 }, contract: 'Stromliefervertrag mit Lidl Energie', maxKwp: 50, areas: null, note: 'Fixpreis 3 Cent.' },
+  { id: 'wasserkraft/sonne', supplier: 'Unsere Wasserkraft', name: 'sonne', web: 'https://www.wasserkraft.at', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 3 }, contract: 'Stromliefervertrag mit Unsere Wasserkraft', maxKwp: 50, areas: null, note: 'Fixpreis 3 Cent.' },
+  { id: 'stw-amstetten/solar-fix', supplier: 'Stadtwerke Amstetten', name: 'Solar Fix', web: 'https://stadtwerke.amstetten.at/versorgungssicherheit/unsere-tarife', basis: 'Vergleich auf solar-now.at, Stand 26. 10. 2026',
+    calc: { kind: 'fixed', ct: 5.1 }, contract: null, maxKwp: null, areas: ['stw-amstetten'], gp: 4.2,
+    note: 'Fixpreis 5,1 Cent, garantiert bis 31. 12. 2026. Grundgebühr 4,20 € im Monat je Anlage. Nur im Netz der Stadtwerke Amstetten.' },
 ];
 
 /* ------------------------------------------------------------------ Lauf */
@@ -158,6 +221,7 @@ export function calcPrice(calc, base) {
   if (base == null || !isFinite(base)) return null;
   let p = base * (calc.mult ?? 1) - Math.max((Math.abs(base) * (calc.cutPct ?? 0)) / 100, calc.cutMin ?? 0);
   if (calc.floor != null) p = Math.max(p, calc.floor);
+  if (calc.cap != null) p = Math.min(p, calc.cap);
   return p;
 }
 
@@ -234,6 +298,7 @@ export function feedinPublic(fi) {
     const x = (fi.offers || {})[o.id] || {};
     const out = { id: o.id, supplier: o.supplier, name: o.name, web: o.web, src: o.src, calc: o.calc, contract: o.contract || null, maxKwp: o.maxKwp || null, areas: o.areas || null, note: o.note };
     if (o.gp) out.gp = o.gp;
+    if (o.basis) out.basis = o.basis;
     if (x.published) out.published = Object.fromEntries(Object.keys(x.published).sort().map((k) => [k, x.published[k]]));
     if (x.lastOk) out.checked = x.lastOk;
     return out;

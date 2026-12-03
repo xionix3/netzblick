@@ -1,6 +1,7 @@
 // Preise mit Zeitraum: frühere Strom- und Einspeisetarife („gilt ab“). Ein Eintrag gilt bis zum Beginn des nächsten.
 import { h, openSheet, closeSheet } from './ui.js';
 import { dateNum } from './format.js';
+import { vatSwitch, shownOf, grossOf } from './vat.js';
 
 const parseNum = (v) => {
   const x = parseFloat(String(v).replace(',', '.'));
@@ -40,7 +41,9 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
         }, label));
         return h('div', { class: 'field' }, h('span', { text: f.label }), h('div', { class: 'seg seg--small' }, ...btns));
       }
-      const inp = h('input', { class: 'input', type: 'number', inputmode: 'decimal', step: '0.01', placeholder: f.ph || '', value: item.kind === k.id && item[f.key] != null ? String(item[f.key]) : '' });
+      const raw = item.kind === k.id && item[f.key] != null ? item[f.key] : null;
+      const shown = f.money ? shownOf(raw) : raw;
+      const inp = h('input', { class: 'input', type: 'number', inputmode: 'decimal', step: '0.01', placeholder: f.ph || '', value: shown != null ? String(shown) : '' });
       inputs[`${k.id}.${f.key}`] = inp;
       return h('label', { class: 'field' }, h('span', { text: f.label }), inp);
     });
@@ -60,6 +63,9 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
     });
   };
   setKind(kind);
+  // Geldbeträge inkl. oder exkl. USt eingeben (gespeichert wird brutto)
+  const moneyKeys = kinds.flatMap((k) => k.fields.filter((f) => f.money).map((f) => `${k.id}.${f.key}`));
+  const vat = moneyKeys.length ? vatSwitch(() => moneyKeys.map((key) => inputs[key])) : null;
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const fail = (m) => { err.textContent = m; err.hidden = false; };
   const save = () => {
@@ -68,7 +74,10 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
     if (from && before && from >= before) return fail(`Ein früherer Preis muss vor dem ${dateNum(new Date(`${before}T00:00:00`))} beginnen, da gilt schon dein aktueller.`);
     const k = kinds.find((x) => x.id === kind);
     const out = { ...(from ? { from } : {}), name: nameIn.value.trim(), kind };
-    for (const f of k.fields) out[f.key] = f.type === 'seg' ? segVals[f.key] : parseNum(inputs[`${k.id}.${f.key}`].value);
+    for (const f of k.fields) {
+      const v = f.type === 'seg' ? segVals[f.key] : parseNum(inputs[`${k.id}.${f.key}`].value);
+      out[f.key] = f.money && vat ? grossOf(v, vat.mode()) : v;
+    }
     const missing = k.fields.find((f) => f.required && out[f.key] == null);
     if (missing) return fail(`Bitte „${missing.label}“ eintragen.`);
     const neg = k.fields.find((f) => f.min != null && out[f.key] != null && out[f.key] < f.min);
@@ -84,6 +93,7 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
       fromLabel ? h('label', { class: 'field' }, h('span', { text: fromLabel }), fromIn) : null,
       h('label', { class: 'field' }, h('span', { text: nameLabel }), nameIn)),
     kinds.length > 1 ? h('div', { class: 'field' }, h('span', { text: 'Art' }), h('div', { class: 'seg seg--small' }, ...kindBtns)) : null,
+    vat ? vat.el : null,
     ...kinds.map((k) => boxes[k.id]),
     err,
     h('div', { class: 'btn-row' },

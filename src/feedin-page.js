@@ -67,7 +67,8 @@ export function openOfferSheet(ctx, offer, market, result = null, { item = null,
       row('Gebiet', areaText(offer.areas)),
       offer.maxKwp ? row('Anlagen', `bis ${num(offer.maxKwp, offer.maxKwp % 1 ? 1 : 0)} kWp`) : null,
       offer.gp ? row('Grundgebühr', `${euro(offer.gp)} im Monat`) : null,
-      offer.checked ? row('Geprüft', `${dateNum(new Date(`${offer.checked}T00:00:00`))} (Preisblatt des Abnehmers)`) : null),
+      offer.checked ? row('Geprüft', `${dateNum(new Date(`${offer.checked}T00:00:00`))} (Preisblatt des Abnehmers)`) : null,
+      offer.basis ? row('Formel aus', `${offer.basis}; bitte im Preisblatt des Abnehmers prüfen`) : null),
     months.length ? h('details', { class: 'more more--inline' }, h('summary', {}, icon('list'), 'Deine Monate mit diesem Tarif'),
       h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Monat' }), h('th', { scope: 'col', class: 'num', text: 'Eingespeist' }), h('th', { scope: 'col', class: 'num', text: 'Ø je kWh' }), h('th', { scope: 'col', class: 'num', text: 'Erlös' }))),
@@ -77,7 +78,7 @@ export function openOfferSheet(ctx, offer, market, result = null, { item = null,
           h('td', { class: 'num', text: m.kwh > 0 ? ct((m.eur / m.kwh) * 100) : '–' }),
           h('td', { class: 'num', text: euro(m.eur) }))))))) : null,
     ctx.state.mps.some((m) => m.flows.feedin) ? adoptForm(ctx, offer, { item, index }) : null,
-    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(offer.src || offer.web) }, icon('external'), 'Preisblatt des Abnehmers'),
+    offer.src || offer.web ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(offer.src || offer.web) }, icon('external'), offer.src ? 'Preisblatt des Abnehmers' : 'Seite des Abnehmers') : null,
     h('p', { class: 'note', text: 'Ohne Gewähr. Maßgeblich sind Vertrag und Preisblatt des Abnehmers.' }));
   openSheet(`${offer.supplier} ${offer.name}`, body);
 }
@@ -131,6 +132,10 @@ export function renderFeedinCompare(ctx) {
   const operator = s.operator || 'burgenland';
   const opName = (OPERATORS.find((o) => o.id === operator) || {}).area || operator;
   const prefs = s.feedinCompare || { free: false, all: false };
+  // Einfache Ansicht: die besten Tarife im eigenen Netzgebiet, ohne Filter; „Alle Tarife“ klappt alles auf
+  const simple = document.body.classList.contains('mode-simple');
+  let expanded = !simple;
+  const TOP = 5;
   const body = h('div', {}, spinnerLine('Lade die Einspeisetarife …'));
   const box = h('section', { class: 'panel' },
     h('div', { class: 'panel-head' }, h('h2', { text: 'Einspeisetarife im Vergleich' })),
@@ -144,14 +149,18 @@ export function renderFeedinCompare(ctx) {
     return h('div', { class: 'filter-row' }, mk('free', 'Nur ohne Stromvertrag beim Abnehmer'), mk('all', `Auch Tarife außerhalb von ${opName}`));
   };
   const draw = () => {
+    const add = (...xs) => body.append(...xs.filter(Boolean)); // append(null) schriebe „null“
     if (!data) return;
     const { market, result, own, catalogUpdated } = data;
     body.textContent = '';
-    body.append(toggles());
-    const keep = (r) => (prefs.all || r.local) && (!prefs.free || !r.offer.contract);
+    if (expanded) add(toggles());
+    const keep = (r) => (expanded ? prefs.all || r.local : r.local) && (!expanded || !prefs.free || !r.offer.contract);
+    const more = (n) => (!expanded && n > TOP ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { expanded = true; draw(); } }, icon('list'), `Alle Tarife anzeigen (${n})`) : null);
     if (result) {
-      const rows = result.rows.filter(keep);
+      const all = result.rows.filter(keep);
+      const rows = expanded ? all : all.slice(0, TOP);
       const mine = own && own.pricedKwh > 0 ? own : null;
+      const best = all[0];
       const tr = (r) => h('tr', {},
         h('td', {},
           h('button', { class: 'cell-link', type: 'button', onclick: () => openOfferSheet(ctx, r.offer, market, r) }, h('b', { text: r.offer.supplier }), ` ${r.offer.name}`),
@@ -167,29 +176,32 @@ export function renderFeedinCompare(ctx) {
           ].filter(Boolean).join(' · ') })),
         h('td', { class: 'num', text: euro(r.net) }),
         mine ? h('td', { class: `num ${r.net > mine.revenue + 0.005 ? 'is-better' : 'is-worse'}`, text: signedEuro(r.net - mine.revenue) }) : null);
-      body.append(
+      add(
+        best ? h('p', { class: 'cmp-best' }, 'Am meisten hättest du bei ', h('b', { text: `${best.offer.supplier} ${best.offer.name}` }), ` bekommen: ${euro(best.net)}${mine ? (best.net > mine.revenue + 0.5 ? `, ${euro(best.net - mine.revenue)} mehr als mit deinem Tarif` : ', dein Tarif ist schon vorne dabei') : ''}.`) : null,
         mine ? h('p', { class: 'panel-text' }, 'Dein Tarif ', h('b', { text: own.name }), ` brachte in diesem Zeitraum ${euro(own.revenue)} (${kwh(own.kwh)} eingespeist${own.revenue && own.pricedKwh ? `, Ø ${ct((own.revenue / own.pricedKwh) * 100)}` : ''}).`) : h('p', { class: 'hint', text: `Eingespeist: ${kwh(result.kwh)}. Trag oben deinen Einspeisetarif ein, dann siehst du den Unterschied zu jedem Angebot.` }),
         rows.length ? h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--tariffs' },
           h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Abnehmer und Tarif' }), h('th', { scope: 'col', class: 'num', text: '12 Monate' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
-          h('tbody', {}, ...rows.map(tr)))) : h('p', { class: 'empty', text: 'Mit diesen Filtern bleibt kein Tarif übrig.' }));
-      const open = result.open.filter(keep);
+          h('tbody', {}, ...rows.map(tr)))) : h('p', { class: 'empty', text: 'Mit diesen Filtern bleibt kein Tarif übrig.' }),
+        more(all.length));
+      const open = expanded ? result.open.filter(keep) : [];
       if (open.length) {
-        body.append(h('details', { class: 'more more--inline' }, h('summary', {}, icon('info'), `Noch nicht vergleichbar (${open.length})`),
+        add(h('details', { class: 'more more--inline' }, h('summary', {}, icon('info'), `Noch nicht vergleichbar (${open.length})`),
           h('ul', { class: 'plain-list' }, ...open.map((o) => h('li', {},
             h('button', { class: 'cell-link', type: 'button', onclick: () => openOfferSheet(ctx, o.offer, market) }, h('b', { text: o.offer.supplier }), ` ${o.offer.name}`),
             h('span', { class: 'win-sub', text: ` ${o.why}` }))))));
       }
     } else {
       // ohne Einspeisezählpunkt: aktuelle Preise
-      const list = market.offers.map((o) => ({ offer: o, local: inLocal(o), cur: currentPrice(o, market) })).filter((r) => keep(r))
+      const all = market.offers.map((o) => ({ offer: o, local: inLocal(o), cur: currentPrice(o, market) })).filter((r) => keep(r))
         .sort((a, b) => ((b.cur && b.cur.ct) ?? -1) - ((a.cur && a.cur.ct) ?? -1));
-      body.append(h('ul', { class: 'offer-list' }, ...list.map((r) => h('li', {},
+      const list = expanded ? all : all.slice(0, TOP);
+      add(h('ul', { class: 'offer-list' }, ...list.map((r) => h('li', {},
         h('button', { class: 'cell-link', type: 'button', onclick: () => openOfferSheet(ctx, r.offer, market) }, h('b', { text: r.offer.supplier }), ` ${r.offer.name}`),
-        h('span', { class: 'win-sub', text: ` ${r.cur && r.cur.ct != null ? `${r.cur.from ? 'ab ' : ''}${ct(r.cur.ct)}${r.cur.key ? ` (${MONTHS_SHORT[monthStart(r.cur.key).getMonth()]} ${r.cur.key.slice(0, 4)})` : ''}` : 'je nach Börsenpreis'} · ${r.offer.contract ? 'mit Stromvertrag' : 'ohne Stromvertrag'}` })))));
+        h('span', { class: 'win-sub', text: ` ${r.cur && r.cur.ct != null ? `${r.cur.from ? 'ab ' : ''}${ct(r.cur.ct)}${r.cur.key ? ` (${MONTHS_SHORT[monthStart(r.cur.key).getMonth()]} ${r.cur.key.slice(0, 4)})` : ''}` : 'je nach Börsenpreis'} · ${r.offer.contract ? 'mit Stromvertrag' : 'ohne Stromvertrag'}` })))), more(all.length));
     }
-    body.append(
-      h('div', { class: 'btn-row' },
-        h('button', { class: 'link-btn', type: 'button', onclick: () => openMarketSheet(ctx, market) }, icon('chart'), 'Marktwerte der letzten Monate')),
+    add(
+      expanded ? h('div', { class: 'btn-row' },
+        h('button', { class: 'link-btn', type: 'button', onclick: () => openMarketSheet(ctx, market) }, icon('chart'), 'Marktwerte der letzten Monate')) : null,
       h('p', { class: 'note', text: `Preise ohne Umsatzsteuer, so wie sie Privatpersonen ausbezahlt werden. Formeln aus den Preisblättern der Abnehmer, Marktwerte von OeMAG, E-Control und Energieagentur (Stand ${catalogUpdated ? dateNum(new Date(catalogUpdated)) : '–'}). Boni und Bindungen sind nicht eingerechnet. Ohne Gewähr.` }));
   };
   const inLocal = (o) => !o.areas || o.areas.includes(operator) || o.areas.some((a) => a.startsWith('land:') && (OPERATORS.find((x) => x.id === operator) || {}).land === a.slice(5));

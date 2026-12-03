@@ -292,7 +292,7 @@ function heatmap(grid, limit) {
 }
 
 /* ---- Tarifvergleich */
-const OFFER_KINDS = SUPPLIER_KINDS.map((k) => ({ ...k, fields: [...k.fields, { key: 'bonus', label: 'Neukundenbonus (Euro, einmalig)', ph: 'z. B. 50', min: 0 }] }));
+const OFFER_KINDS = SUPPLIER_KINDS.map((k) => ({ ...k, fields: [...k.fields, { key: 'bonus', label: 'Neukundenbonus (Euro, einmalig)', ph: 'z. B. 50', min: 0, money: true }] }));
 
 /** Eigenes Angebot → Tarif für die Kostenrechnung */
 export function offerTariff(o) {

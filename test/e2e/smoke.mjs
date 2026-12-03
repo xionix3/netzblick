@@ -688,6 +688,55 @@ await scenario('Einspeisetarife im Vergleich: Liste, Details, als eigenen Tarif 
   },
 });
 
+await scenario('Einfache Ansicht ohne PV: Menüpunkt Einspeisung, deutlicher Hinweis, kurze Liste', {
+  query: '&mode=simple&page=feedin',
+  actions: async (page) => {
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('nb.settings') || '{}'); s.mode = 'simple'; localStorage.setItem('nb.settings', JSON.stringify(s)); });
+    await page.waitForFunction(() => document.querySelector('.offer-list'), { timeout: 20000 });
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => ({
+      simple: document.body.classList.contains('mode-simple'),
+      nav: [...document.querySelectorAll('.nav-list li')].some((li) => li.textContent.includes('Einspeisung') && getComputedStyle(li).display !== 'none'),
+      callout: (document.querySelector('.callout') || {}).innerText || '',
+      calloutFirst: document.querySelector('#pageBody > *') === document.querySelector('.callout'),
+      items: document.querySelectorAll('.offer-list li').length,
+      more: [...document.querySelectorAll('#pageBody button')].some((b) => /Alle Tarife anzeigen/.test(b.textContent)),
+    }));
+    return [
+      expect(r.nav, 'Menüpunkt Einspeisung fehlt in der einfachen Ansicht'),
+      expect(/Keine PV-Anlage/.test(r.callout) && /keinen Einspeisetarif einstellen/.test(r.callout), `Hinweis fehlt: ${r.callout}`),
+      expect(r.calloutFirst, 'Hinweis steht nicht ganz oben'),
+      expect(r.items > 0 && r.items <= 5, `Liste nicht kurz: ${r.items}`),
+    ];
+  },
+});
+
+await scenario('Stromlieferant: Preise exkl. USt und Neukundenrabatt werden brutto gespeichert', {
+  query: '&page=tariff',
+  actions: async (page) => {
+    await page.waitForFunction(() => document.querySelector('.vat-switch'), { timeout: 20000 });
+    await page.evaluate(() => {
+      const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Dein Stromlieferant'));
+      [...sec.querySelectorAll('.vat-switch button')].find((b) => b.textContent.includes('exkl')).click();
+      const field = (label) => [...sec.querySelectorAll('label.field')].find((l) => l.querySelector('span').textContent.startsWith(label)).querySelector('input');
+      const set = (label, v) => { const i = field(label); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('Arbeitspreis (Cent', '15');
+      set('Grundpreis', '4.2');
+      set('Neukundenrabatt', '5');
+      sec.querySelector('input[type=date]').value = '2026-10-16';
+      [...sec.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Speichern').click();
+    });
+    await sleep(600);
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('nb.settings') || '{}'); return st.supplier && st.supplier.all; });
+    // Wahl „exkl. USt“ gilt fürs Gerät: für die anderen Szenarien wieder zurücksetzen
+    await page.evaluate(() => localStorage.removeItem('nb.priceVat'));
+    return [expect(r && r.ap === 18 && r.gp === 5.04 && r.ap1 === 12 && r.from === '2026-10-16', `gespeichert: ${JSON.stringify(r)}`)];
+  },
+});
+
 await scenario('Darstellung: Hell, Dunkel, wie System über die Symbole im Menü', {
   query: '&period=month',
   actions: async (page) => {
@@ -774,7 +823,7 @@ await scenario('Einfache Ansicht: nur Verbrauch und Kosten, umschaltbar', {
   },
 });
 
-await scenario('Einfache Ansicht: Leistungsdiagramm mit 10-kW-Grenze, Einspeisung nur mit PV', {
+await scenario('Einfache Ansicht: Leistungsdiagramm mit 10-kW-Grenze, Einspeisung im Menü', {
   query: '&mode=simple&price=19.9&period=year',
   checks: async (s, page) => {
     await sleep(2500); // Monatsspitzen
@@ -798,7 +847,7 @@ await scenario('Einfache Ansicht: Leistungsdiagramm mit 10-kW-Grenze, Einspeisun
     return [
       expect(g.shown && g.bars >= 1 && g.chart && !g.tools && !g.box, `einfach: ${JSON.stringify({ ...g, text: undefined })}`),
       expect(/Höchste Viertelstunde\s*[\d,]+\s*kW/.test(g.text) && /10 kW/.test(g.text), `Text der 10-kW-Anzeige: ${g.text.slice(0, 200)}`),
-      expect(!navFeedin, 'Einspeisung im Menü ohne PV-Anlage (einfach)'),
+      expect(navFeedin, 'Einspeisung fehlt im Menü der einfachen Ansicht (gibt es jetzt auch ohne PV-Anlage)'),
       expect(!expert.gauge && expert.box && expert.nav, `ausführlich: ${JSON.stringify(expert)}`),
     ];
   },

@@ -901,7 +901,6 @@ body::after {
 /* Einfache Ansicht: alles mit data-x (Auswertungen für Fortgeschrittene) ausblenden */
 body.mode-simple [data-x] { display: none !important; }
 body:not(.mode-simple) [data-simple] { display: none !important; }
-body.mode-simple:not(.has-feedin) [data-pv] { display: none !important; }
 /* Hinweise aus: Erklärtexte weg, Zustände, Ladeanzeigen und Haftungshinweis bleiben */
 body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([data-keep]), body.no-hints [data-info] { display: none !important; }
 .nav-switch { padding: 10px 12px 4px; }
@@ -1113,3 +1112,13 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .offer-sheet .dl { margin-top: 8px; }
 .offer-sheet .form-sub { margin-top: 14px; }
 .link-list { display: grid; gap: 6px; justify-items: start; }
+
+/* Hinweis ganz oben, wenn etwas fehlt (z. B. keine PV-Anlage) */
+.callout { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; padding: 16px 18px; border-radius: var(--r-lg, 14px); background: color-mix(in srgb, var(--series-1) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--series-1) 35%, transparent); margin-bottom: 16px; }
+.callout > .ic { grid-column: 1; grid-row: 1 / span 4; width: 28px; height: 28px; color: var(--series-1); margin-top: 2px; }
+.callout > :not(.ic) { grid-column: 2; }
+.callout h2 { margin: 0; font-size: 1.1rem; }
+.callout p { margin: 0; }
+.callout .btn { justify-self: start; margin-top: 8px; background: var(--surface); }
+.cmp-best { font-size: 1.02rem; margin: 4px 0 12px; }
+.vat-switch .hint { margin-top: 4px; }

@@ -41,6 +41,13 @@ test('Formeln ergeben die veröffentlichten Preise', () => {
   assert.equal(r(calcPrice(calc('vkw/pv-einspeisetarif-flex'), 17.71)), 17.11); // vkw Oktober 2026
   assert.equal(r(calcPrice(calc('awattar/sunny-spot'), 5)), 4.05); // Beispiel im Tarifblatt
   assert.equal(r(calcPrice(calc('awattar/sunny-spot'), -5)), -5.95);
+  // weitere Abnehmer, nachgerechnet mit den Werten im Vergleich (Referenzmarktwert 08/2026 9,42, 09/2026 10,53)
+  assert.equal(r(calcPrice(calc('web/floater-m'), 10.53)), 6.318);
+  assert.equal(r(calcPrice(calc('efriends/der-bessere-tarif'), 10.53)), 9.28);
+  assert.equal(r(calcPrice(calc('efriends/der-bessere-tarif'), 13.95)), 10); // höchstens 10 Cent
+  assert.equal(r(calcPrice(calc('hofer/gruenstrom-sonne'), 9.42)), 7.92);
+  assert.equal(r(calcPrice(calc('burgenlandenergie/set1-2-0-gewerbe'), 183.92)), 3.6784); // 3,68 im Oktober 2026
+  assert.equal(r(calcPrice(calc('evn/sonnenstrom-monat-mega'), 183.92)), 9.196); // 9,20 im Oktober 2026
 });
 
 test('Lauf: Startwerte, gelesene Werte, Prüfung gegen die Formel', async () => {

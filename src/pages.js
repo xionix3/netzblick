@@ -1,6 +1,7 @@
 // Seiten neben der Verbrauchsansicht: Anlagen, Abrechnung, Konto, Info
 import { h, icon, toast, row, brandMark, spinBrand, fillIcons } from './ui.js';
 import { editPeriod, periodList, suggestFrom } from './periods.js';
+import { vatSwitch, shownOf, grossOf, fill as fillMoney } from './vat.js';
 import { feedinPeriods, feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinText, feedinMarket } from './feedin.js';
 import { renderFeedinCompare, saveFeedinPeriods, openOfferSheet, loadFeedinMarket } from './feedin-page.js';
 import { meterLabel, firstDataDate } from './model.js';
@@ -480,13 +481,13 @@ export function tariffText(t) {
 
 export const SUPPLIER_KINDS = [
   { id: 'fixed', label: 'Fixpreis', fields: [
-    { key: 'ap', label: 'Arbeitspreis (Cent pro kWh)', ph: 'z. B. 14,9', required: true, min: 0 },
-    { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0 },
-    { key: 'ap1', label: 'Im 1. Jahr (Neukundenpreis, Cent pro kWh)', ph: 'optional', min: 0 }] },
+    { key: 'ap', label: 'Arbeitspreis (Cent pro kWh)', ph: 'z. B. 14,9', required: true, min: 0, money: true },
+    { key: 'gp', label: 'Grundpreis (Euro pro Monat)', ph: 'z. B. 3,9', min: 0, money: true },
+    { key: 'ap1', label: 'Arbeitspreis im 1. Jahr mit Neukundenrabatt (Cent pro kWh)', ph: 'optional, z. B. 18 − 6 = 12', min: 0, money: true }] },
   { id: 'dynamic', label: 'Dynamisch (Börse)', fields: [
-    { key: 'ct', label: 'Aufschlag (Cent pro kWh)', ph: 'z. B. 1,8', min: 0 },
+    { key: 'ct', label: 'Aufschlag (Cent pro kWh)', ph: 'z. B. 1,8', min: 0, money: true },
     { key: 'pct', label: 'Aufschlag (% auf den Börsenpreis)', ph: '0', min: 0 },
-    { key: 'dgp', label: 'Grundgebühr (Euro pro Monat)', ph: 'z. B. 4,58', min: 0 },
+    { key: 'dgp', label: 'Grundgebühr (Euro pro Monat)', ph: 'z. B. 4,58', min: 0, money: true },
     { key: 'interval', label: 'Preis gilt je', type: 'seg', options: [[15, 'Viertelstunde'], [60, 'Stunde']] }],
   check: (o) => (o.ct == null && !o.pct ? 'Bitte den Aufschlag eintragen (Cent oder Prozent).' : null),
   hint: 'Den Börsenpreis für diese Zeit holt Netzblick selbst.' },
@@ -515,7 +516,7 @@ function renderTariffHistory(ctx) {
     namePlaceholder: 'z. B. Burgenland Energie',
     defaultFrom: suggestFrom([...hist.map((x) => x.from), before]),
     before,
-    intro: 'Brutto, so wie es auf Rechnung oder Preisblatt stand. Gilt bis der nächste Tarif beginnt.',
+    intro: 'So wie es auf Rechnung oder Preisblatt stand. Gilt bis der nächste Tarif beginnt.',
     onSave: (o) => persist(i == null ? [...hist, o] : hist.map((x, j) => (j === i ? o : x))),
     onDelete: i == null ? null : () => persist(hist.filter((_, j) => j !== i)),
   });
@@ -638,17 +639,26 @@ export function renderTariff(body, ctx) {
   const all = s.supplier.all;
   // Vorbelegt mit dem Lieferanten laut Kundenportal, solange du keinen eigenen Namen gespeichert hast
   const nameIn = h('input', { class: 'input', type: 'text', maxlength: '60', placeholder: 'z. B. Burgenland Energie', value: contract.supplier || kpSupplier });
-  const apIn = numIn(all.ap, 'z. B. 14,9');
-  const gpIn = numIn(all.gp, 'z. B. 3,9');
-  const ap1In = numIn(all.ap1, 'optional');
+  // Geldbeträge in der gewählten Form (inkl. oder exkl. USt) anzeigen; gespeichert wird brutto
+  const apIn = numIn(shownOf(all.ap), 'z. B. 14,9');
+  const gpIn = numIn(shownOf(all.gp), 'z. B. 3,9');
+  const ap1In = numIn(shownOf(all.ap1), 'optional');
+  const r4 = (x) => Math.round(x * 10000) / 10000;
+  const rabattIn = numIn(all.ap1 != null && all.ap != null ? shownOf(r4(all.ap - all.ap1)) : null, 'z. B. 6');
+  // Rabatt und Preis im 1. Jahr hängen zusammen: Preis im 1. Jahr = Arbeitspreis − Rabatt
+  const syncFromRabatt = () => { const a = parseInput(apIn), r = parseInput(rabattIn); if (a != null && r != null) ap1In.value = String(r4(a - r)); else if (r == null) ap1In.value = ''; };
+  const syncFromAp1 = () => { const a = parseInput(apIn), p1 = parseInput(ap1In); rabattIn.value = a != null && p1 != null ? String(r4(a - p1)) : ''; };
+  rabattIn.addEventListener('input', syncFromRabatt);
+  ap1In.addEventListener('input', syncFromAp1);
+  apIn.addEventListener('input', () => { if (parseInput(rabattIn) != null) syncFromRabatt(); });
   const sinceIn = h('input', { class: 'input', type: 'date', value: all.from || '' });
   let tariffKind = all.kind === 'dynamic' ? 'dynamic' : 'fixed';
   let catalogId = all.catalog || null; // Verweis auf die Tarifliste (für spätere Preisänderungen)
   let provider = all.provider || 'awattar';
   let interval = all.interval === 60 ? 60 : all.interval === 15 ? 15 : (DYNAMIC_PROVIDERS.find((p) => p.id === provider) || {}).interval || 15;
-  const ctIn = numIn(all.ct, 'z. B. 1,8');
+  const ctIn = numIn(shownOf(all.ct), 'z. B. 1,8');
   const pctIn = numIn(all.pct, '0');
-  const dgpIn = numIn(all.dgp, 'z. B. 4,58');
+  const dgpIn = numIn(shownOf(all.dgp), 'z. B. 4,58');
   const onceIn = h('input', { type: 'checkbox', checked: all.gpOnce ? true : null });
   const provSel = h('select', { class: 'select' }, ...DYNAMIC_PROVIDERS.map((p) => h('option', { value: p.id, selected: p.id === provider ? true : null }, p.name)));
   const provInfo = h('p', { class: 'hint' });
@@ -666,9 +676,9 @@ export function renderTariff(body, ctx) {
     provider = provSel.value;
     const p = DYNAMIC_PROVIDERS.find((x) => x.id === provider);
     if (p.id !== 'other') {
-      ctIn.value = p.ct != null ? String(p.ct) : '';
+      fillMoney(ctIn, p.ct, vat.mode());
       pctIn.value = p.pct ? String(p.pct) : '0';
-      dgpIn.value = p.gp != null ? String(p.gp) : '';
+      fillMoney(dgpIn, p.gp, vat.mode());
       setInterval_(p.interval);
       onceIn.checked = !!p.gpOnce;
       if (!nameIn.value.trim() || (prev && nameIn.value.trim() === prev.name)) nameIn.value = p.name;
@@ -677,9 +687,9 @@ export function renderTariff(body, ctx) {
   });
   if (all.kind !== 'dynamic' && all.ct == null) { // noch nie dynamisch gespeichert: Vorlage eintragen
     const p = DYNAMIC_PROVIDERS.find((x) => x.id === provider);
-    ctIn.value = p.ct != null ? String(p.ct) : '';
+    fillMoney(ctIn, p.ct);
     pctIn.value = String(p.pct || 0);
-    dgpIn.value = p.gp != null ? String(p.gp) : '';
+    fillMoney(dgpIn, p.gp);
     onceIn.checked = !!p.gpOnce;
   }
   showProvInfo();
@@ -688,8 +698,10 @@ export function renderTariff(body, ctx) {
     h('div', { class: 'field-row' },
       h('label', { class: 'field' }, h('span', { text: 'Arbeitspreis (Cent pro kWh)' }), apIn),
       h('label', { class: 'field' }, h('span', { text: 'Grundpreis (Euro pro Monat)' }), gpIn)),
-    h('label', { class: 'field' }, h('span', { text: 'Im 1. Jahr (Neukundenpreis, Cent pro kWh, optional)' }), ap1In),
-    h('p', { class: 'hint', text: 'Mit Neukundenrabatt: Netzblick rechnet ab Vertragsbeginn zwölf Monate mit diesem Preis, danach mit dem Arbeitspreis.' }));
+    h('div', { class: 'field-row' },
+      h('label', { class: 'field' }, h('span', { text: 'Neukundenrabatt im 1. Jahr (Cent pro kWh)' }), rabattIn),
+      h('label', { class: 'field' }, h('span', { text: 'Arbeitspreis im 1. Jahr (Cent pro kWh)' }), ap1In)),
+    h('p', { class: 'hint', text: 'Steht im Preisblatt ein Rabatt (z. B. „Ihr Rabatt −6,00“), trag ihn ein; den Preis im 1. Jahr rechnet Netzblick aus. Ab „Gilt seit“ rechnet Netzblick zwölf Monate mit dem Rabatt, danach mit dem vollen Arbeitspreis.' }));
   const dynBox = h('div', { class: 'form-sub' },
     h('label', { class: 'field' }, h('span', { text: 'Anbieter (Vorlage)' }), provSel),
     provInfo,
@@ -717,30 +729,35 @@ export function renderTariff(body, ctx) {
     const m = s.supplier.meters[mp.id] || {};
     return { mp, ap: numIn(m.ap, 'wie oben'), gp: numIn(m.gp, 'wie oben') };
   }) : [];
+  for (const x of perMeter) { fillMoney(x.ap, (s.supplier.meters[x.mp.id] || {}).ap); fillMoney(x.gp, (s.supplier.meters[x.mp.id] || {}).gp); }
+  const vat = vatSwitch(() => [apIn, gpIn, ap1In, rabattIn, ctIn, dgpIn, ...perMeter.flatMap((x) => [x.ap, x.gp])]);
   let meterType = s.meterType || 'three';
   const typeBtns = [['three', 'Drehstrom (3 Phasen)'], ['single', 'Wechselstrom (1 Phase)']].map(([id, label]) => h('button', {
     type: 'button', class: meterType === id ? 'on' : '', 'aria-pressed': meterType === id ? 'true' : 'false',
     onclick: (e) => { meterType = id; typeBtns.forEach((b) => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); },
   }, label));
   const saveSupplier = async () => {
+    const m = vat.mode();
+    const g = (inp) => grossOf(parseInput(inp), m);
     const next = {
       kind: tariffKind,
       ...(sinceIn.value ? { from: sinceIn.value } : {}),
-      ap: parseInput(apIn), gp: parseInput(gpIn),
-      ...(tariffKind === 'fixed' && parseInput(ap1In) != null ? { ap1: parseInput(ap1In) } : {}),
-      provider, ct: parseInput(ctIn), pct: parseInput(pctIn), dgp: parseInput(dgpIn), interval,
+      ap: g(apIn), gp: g(gpIn),
+      ...(tariffKind === 'fixed' && parseInput(ap1In) != null ? { ap1: g(ap1In) } : {}),
+      provider, ct: g(ctIn), pct: parseInput(pctIn), dgp: g(dgpIn), interval,
       gpOnce: tariffKind === 'dynamic' && onceIn.checked,
       ...(catalogId ? { catalog: catalogId } : {}),
     };
     if (tariffKind === 'fixed' && next.ap == null) { toast('Bitte den Arbeitspreis eintragen.'); return; }
-    if (next.ap1 != null && !next.from) { toast('Für den Neukundenpreis bitte eintragen, seit wann der Tarif gilt.'); return; }
+    if (next.ap1 != null && !next.from) { toast('Für den Neukundenrabatt bitte eintragen, seit wann der Tarif gilt.'); return; }
+    if (next.ap1 != null && next.ap != null && next.ap1 > next.ap) { toast('Der Preis im 1. Jahr ist höher als der Arbeitspreis. Bitte den Rabatt prüfen.'); return; }
     if (tariffKind === 'dynamic' && next.ct == null && !next.pct) { toast('Bitte den Aufschlag eintragen (Cent oder Prozent).'); return; }
     const history = s.supplier.history || [];
     if (next.from && history.some((x) => x.from >= next.from)) { toast('Ein früherer Tarif beginnt nach diesem Datum. Bitte die Daten prüfen.'); return; }
     const meters = {};
     for (const x of perMeter) {
-      const a = parseInput(x.ap), g = parseInput(x.gp);
-      if (a != null || g != null) meters[x.mp.id] = { ...(a != null ? { ap: a } : {}), ...(g != null ? { gp: g } : {}) };
+      const a = g(x.ap), gg = g(x.gp);
+      if (a != null || gg != null) meters[x.mp.id] = { ...(a != null ? { ap: a } : {}), ...(gg != null ? { gp: gg } : {}) };
     }
     s.supplier = { all: next, meters, ...(history.length ? { history } : {}) };
     s.contract = { ...(s.contract || {}), supplier: nameIn.value.trim() };
@@ -751,7 +768,7 @@ export function renderTariff(body, ctx) {
     await ctx.refreshUsage();
     ctx.renderPage();
   };
-  body.append(section('Dein Stromlieferant', 'Nur der Energiepreis, ohne Netzkosten. Preise brutto, so wie sie im Vertrag oder auf dem Preisblatt stehen.',
+  body.append(section('Dein Stromlieferant', 'Nur der Energiepreis, ohne Netzkosten, so wie er im Vertrag oder auf dem Preisblatt steht.',
     s.pricePerKwh != null ? h('p', { class: 'note note--warn', text: `Bisher war ein Gesamtpreis von ${num(s.pricePerKwh * 100, 2)} ct/kWh eingetragen. Netzblick rechnet die Netzkosten jetzt selbst; trag hier nur noch den Preis deines Lieferanten ein.` }) : null,
     h('div', { class: 'form form--inline' },
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openCatalogPicker({
@@ -765,15 +782,16 @@ export function renderTariff(body, ctx) {
           if (v.kind === 'dynamic') {
             provider = 'other';
             provSel.value = 'other';
-            ctIn.value = v.ct != null ? String(v.ct) : '';
+            fillMoney(ctIn, v.ct, vat.mode());
             pctIn.value = String(v.pct || 0);
-            dgpIn.value = v.dgp != null ? String(v.dgp) : '';
+            fillMoney(dgpIn, v.dgp, vat.mode());
             setInterval_(v.interval);
             provInfo.textContent = `Aus der Tarifliste: ${supplierName} ${tariff.name}.`;
           } else {
-            apIn.value = String(v.ap);
-            gpIn.value = v.gp != null ? String(v.gp) : '';
-            ap1In.value = v.ap1 != null ? String(v.ap1) : '';
+            fillMoney(apIn, v.ap, vat.mode());
+            fillMoney(gpIn, v.gp, vat.mode());
+            fillMoney(ap1In, v.ap1, vat.mode());
+            syncFromAp1();
           }
           nameIn.value = `${supplierName} ${tariff.name}`;
           sinceIn.value = date;
@@ -782,6 +800,7 @@ export function renderTariff(body, ctx) {
         },
       }) }, icon('list'), 'Tarif aus der Liste wählen'),
       h('div', { class: 'field' }, h('span', { text: 'Tarif' }), h('div', { class: 'seg seg--small' }, ...tariffBtns)),
+      vat.el,
       h('label', { class: 'field' }, h('span', { text: 'Lieferant (optional)' }), nameIn),
       kpSupplier ? h('p', { class: 'hint', text: contract.supplier && contract.supplier.toLowerCase() !== kpSupplier.toLowerCase()
         ? `Bei Netz Burgenland als Lieferant gemeldet: ${kpSupplier}. Weicht das ab, läuft ein Wechsel oft noch.`
@@ -1418,19 +1437,22 @@ function edaSoon() {
 export function renderFeedin(body, ctx) {
   const { state } = ctx;
   const pv = state.mps.filter((m) => m.flows.feedin);
-  body.append(h('p', { class: 'page-lead', text: 'Was deine PV-Anlage ins Netz liefert, was du dafür bekommst und was in deine Energiegemeinschaft fließt.' }));
   if (pv.length) {
+    body.append(h('p', { class: 'page-lead', text: 'Was deine PV-Anlage ins Netz liefert, was du dafür bekommst und was andere Abnehmer zahlen würden.' }));
     body.append(renderFeedinTariff(ctx));
     body.append(renderFeedinCompare(ctx));
-    body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('chart'),
+    body.append(h('section', { class: 'panel', 'data-x': '' }, h('div', { class: 'row-link' }, icon('chart'),
       h('span', { text: 'Einspeisung als Diagramm, Tag für Tag oder je Viertelstunde.' }),
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.showFeedin() }, 'Ansehen'))));
-    body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('piggy'),
+    body.append(h('section', { class: 'panel', 'data-x': '' }, h('div', { class: 'row-link' }, icon('piggy'),
       h('span', { text: 'Lohnt sich ein Speicher? Mit deiner echten Einspeisung durchgerechnet.' }),
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.goto('pv') }, 'Rechnen'))));
   } else {
-    body.append(section('Keine Einspeisewerte', null,
-      h('p', { class: 'panel-text', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine PV-Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann trägst du deinen Einspeisetarif ein, auch frühere, und Netzblick zeigt dir den Erlös.' }),
+    // Ganz oben und deutlich: warum es hier nichts einzustellen gibt
+    body.append(h('div', { class: 'callout', role: 'note' }, icon('sun'),
+      h('h2', { text: 'Keine PV-Anlage in deinem Konto' }),
+      h('p', { text: 'Netz Burgenland meldet für deine Zählpunkte keine Einspeisung. Darum kannst du hier keinen Einspeisetarif einstellen und keinen Erlös sehen. Bekommt deine PV-Anlage einen Einspeisezählpunkt, erscheint alles hier von selbst.' }),
+      h('p', { text: 'Unten siehst du, was die Abnehmer gerade für Strom vom Dach zahlen.' }),
       h('button', { class: 'btn', type: 'button', onclick: () => ctx.goto('pv') }, icon('sun'), 'Lohnt sich eine PV-Anlage?')));
     body.append(renderFeedinCompare(ctx));
   }
@@ -1444,14 +1466,19 @@ export function renderFeedin(body, ctx) {
       comms.push(c);
     }
   }
-  body.append(section('Abgabe an die Energiegemeinschaft', comms.length
+  const commBox = section('Abgabe an die Energiegemeinschaft', comms.length
     ? 'Wie viel deiner Einspeisung je Gemeinschaft an die Mitglieder geht. Diese Mengen gibt es nur im EDA-Portal.'
     : 'Gibst du Strom an eine Energiegemeinschaft (EEG oder BEG) ab, zeigt Netzblick hier, wie viel je Gemeinschaft. Diese Mengen gibt es nur im EDA-Portal.',
     ...(comms.length
       ? comms.map((c) => h('div', { class: 'ec-mini' }, h('b', { text: ecTypeLabel(c.type) }), communityFlows(c)))
       : [communityFlows({ direction: 'Einspeisung' })]),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => ctx.goto('community') }, icon('community'), 'Zur Energiegemeinschaft')));
-  body.append(edaSoon());
+    h('button', { class: 'link-btn', type: 'button', onclick: () => ctx.goto('community') }, icon('community'), 'Zur Energiegemeinschaft'));
+  // In der einfachen Ansicht nur mit Energiegemeinschaft
+  if (!comms.length) commBox.setAttribute('data-x', '');
+  body.append(commBox);
+  const soon = edaSoon();
+  soon.setAttribute('data-x', '');
+  body.append(soon);
 }
 
 export function renderCommunity(body, ctx) {

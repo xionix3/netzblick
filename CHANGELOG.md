@@ -5,6 +5,18 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.15.1] – 2026-12-03
+
+### Neu
+- **Preise inkl. oder exkl. USt eingeben:** Umschalter bei deinem Stromlieferanten, bei früheren Tarifen und eigenen Angeboten. Netzblick rechnet um und speichert brutto.
+- **Neukundenrabatt im 1. Jahr:** eigenes Feld für den Rabatt (z. B. 6 ct); den Preis im 1. Jahr rechnet Netzblick aus und verwendet ihn zwölf Monate ab „Gilt seit“.
+- **Einspeisung auch in der einfachen Ansicht:** Menüpunkt immer sichtbar; dort die besten Einspeisetarife im Netzgebiet und „Alle Tarife anzeigen“. Ohne PV-Anlage steht ganz oben deutlich, warum es nichts einzustellen gibt.
+- **Mehr Einspeisetarife:** Burgenland Energie SET1 2.0 für Gewerbe, EVN Mega, HOFER GRÜNSTROM, eFriends, W.E.B, X-POWR, smartENERGY, Kelag Sonnenplus Smart, VERBUND, TIWAG, IKB, Energie Ried, E-Werk Gösting, Stadtwerke Kapfenberg und Amstetten, AAE, Gutmann, Drei, go green, Lidl, Unsere Wasserkraft. Wo die Formel aus einem Vergleich stammt, steht das dabei.
+- Über dem Vergleich steht, bei welchem Abnehmer du am meisten bekommen hättest.
+
+### Behoben
+- Tarifliste: VERBUND V-Strom ÖSTERREICH hatte für Oktober und November den Neukundenrabatt nicht und ab Mitte Oktober den alten Preis.
+
 ## [1.15.0] – 2026-12-03
 
 ### Neu
