@@ -2489,7 +2489,7 @@
      ],
      "src": "https://web.archive.org/web/20260831143733/https://www.verbund.com/de/privat/strom/verbund-strom",
      "from": "2026-08-31",
-     "to": "2026-10-31"
+     "to": "2026-10-15"
     },
     {
      "ap": 18,
@@ -2500,9 +2500,11 @@
       "2026-12-02"
      ],
      "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
-     "from": "2026-11-01",
+     "from": "2026-10-16",
      "approx": true,
-     "to": "2026-12-02"
+     "to": "2026-12-02",
+     "ap1": 12,
+     "note": "Rabatt und Beginn nach einem Kundenvertrag vom 16. 10. 2026 nachgetragen"
     },
     {
      "ap": 18,
