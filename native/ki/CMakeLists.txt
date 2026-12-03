@@ -14,6 +14,12 @@ set(KI_LLAMA_TAG "b12949" CACHE STRING "llama.cpp-Version")
 # x86: avx2 (übliche Rechner seit 2013) oder compat (ältere/kleine CPUs)
 set(KI_X86 "avx2" CACHE STRING "avx2 | compat")
 
+# 32-Bit-Android: nur eine Platzhalter-Bibliothek, damit die App für diese Geräte im Play Store bleibt
+if (ANDROID AND NOT (ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64"))
+  add_library(netzblick_abi SHARED abi_stub.c)
+  return()
+endif()
+
 include(FetchContent)
 
 macro(ki_set name value)

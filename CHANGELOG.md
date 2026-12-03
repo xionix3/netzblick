@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.13.2] – 2026-12-03
+
+### Behoben
+- **Ältere Geräte:** 1.13.1 hätte Google Play nur noch auf 64-Bit-Geräten angeboten. Jetzt läuft Netzblick wieder auf allen bisherigen Geräten; auf 32-Bit-Geräten antwortet der Daten-Chat, den KI-Chat gibt es dort nicht.
+
 ### Geändert
 - **Modellwechsel bei wenig Platz:** Reicht der freie Speicher nicht für das bisherige und das neue Sprachmodell, entfernt Netzblick zuerst das bisherige und lädt dann das neue. Bis dahin antwortet der Daten-Chat.
 

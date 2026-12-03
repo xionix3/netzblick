@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Version: wird beim Release aus dem Git-Tag gesetzt (-PappVersionName=1.2.3 -PappVersionCode=10203)
-def appVersionName = (project.findProperty('appVersionName') ?: '1.13.1').toString()
-def appVersionCode = Integer.parseInt((project.findProperty('appVersionCode') ?: '11301').toString())
+def appVersionName = (project.findProperty('appVersionName') ?: '1.13.2').toString()
+def appVersionCode = Integer.parseInt((project.findProperty('appVersionCode') ?: '11302').toString())
 
 // Release-Signatur: über Umgebungsvariablen (GitHub-Secrets im Release-Workflow).
 // Fehlen sie, wird mit dem Debug-Schlüssel aus dem Projekt signiert (nur für Tests geeignet).
@@ -19,10 +19,11 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // Lokale KI (native/ki, llama.cpp): nur 64-Bit-Prozessoren; andere Geräte bekommen den Daten-Chat
+        // Lokale KI (native/ki, llama.cpp): nur 64-Bit-Prozessoren; 32-Bit bekommt eine Platzhalter-Bibliothek
+        // (sonst bietet Google Play die App diesen Geräten nicht mehr an) und den Daten-Chat
         externalNativeBuild {
             cmake {
-                abiFilters 'arm64-v8a', 'x86_64'
+                abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a', 'x86'
                 arguments '-DCMAKE_BUILD_TYPE=Release', '-DANDROID_STL=c++_shared'
             }
         }
