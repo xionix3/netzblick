@@ -47,11 +47,12 @@ export async function kiWatch({ progress, done }) {
   await listen('ki-download-done', (e) => done && done({ error: e.payload.error || null, paused: !!e.payload.paused }));
 }
 
-/** Modell im Hintergrund laden oder fortsetzen (≈ 2,4 GB); kehrt sofort zurück */
+/** Modell im Hintergrund laden oder fortsetzen (≈ 2,4 GB); kehrt sofort zurück.
+ *  → {removedOld}: bei zu wenig Platz wurde das bisherige Modell vorher entfernt */
 export async function kiDownload() {
   const args = { url: MODEL.url, sha256: MODEL.sha256, size: MODEL.size, id: MODEL.id };
-  if (KiPlugin) return KiPlugin.download(args);
-  return tauri('ki_download', args);
+  if (KiPlugin) { const r = await KiPlugin.download(args); return { removedOld: !!(r && r.removedOld) }; }
+  return { removedOld: !!(await tauri('ki_download', args)) };
 }
 
 /** Pausieren: Geladenes bleibt, Fortsetzen lädt nur den Rest */

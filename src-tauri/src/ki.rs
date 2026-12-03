@@ -162,14 +162,40 @@ struct Done {
 
 /// Download im Hintergrund starten oder fortsetzen; kehrt sofort zurück. Ende: Ereignis „ki-download-done“.
 #[tauri::command]
-pub fn ki_download(app: AppHandle, ki: State<'_, Ki>, url: String, sha256: String, size: u64, id: String) -> Result<(), String> {
+pub fn ki_download(app: AppHandle, ki: State<'_, Ki>, url: String, sha256: String, size: u64, id: String) -> Result<bool, String> {
     let parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
     if parsed.host_str() != Some("huggingface.co") || !download_allowed(&parsed) {
         return Err("Download-Adresse nicht erlaubt".into());
     }
-    model_file(&app, &id)?;
+    let model = model_file(&app, &id)?;
+    if ki.downloading.load(Ordering::SeqCst) {
+        return Ok(false);
+    }
+    // zu wenig Platz für ein neues Modell: das bisherige zuerst entfernen, dann das neue laden
+    let have = std::fs::metadata(part_file(&model)).map(|m| m.len()).unwrap_or(0);
+    let need = size.saturating_sub(have) + 300_000_000;
+    let folder = dir(&app)?;
+    let mut removed_old = false;
+    if size > 0 && fs2::available_space(&folder).map(|f| f < need).unwrap_or(false) {
+        if other_model(&app, &id).is_some() {
+            ki.shutdown();
+            let keep = format!("{id}.gguf");
+            if let Ok(entries) = std::fs::read_dir(&folder) {
+                for e in entries.flatten() {
+                    let n = e.file_name().to_string_lossy().to_string();
+                    if n.ends_with(".gguf") && n != keep {
+                        let _ = std::fs::remove_file(e.path());
+                    }
+                }
+            }
+            removed_old = true;
+        }
+        if fs2::available_space(&folder).map(|f| f < need).unwrap_or(false) {
+            return Err(format!("Zu wenig freier Speicher: es braucht etwa {:.1} GB", need as f64 / 1e9));
+        }
+    }
     if ki.downloading.swap(true, Ordering::SeqCst) {
-        return Ok(());
+        return Ok(removed_old);
     }
     ki.cancel.store(false, Ordering::SeqCst);
     if let Ok(mut e) = ki.dl_error.lock() {
@@ -191,7 +217,7 @@ pub fn ki_download(app: AppHandle, ki: State<'_, Ki>, url: String, sha256: Strin
         }
         let _ = handle.emit("ki-download-done", Done { error, paused });
     });
-    Ok(())
+    Ok(removed_old)
 }
 
 async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size: u64, id: &str) -> Result<(), String> {

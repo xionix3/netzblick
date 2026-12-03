@@ -17,6 +17,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Lokale KI für „Frag den Geist“: Sprachmodell (GGUF) im Hintergrund laden (KiDownload) und auf dem Gerät rechnen.
@@ -114,9 +115,29 @@ public class KiPlugin extends Plugin {
             return;
         }
         if (KiDownload.running) { call.resolve(); return; }
+        boolean removedOld = false;
         try {
-            KiDownload.start(getContext(), url, sha, size, id);
-            call.resolve();
+            // zu wenig Platz für ein neues Modell: das bisherige zuerst entfernen, dann das neue laden
+            Context c = getContext();
+            File part = KiDownload.part(c, id);
+            long need = Math.max(0, size - (part.exists() ? part.length() : 0)) + 300_000_000L;
+            if (size > 0 && KiDownload.dir(c).getUsableSpace() < need && KiDownload.other(c, id) != null) {
+                if (KiNative.AVAILABLE) KiNative.stop();
+                worker.submit(() -> {
+                    if (KiNative.AVAILABLE && inited) KiNative.unload();
+                    loadedPath = null;
+                }).get(15, TimeUnit.SECONDS);
+                File[] fs = KiDownload.dir(c).listFiles();
+                if (fs != null) for (File f : fs) {
+                    if (f.getName().endsWith(".gguf") && !f.getName().equals(id + ".gguf")) { //noinspection ResultOfMethodCallIgnored
+                        f.delete(); }
+                }
+                removedOld = true;
+            }
+            KiDownload.start(c, url, sha, size, id);
+            JSObject r = new JSObject();
+            r.put("removedOld", removedOld);
+            call.resolve(r);
         } catch (Exception e) {
             call.reject(e.getMessage() != null ? e.getMessage() : "Download lässt sich nicht starten");
         }

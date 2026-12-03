@@ -5,6 +5,9 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Modellwechsel bei wenig Platz:** Reicht der freie Speicher nicht für das bisherige und das neue Sprachmodell, entfernt Netzblick zuerst das bisherige und lädt dann das neue. Bis dahin antwortet der Daten-Chat.
+
 ## [1.13.1] – 2026-12-03
 
 ### Geändert

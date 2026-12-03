@@ -839,8 +839,11 @@ async function startKiDownload() {
   Object.assign(kiDl, { running: true, paused: false, error: null, loaded: kiDl.loaded || (kiInfo && kiInfo.partBytes) || 0 });
   kiDlTick();
   try {
-    await ki.kiDownload();
-    toast('Das Sprachmodell lädt im Hintergrund. Du kannst Netzblick normal weiter verwenden.');
+    const r = await ki.kiDownload();
+    kiInfo = null;
+    toast(r.removedOld
+      ? 'Für das neue Sprachmodell war zu wenig Platz: Das bisherige ist entfernt. Bis das neue geladen ist, antwortet der Daten-Chat.'
+      : 'Das Sprachmodell lädt im Hintergrund. Du kannst Netzblick normal weiter verwenden.');
   } catch (e) {
     Object.assign(kiDl, { running: false, paused: true, error: e.message || 'Download lässt sich nicht starten' });
     kiDlTick();
@@ -908,7 +911,7 @@ function kiSettingsBox() {
     } else if (s.installed) {
       box.append(h('p', { class: 'hint', text: `Sprachmodell ist auf dem Gerät (${gb(ki.MODEL.size)}).` }));
     } else if (s.otherInstalled) {
-      box.append(h('p', { class: 'hint', text: `Es gibt ein neues Sprachmodell (${ki.MODEL.name}, ${gb(ki.MODEL.size)}). Bis es geladen ist, antwortet das bisherige; danach wird das alte entfernt.` }),
+      box.append(h('p', { class: 'hint', text: `Es gibt ein neues Sprachmodell (${ki.MODEL.name}, ${gb(ki.MODEL.size)}). Bis es geladen ist, antwortet das bisherige; danach wird das alte entfernt. Reicht der Platz nicht für beide, wird das alte vorher entfernt.` }),
         h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, 'Neues Modell laden'));
     } else {
       if (kiDl.error) box.append(h('p', { class: 'hint hint--warn', text: kiDl.error }));
