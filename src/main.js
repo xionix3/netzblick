@@ -682,7 +682,10 @@ function renderRatgeber() {
       h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings() }, 'Anpassen')),
     h('div', { class: 'tip-actions helper-actions' },
       h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => openSparcheck() }, 'Sparcheck starten'),
-      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Geist')),
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openFragen() }, 'Frag den Geist'),
+      kiInfo && kiInfo.supported && !kiInfo.installed && !kiInfo.otherInstalled && !kiDl.running
+        ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openSheet('KI-Chat', h('div', { class: 'helper' }, kiSettingsBox({ heading: false }))) }, kiDl.paused && kiDl.loaded > 0 ? 'KI-Download fortsetzen' : 'KI-Chat einrichten')
+        : null),
     list.length ? null : h('p', { class: 'hint', text: 'Gerade nichts Dringendes. Der Ratgeber meldet sich, sobald sich etwas lohnt.' }),
     list.length ? h('div', { class: 'tip-list' }, ...list.slice(0, isSimple() ? 1 : 3).map((t) => h('div', { class: `tip tip--p${t.prio}` },
       h('p', { class: 'tip-title', text: t.title }),
@@ -824,6 +827,7 @@ async function initKi() {
         toast('Der Geist ist bereit: Der KI-Chat ist eingeschaltet.');
       }
       kiDlTick();
+      renderRatgeber();
     },
   }).catch(() => {});
   const s = await kiState(true);
@@ -831,11 +835,15 @@ async function initKi() {
   if (s.downloading) Object.assign(kiDl, { running: true, loaded: s.dlLoaded || s.partBytes, total: s.dlTotal || ki.MODEL.size });
   else if (s.partBytes > 0 && !s.installed) Object.assign(kiDl, { paused: true, loaded: s.partBytes, total: ki.MODEL.size, error: s.error });
   kiDlTick();
+  renderRatgeber();
   // Am Computer: KI-Chat ist Standard, das Modell lädt gleich im Hintergrund (außer pausiert oder entfernt)
   if (isDesktop && state.settings.kiAuto !== false && !s.installed && !s.downloading) {
     if (state.settings.kiChat == null) { state.settings.kiChat = true; saveSettings(state.settings); }
     if (state.settings.kiChat) startKiDownload();
+    return;
   }
+  // Am Handy: einmal anbieten, später über den Ratgeber
+  if (!isDesktop && !s.installed && !s.otherInstalled && !s.downloading && !(s.partBytes > 0)) offerKi().catch(() => {});
 }
 
 async function startKiDownload() {
@@ -844,6 +852,7 @@ async function startKiDownload() {
   await askNotifications().catch(() => {});
   Object.assign(kiDl, { running: true, paused: false, error: null, loaded: kiDl.loaded || (kiInfo && kiInfo.partBytes) || 0 });
   kiDlTick();
+  renderRatgeber();
   try {
     const r = await ki.kiDownload();
     kiInfo = null;
@@ -862,6 +871,7 @@ async function pauseKiDownload() {
   await ki.kiPause().catch(() => {});
   Object.assign(kiDl, { running: false, paused: true });
   kiDlTick();
+  renderRatgeber();
 }
 
 /** kleine Leiste unten: Fortschritt, Pausieren/Fortsetzen; tippen öffnet den KI-Bereich */
@@ -883,6 +893,42 @@ function renderKiBar() {
       : h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, 'Fortsetzen'));
 }
 
+/** Hinweis auf die Gemma-Nutzungsbedingungen (beim Laden des Modells) */
+function kiTermsHint() {
+  return h('p', { class: 'hint' }, 'Gemma wird unter den ',
+    h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.terms) }, 'Gemma-Nutzungsbedingungen'),
+    ' bereitgestellt; mit dem Laden stimmst du ihnen und der ',
+    h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.prohibited) }, 'Richtlinie zur unzulässigen Nutzung'),
+    ' zu.');
+}
+
+/** Am Handy beim ersten Start (einmal): KI-Chat anbieten; später jederzeit über den Ratgeber */
+async function offerKi() {
+  if (state.settings.kiOffered) return;
+  // andere Fenster (z. B. das Sparcheck-Angebot) zuerst fertig werden lassen
+  for (let i = 0; i < 90 && !$('scrim').hidden; i++) await new Promise((r) => setTimeout(r, 2000));
+  if (!$('scrim').hidden || state.settings.kiOffered) return;
+  state.settings.kiOffered = true;
+  saveSettings(state.settings);
+  const c = navigator.connection;
+  const cellular = !!(c && (c.type === 'cellular' || c.saveData));
+  openSheet('Der Geist kann mehr', h('div', { class: 'helper' },
+    h('div', { class: 'with-geist with-geist--big' }, geist({ size: 120, full: true }),
+      h('p', { text: `Dein Handy schafft den KI-Chat: Ich plaudere frei mit dir, erkläre deine Zahlen und gebe Tipps. Dafür lade ich einmalig ein Sprachmodell (${gb(ki.MODEL.size)}). Es läuft nur auf deinem Handy, deine Daten verlassen es nicht.` })),
+    h('p', { class: 'hint', text: cellular
+      ? 'Du bist gerade im Mobilfunknetz. Besser später im WLAN laden: im Ratgeber unter „KI-Chat einrichten“.'
+      : 'Der Download läuft im Hintergrund, auch wenn du Netzblick schließt, und lässt sich jederzeit pausieren. Du bekommst Bescheid, wenn der Geist bereit ist.' }),
+    kiTermsHint(),
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); toast('Jederzeit im Ratgeber unter „KI-Chat einrichten“.'); } }, 'Später'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+        closeSheet();
+        state.settings.kiChat = true;
+        saveSettings(state.settings);
+        startKiDownload();
+      } }, 'Jetzt laden'))));
+}
+
 /** KI-Bereich in den Einstellungen des Geists: Hinweis, Schalter, Modell laden, pausieren, aktualisieren, entfernen */
 function kiSettingsBox({ heading = true } = {}) {
   const head = () => (heading ? h('h3', { text: 'KI-Chat' }) : null);
@@ -899,11 +945,7 @@ function kiSettingsBox({ heading = true } = {}) {
       return;
     }
     box.append(h('p', { class: 'hint', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem ${isDesktop ? 'Computer' : 'Gerät'}, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, etwa ${gb(ki.MODEL.size)} von Hugging Face, im Hintergrund und jederzeit pausierbar. Die Zahlen rechnet weiter Netzblick; die KI kann sich trotzdem irren.` }),
-      h('p', { class: 'hint' }, 'Gemma wird unter den ',
-        h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.terms) }, 'Gemma-Nutzungsbedingungen'),
-        ' bereitgestellt; mit dem Laden stimmst du ihnen und der ',
-        h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.prohibited) }, 'Richtlinie zur unzulässigen Nutzung'),
-        ' zu.'));
+      kiTermsHint());
     const usable = s.installed || s.otherInstalled;
     box.append(h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),

@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.13.4] – 2026-12-03
+
+### Geändert
+- **KI-Chat am Handy:** Beim ersten Start bietet der Geist den KI-Chat an („Der Geist kann mehr“), mit Hinweis auf Größe, Download im Hintergrund und, im Mobilfunknetz, der Empfehlung, besser im WLAN zu laden. Wer „Später“ wählt, findet im Ratgeber den Knopf „KI-Chat einrichten“ (bzw. „KI-Download fortsetzen“), bis das Modell geladen ist.
+
 ## [1.13.3] – 2026-12-03
 
 ### Geändert

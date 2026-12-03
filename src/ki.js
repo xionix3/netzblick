@@ -13,6 +13,8 @@ const KiPlugin = isNative && !isIOS ? registerPlugin('Ki') : null;
 // Vorführung im Browser (?ki=demo): tut so, als gäbe es die KI, für Oberflächentests ohne Modell
 const DEMO = !KiPlugin && !isDesktop && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ki') === 'demo';
 const available = !!KiPlugin || isDesktop || DEMO;
+/** Vorführung im Browser (?ki=demo) */
+export const kiIsDemo = DEMO;
 const demo = { installed: false, running: false, loaded: 0, timer: null, progress: null, done: null };
 function demoTick() {
   demo.loaded = Math.min(MODEL.size, demo.loaded + MODEL.size / 20);
