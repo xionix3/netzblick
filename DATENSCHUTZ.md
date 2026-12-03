@@ -67,7 +67,7 @@ Wenn du „CSV teilen“ verwendest, erzeugt die App eine Datei mit den angezeig
 
 ## Berechtigungen
 
-Netzblick benötigt die Berechtigung **Internet**, um die Portale zu erreichen. Für die Erinnerung an Rabatt- oder Bindungsende und an günstige Stunden fragt die App einmal nach **Benachrichtigungen**; die Erinnerung wird nur auf deinem Gerät geplant. Damit sie einen Neustart übersteht, darf die App den Neustart des Geräts empfangen.
+Netzblick benötigt die Berechtigung **Internet**, um die Portale zu erreichen. Für die Erinnerung an Rabatt- oder Bindungsende und an günstige Stunden fragt die App einmal nach **Benachrichtigungen**; die Erinnerung wird nur auf deinem Gerät geplant. Damit sie einen Neustart übersteht, darf die App den Neustart des Geräts empfangen. Für den Download des KI-Modells prüft die App, ob eine Netzverbindung besteht, zeigt den Fortschritt als Benachrichtigung und darf ihn ab Android 14 als vom Nutzer gestartete Datenübertragung im Hintergrund fortführen.
 
 Netzpreise, Abgaben und Kontaktdaten von Netz Burgenland sind fest in der App hinterlegt; dafür werden keine Daten übertragen. Links zu Telefon, E-Mail, Karten oder Webseiten öffnen die jeweilige App auf deinem Gerät.
 
