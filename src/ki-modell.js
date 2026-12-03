@@ -1,9 +1,13 @@
-// Sprachmodell für den KI-Chat: Qwen2.5-1.5B-Instruct (Apache 2.0) im GGUF-Format, 4-Bit (Q4_K_M).
+// Sprachmodell für den KI-Chat: Gemma 3 4B (Google), quantisierungsbewusst trainiert, 4 Bit (Q4_0), GGUF.
 // Fest auf eine Version (Commit) gepinnt und per SHA-256 geprüft, damit sich die Datei nie unbemerkt ändert.
+// Verglichen mit Qwen2.5 1.5B/Qwen3 1.7B/4B, Gemma 3 1B/4B Q4_K_M und SmolLM3 3B (Workflow „KI prüfen“):
+// bestes Deutsch, übernimmt die Zahlen der App zuverlässig.
 export const MODEL = {
-  name: 'Qwen2.5 1.5B Instruct (Q4_K_M)',
-  license: 'Apache 2.0',
-  url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf',
-  size: 1117320736,
-  sha256: '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
+  name: 'Gemma 3 4B von Google',
+  license: 'Gemma-Nutzungsbedingungen',
+  terms: 'https://ai.google.dev/gemma/terms',
+  prohibited: 'https://ai.google.dev/gemma/prohibited_use_policy',
+  url: 'https://huggingface.co/unsloth/gemma-3-4b-it-qat-GGUF/resolve/165f274ab15d1c7c8fa8ba7336e64666f4d4151c/gemma-3-4b-it-qat-Q4_0.gguf',
+  size: 2370065536,
+  sha256: 'b4987b5c1da6e1443290cb16b046dc63cd38988a3db509841a7eed32e4d743d4',
 };

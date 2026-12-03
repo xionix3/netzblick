@@ -34,9 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name = "Ki")
 public class KiPlugin extends Plugin {
 
-    /** ab etwa 6 GB Arbeitsspeicher (Geräte mit 6 GB melden rund 5,5 GB) */
-    private static final long MIN_RAM = 5_300_000_000L;
-    private static final int CTX = 3072;
+    /** ab 8 GB Arbeitsspeicher (Geräte mit 8 GB melden rund 7,3 GB) */
+    private static final long MIN_RAM = 7_000_000_000L;
+    private static final int CTX = 2048;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean downloading = new AtomicBoolean(false);
@@ -62,7 +62,7 @@ public class KiPlugin extends Plugin {
 
     private String unsupportedReason() {
         if (!KiNative.AVAILABLE) return "Auf diesem Gerät gibt es nur den Daten-Chat (Prozessor wird nicht unterstützt).";
-        if (totalRam() < MIN_RAM) return "Für den KI-Chat braucht es mindestens 6 GB Arbeitsspeicher; hier antwortet der Daten-Chat.";
+        if (totalRam() < MIN_RAM) return "Für den KI-Chat braucht es ein Gerät mit mindestens 8 GB Arbeitsspeicher; hier antwortet der Daten-Chat.";
         return null;
     }
 

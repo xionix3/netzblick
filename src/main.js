@@ -830,7 +830,12 @@ function kiSettingsBox() {
       box.append(h('p', { class: 'hint', text: `${s.reason || 'Auf diesem Gerät antwortet der Daten-Chat.'} Der Daten-Chat rechnet trotzdem alle Fragen zu Verbrauch, Kosten und Spitzen aus deinen Daten.` }));
       return;
     }
-    box.append(h('p', { class: 'hint', 'data-info': '', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem Gerät, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, ${ki.MODEL.license}, etwa ${gb(ki.MODEL.size)} von Hugging Face.` }));
+    box.append(h('p', { class: 'hint', 'data-info': '', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem Gerät, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, etwa ${gb(ki.MODEL.size)} von Hugging Face. Die Zahlen rechnet weiter Netzblick; die KI kann sich trotzdem irren.` }),
+      h('p', { class: 'hint' }, 'Gemma wird unter den ',
+        h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.terms) }, 'Gemma-Nutzungsbedingungen'),
+        ' bereitgestellt; mit dem Laden stimmst du ihnen und der ',
+        h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.prohibited) }, 'Richtlinie zur unzulässigen Nutzung'),
+        ' zu.'));
     box.append(h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),
       h('span', { text: s.installed ? 'KI-Chat verwenden' : 'KI-Chat verwenden, sobald das Modell geladen ist' })));
@@ -986,6 +991,15 @@ function openGeistChat(first = null) {
     p.textContent = text;
     const btn = calc && calc.matched ? pageBtn(calc) : null;
     if (btn) p.after(btn);
+    // Melden (Vorgabe für KI-Inhalte im Play Store): Antwort ausblenden und an den Entwickler schicken
+    const report = h('button', { class: 'link-btn chat-report', type: 'button', onclick: () => {
+      const body = `Frage: ${q}\n\nAntwort der KI:\n${text}\n\nWas stimmt nicht?\n`;
+      p.textContent = 'Antwort ausgeblendet. Danke für die Meldung!';
+      report.remove();
+      if (btn) btn.remove();
+      Promise.resolve(openExternal(`mailto:patrick-schloegl@gmx.at?subject=${encodeURIComponent('Netzblick: KI-Antwort melden')}&body=${encodeURIComponent(body)}`)).catch(() => {});
+    } }, 'Antwort melden');
+    p.parentElement.append(report);
     history.push({ role: 'user', content: q }, { role: 'assistant', content: text });
     scroll();
     finish();

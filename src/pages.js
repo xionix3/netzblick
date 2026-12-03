@@ -437,6 +437,7 @@ export function renderInfo(body, ctx) {
     section('Datenschutz', null, list(
       isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses iPhones, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
       'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland. Für die Börsenpreise fragt Netzblick bei Energy-Charts nur Preiszone und Zeitraum ab, keine Daten über dich.',
+      'KI-Chat (falls eingeschaltet): Das Sprachmodell wird einmalig von Hugging Face geladen, dabei sieht Hugging Face nur deine IP-Adresse. Fragen und Antworten werden nur auf deinem Gerät gerechnet.',
       'Es gibt keinen eigenen Server, keine Werbung und keine Analyse.',
       'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',
     ),

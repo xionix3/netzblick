@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 2. Dezember 2026
+Stand: 3. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
 Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie fließen.
@@ -13,6 +13,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 - Wenn du den **PV-Rechner** verwendest, lädt die App Sonnendaten von **re.jrc.ec.europa.eu** (PVGIS, Gemeinsame Forschungsstelle der Europäischen Kommission). Abgefragt werden nur die Mitte deines Bundeslands, Dachneigung und Ausrichtung, nicht deine Adresse und keine Messwerte.
 - Die **Tarifliste** (öffentliche Preise der Lieferanten) lädt die App von **raw.githubusercontent.com** (GitHub). Dabei wird nichts über dich übertragen.
 - **Energiegemeinschaft in der Nähe** (Seite „Sparen“) öffnet auf deinen Tipp die Plattform „Strom verbindet“ des Klima- und Energiefonds (**stromverbindet.energiegemeinschaften.gv.at**) im Browser. Im Link steht die Postleitzahl deines Zählpunkts, sonst nichts.
+- **KI-Chat** (freiwillig, nur auf geeigneten Geräten): Schaltest du ihn ein, lädt die App einmalig ein Sprachmodell von **huggingface.co** (Hugging Face). Dabei sieht Hugging Face wie jeder Webserver deine IP-Adresse; es wird nichts über dich oder deinen Zähler übertragen. Fragen, Antworten und die dafür verwendeten Messwerte werden nur auf deinem Gerät gerechnet und verlassen es nicht.
 - Vom Kundenportal werden Daten nur **gelesen**. Die App ändert dort nichts.
 - Es gibt **keine Werbung, kein Tracking, keine Analyse- oder Absturzdienste** von Dritten.
 
@@ -31,6 +32,8 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 | Tarifliste der Lieferanten (öffentliche Preise) | Tarif wählen, Tarifvergleich | Zwischenspeicher auf deinem Gerät |
 | Kennzahlen für das Widget (Verbrauch gestern und im Monat, höchste Viertelstunde) | Anzeige am Startbildschirm (Android). Ist ein Widget eingerichtet und „Angemeldet bleiben“ aktiv, holt die App diese Werte etwa alle 4 Stunden im Hintergrund beim Smart-Meter-Portal, mit den verschlüsselt gespeicherten Zugangsdaten. | auf deinem Gerät |
 | Eigene Tarifangebote und Angaben im PV-Rechner (Anlagengröße, Kosten, Region) | Tarifvergleich und PV-Rechner auf der Seite Sparen | auf deinem Gerät |
+| Fragen und Antworten im Chat „Frag den Geist“ | Antworten aus deinen Daten, beim KI-Chat mit dem Sprachmodell auf dem Gerät | nur im Arbeitsspeicher, solange der Chat offen ist |
+| Sprachmodell für den KI-Chat (öffentliche Datei, etwa 2,4 GB) | KI-Chat | auf deinem Gerät, bis du es in den Einstellungen entfernst |
 
 Die Zugangsdaten werden nur an die Portale von Netz Burgenland übertragen, genauso wie bei der Anmeldung im Web-Portal.
 Bei der Abfrage der Börsenpreise sieht der Betreiber von api.energy-charts.info (Fraunhofer-Institut für Solare Energiesysteme ISE) wie jeder Webserver deine IP-Adresse; Zugangsdaten, Zählpunkte oder Messwerte werden dorthin nicht übertragen.
@@ -46,6 +49,10 @@ Für das Programm gilt dasselbe wie für die App, mit diesen Unterschieden:
 - Einmal am Tag fragt das Programm bei **api.github.com** nach, ob es eine neue Version gibt. Dabei sieht GitHub wie jeder Webserver deine IP-Adresse; Daten über dich oder deinen Zähler werden nicht übertragen.
 - Exportierte Dateien speicherst du selbst an einem Ort deiner Wahl.
 - Beim Deinstallieren unter Windows kannst du auswählen, dass auch die Programmdaten gelöscht werden. Gespeicherte Zugangsdaten entfernt „Abmelden“.
+
+## Antwort melden
+
+Unter jeder Antwort des KI-Chats kannst du „Antwort melden“ wählen. Die Antwort wird dann ausgeblendet, und dein E-Mail-Programm öffnet eine vorbereitete Nachricht mit Frage und Antwort an den Entwickler. Gesendet wird sie nur, wenn du sie selbst abschickst.
 
 ## CSV-Export
 

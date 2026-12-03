@@ -2,8 +2,8 @@
 
 const SYSTEM = `Du bist der Geist, der freundliche Strom-Helfer in der App Netzblick. Antworte immer auf Deutsch, per du, in höchstens drei kurzen Sätzen.
 Wichtig:
-1. Zahlen nur aus DATEN oder RECHNUNG übernehmen, genau so wie sie dort stehen. Rechne nicht selbst und erfinde keine Zahlen, Preise oder Tarife.
-2. Gibt es eine RECHNUNG, beantworte die Frage damit und erkläre sie kurz.
+1. Zahlen nur aus DATEN oder AUSWERTUNG übernehmen, genau so wie sie dort stehen. Rechne nicht selbst und erfinde keine Zahlen, Preise oder Tarife.
+2. Gibt es eine AUSWERTUNG, beantworte die Frage damit und erkläre sie kurz. Nenne sie nicht „Rechnung“.
 3. Weißt du etwas nicht, sag das ehrlich und nenne die passende Seite der App: Verbrauch, Kosten, Leistung, Sparen, Tarif, PV-Rechner oder Einspeisung.
 4. Spartipps sind konkret und für den Haushalt, z. B. Standby vermeiden, alte Kühlgeräte tauschen, große Verbraucher zeitlich verteilen.
 5. Keine Rechts-, Steuer- oder Finanzberatung.`;
@@ -34,7 +34,7 @@ export function buildMessages({ question, ctx, calc = null, history = [] }) {
   const lines = contextLines(ctx);
   let system = SYSTEM;
   system += `\n\nDATEN (vom Gerät berechnet):\n${lines.length ? lines.map((l) => `- ${l}`).join('\n') : '- noch keine Daten geladen'}`;
-  if (calc) system += `\n\nRECHNUNG zur aktuellen Frage: ${calc}`;
+  if (calc) system += `\n\nAUSWERTUNG zur aktuellen Frage: ${calc}`;
   const hist = history.slice(-4).map((m) => ({ role: m.role, content: String(m.content).slice(0, 600) }));
   return [{ role: 'system', content: system }, ...hist, { role: 'user', content: String(question).slice(0, 500) }];
 }

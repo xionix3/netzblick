@@ -12,15 +12,15 @@ test('KI: Anfrage enthält Regeln, Daten, Rechnung und kurzen Verlauf', () => {
   assert.match(m[0].content, /Erfinde keine Zahlen|erfinde keine Zahlen/);
   assert.match(m[0].content, /Monatsverbrauch in kWh: Nov 300/);
   assert.match(m[0].content, /Grundlast: 120 W/);
-  assert.match(m[0].content, /RECHNUNG zur aktuellen Frage: Im November 300 kWh\./);
+  assert.match(m[0].content, /AUSWERTUNG zur aktuellen Frage: Im November 300 kWh\./);
   assert.equal(m.length, 1 + 4 + 1, 'nur die letzten vier Verlaufsnachrichten');
   assert.deepEqual(m.at(-1), { role: 'user', content: 'Warum so viel?' });
 });
 
-test('KI: ohne Daten ein klarer Hinweis, ohne Rechnung kein RECHNUNG-Block', () => {
+test('KI: ohne Daten ein klarer Hinweis, ohne Auswertung kein AUSWERTUNG-Block', () => {
   const m = buildMessages({ question: 'Hallo', ctx: null });
   assert.match(m[0].content, /noch keine Daten geladen/);
-  assert.doesNotMatch(m[0].content, /RECHNUNG zur/);
+  assert.doesNotMatch(m[0].content, /AUSWERTUNG zur/);
   assert.deepEqual(contextLines(null), []);
 });
 
