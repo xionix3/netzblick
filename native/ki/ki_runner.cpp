@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
@@ -114,9 +115,11 @@ int main(int argc, char ** argv) {
         const float temp = req.value("temperature", 0.4f);
         int n_prompt = 0, n_out = 0;
         err.clear();
+        const auto t0 = std::chrono::steady_clock::now();
         const bool ok = engine.generate(msgs, max_tokens, temp, stop,
             [](const std::string & piece) { emit({{"t", piece}}); }, err, &n_prompt, &n_out);
-        if (ok) emit({{"done", true}, {"prompt", n_prompt}, {"out", n_out}, {"stopped", stop.load()}});
+        const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+        if (ok) emit({{"done", true}, {"prompt", n_prompt}, {"out", n_out}, {"ms", ms}, {"stopped", stop.load()}});
         else emit({{"error", err}});
     }
     reader.detach();

@@ -16,6 +16,8 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
+mod ki;
+
 /// Nur diese Server darf die Oberfläche ansprechen.
 const ALLOWED_HOSTS: &[&str] = &[
     "smartmeter.netzburgenland.at", // Smart-Meter-Portal
@@ -195,7 +197,8 @@ fn main() {
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(PendingUpdate::default());
+        .manage(PendingUpdate::default())
+        .manage(ki::Ki::default());
     if let Some(key) = UPDATER_PUBKEY.filter(|k| !k.trim().is_empty()) {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
     }
@@ -263,8 +266,21 @@ fn main() {
             save_text_file,
             open_external,
             update_check,
-            update_install
+            update_install,
+            ki::ki_status,
+            ki::ki_download,
+            ki::ki_cancel_download,
+            ki::ki_remove,
+            ki::ki_unload,
+            ki::ki_stop,
+            ki::ki_chat
         ])
-        .run(tauri::generate_context!())
-        .expect("Netzblick konnte nicht gestartet werden");
+        .build(tauri::generate_context!())
+        .expect("Netzblick konnte nicht gestartet werden")
+        .run(|app, event| {
+            // KI-Programm beim Beenden mitnehmen
+            if let tauri::RunEvent::Exit = event {
+                app.state::<ki::Ki>().shutdown();
+            }
+        });
 }

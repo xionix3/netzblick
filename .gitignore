@@ -7,3 +7,8 @@ test/*.png
 android/.idea/
 .idea/
 .preview/
+# KI: Bauordner und eingebettete Programme (entstehen in der CI)
+build-ki-*/
+src-tauri/binaries/
+ki.conf.json
+android/app/.cxx/

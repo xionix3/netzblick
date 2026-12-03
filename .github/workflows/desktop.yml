@@ -85,6 +85,43 @@ jobs:
         if: matrix.name == 'Linux'
         run: npm test
 
+      - name: KI-Programm bauen (native/ki, llama.cpp)
+        shell: bash
+        run: |
+          set -e
+          mkdir -p src-tauri/binaries
+          case "${{ matrix.name }}" in
+            Windows)
+              T=x86_64-pc-windows-msvc
+              for V in avx2 compat; do
+                cmake -S native/ki -B build-ki-$V -DKI_X86=$V
+                cmake --build build-ki-$V --config Release --target netzblick-ki -j 4
+              done
+              cp build-ki-avx2/Release/netzblick-ki.exe src-tauri/binaries/netzblick-ki-$T.exe
+              cp build-ki-compat/Release/netzblick-ki.exe src-tauri/binaries/netzblick-ki-compat-$T.exe
+              echo '{"bundle":{"externalBin":["binaries/netzblick-ki","binaries/netzblick-ki-compat"]}}' > ki.conf.json
+              ;;
+            Linux)
+              T=x86_64-unknown-linux-gnu
+              for V in avx2 compat; do
+                cmake -S native/ki -B build-ki-$V -DCMAKE_BUILD_TYPE=Release -DKI_X86=$V
+                cmake --build build-ki-$V --target netzblick-ki -j 4
+              done
+              cp build-ki-avx2/netzblick-ki src-tauri/binaries/netzblick-ki-$T
+              cp build-ki-compat/netzblick-ki src-tauri/binaries/netzblick-ki-compat-$T
+              echo '{"bundle":{"externalBin":["binaries/netzblick-ki","binaries/netzblick-ki-compat"]}}' > ki.conf.json
+              ;;
+            macOS)
+              cmake -S native/ki -B build-ki-arm -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+              cmake --build build-ki-arm --target netzblick-ki -j 4
+              cmake -S native/ki -B build-ki-x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DKI_X86=avx2
+              cmake --build build-ki-x64 --target netzblick-ki -j 4
+              lipo -create build-ki-arm/netzblick-ki build-ki-x64/netzblick-ki -output src-tauri/binaries/netzblick-ki-universal-apple-darwin
+              echo '{"bundle":{"externalBin":["binaries/netzblick-ki"]}}' > ki.conf.json
+              ;;
+          esac
+          ls -la src-tauri/binaries
+
       - name: Programm bauen
         shell: bash
         env:
@@ -96,10 +133,11 @@ jobs:
           PUBKEY="$(node -p "(require('./src-tauri/tauri.conf.json').plugins?.updater?.pubkey || '').trim()")"
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$PUBKEY" ]; then
             echo "Mit Update-Dateien (signiert)"
-            npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+            node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('ki.conf.json','utf8'));c.bundle.createUpdaterArtifacts=true;fs.writeFileSync('ki.conf.json',JSON.stringify(c))"
+            npx tauri build ${{ matrix.args }} --config ki.conf.json
           else
             echo "Ohne Update-Dateien (kein Schlüssel)"
-            npx tauri build ${{ matrix.args }}
+            npx tauri build ${{ matrix.args }} --config ki.conf.json
           fi
 
       - name: Dateien benennen

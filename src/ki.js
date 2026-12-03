@@ -62,7 +62,7 @@ export function kiStop() {
 
 let seq = 0;
 /** Antwort erzeugen; onToken(stück) für die Anzeige während des Schreibens. → ganzer Text */
-export async function kiGenerate(messages, onToken, { maxTokens = 320, temperature = 0.4 } = {}) {
+export async function kiGenerate(messages, onToken, { maxTokens = 260, temperature = 0.3 } = {}) {
   const id = ++seq;
   if (KiPlugin) {
     const h = await KiPlugin.addListener('kiToken', (e) => { if (e.id === id && onToken) onToken(e.t); });

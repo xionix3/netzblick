@@ -27,5 +27,5 @@ const cases = [
 ];
 
 for (const c of cases) {
-  process.stdout.write(JSON.stringify({ messages: buildMessages({ question: c.q, ctx, calc: c.calc }), max_tokens: 220, temperature: 0.4 }) + '\n');
+  process.stdout.write(JSON.stringify({ messages: buildMessages({ question: c.q, ctx, calc: c.calc }), max_tokens: 200, temperature: 0.3 }) + '\n');
 }

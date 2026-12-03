@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         // Eigene Plugins müssen vor super.onCreate registriert werden
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
+        registerPlugin(KiPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

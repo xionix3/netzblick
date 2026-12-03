@@ -1,54 +1,83 @@
-# Prüft die lokale KI: Programm bauen, Modell laden und Prüfsumme vergleichen, Beispielfragen beantworten.
+# Prüft die lokale KI: Programm bauen, Modell laden (Prüfsumme), Beispielfragen beantworten.
+# Ohne Eingaben: das Modell aus src/ki-modell.js. Mit „vergleich“: mehrere Kandidaten nebeneinander.
 name: KI prüfen
 
 on:
   workflow_dispatch:
+    inputs:
+      vergleich:
+        description: 'Mehrere Modelle vergleichen'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  probe:
+  bauen:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-
       - name: KI-Programm bauen
         run: |
           cmake -S native/ki -B /tmp/ki -DCMAKE_BUILD_TYPE=Release -DKI_X86=avx2
           cmake --build /tmp/ki --target netzblick-ki -j 4
-          ls -la /tmp/ki/netzblick-ki
+      - uses: actions/upload-artifact@v6
+        with:
+          name: netzblick-ki
+          path: /tmp/ki/netzblick-ki
+          retention-days: 1
 
-      - name: Modell laden und prüfen
+  probe:
+    needs: bauen
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        modell: ${{ fromJSON(inputs.vergleich && '["app","unsloth/Qwen3-4B-Instruct-2507-GGUF","unsloth/gemma-3-4b-it-GGUF","unsloth/Qwen3-1.7B-GGUF","unsloth/gemma-3-1b-it-GGUF","ggml-org/SmolLM3-3B-GGUF"]' || '["app"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v7
+        with:
+          name: netzblick-ki
+          path: /tmp/ki
+      - name: Modell laden
+        env:
+          MODELL: ${{ matrix.modell }}
         run: |
-          URL="$(node -p "require('fs').readFileSync('src/ki-modell.js','utf8').match(/url: '([^']+)'/)[1]")"
-          SHA="$(node -p "require('fs').readFileSync('src/ki-modell.js','utf8').match(/sha256: '([^']+)'/)[1]")"
-          SIZE="$(node -p "require('fs').readFileSync('src/ki-modell.js','utf8').match(/size: (\d+)/)[1]")"
+          chmod +x /tmp/ki/netzblick-ki
+          if [ "$MODELL" = "app" ]; then
+            URL="$(node -p "require('fs').readFileSync('src/ki-modell.js','utf8').match(/url: '([^']+)'/)[1]")"
+            SHA="$(node -p "require('fs').readFileSync('src/ki-modell.js','utf8').match(/sha256: '([^']+)'/)[1]")"
+          else
+            INFO="$(curl -fsSL "https://huggingface.co/api/models/$MODELL")"
+            REV="$(echo "$INFO" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).sha))")"
+            FILE="$(curl -fsSL "https://huggingface.co/api/models/$MODELL/tree/$REV" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const f=JSON.parse(s).find(x=>/Q4_K_M\.gguf$/i.test(x.path));console.log(f?f.path:'')})")"
+            URL="https://huggingface.co/$MODELL/resolve/$REV/$FILE"
+            SHA=""
+          fi
+          echo "URL: $URL"
           curl -fL --retry 3 -o /tmp/modell.gguf "$URL"
-          GOT_SIZE="$(stat -c %s /tmp/modell.gguf)"
-          GOT_SHA="$(sha256sum /tmp/modell.gguf | cut -d' ' -f1)"
-          echo "Größe: $GOT_SIZE (erwartet $SIZE)"
-          echo "SHA-256: $GOT_SHA (erwartet $SHA)"
-          test "$GOT_SIZE" = "$SIZE"
-          test "$GOT_SHA" = "$SHA"
-
+          echo "Größe: $(stat -c %s /tmp/modell.gguf)"
+          GOT="$(sha256sum /tmp/modell.gguf | cut -d' ' -f1)"
+          echo "SHA-256: $GOT"
+          if [ -n "$SHA" ]; then test "$GOT" = "$SHA"; fi
       - name: Beispielfragen
         run: |
           node scripts/ki-probe.mjs > /tmp/fragen.jsonl
           start=$(date +%s)
-          /tmp/ki/netzblick-ki --model /tmp/modell.gguf --ctx 4096 --threads 4 < /tmp/fragen.jsonl > /tmp/antworten.jsonl
+          /tmp/ki/netzblick-ki --model /tmp/modell.gguf --ctx 4096 --threads 4 < /tmp/fragen.jsonl > /tmp/antworten.jsonl || true
           echo "Dauer: $(( $(date +%s) - start )) s"
           node -e '
-            const lines = require("fs").readFileSync("/tmp/antworten.jsonl", "utf8").trim().split("\n").map((l) => JSON.parse(l));
+            const lines = require("fs").readFileSync("/tmp/antworten.jsonl", "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
             let cur = "", n = 0;
             for (const j of lines) {
               if (j.ready) console.log("bereit");
               else if (j.t) cur += j.t;
-              else if (j.done) { console.log(`\n### Antwort ${++n} (Eingabe ${j.prompt} Token, Ausgabe ${j.out} Token)\n${cur.trim()}`); cur = ""; }
+              else if (j.done) { console.log(`\n### Antwort ${++n} (Eingabe ${j.prompt} Token, Ausgabe ${j.out} Token, ${j.ms} ms)\n${cur.trim()}`); cur = ""; }
               else if (j.error) { console.log("FEHLER", j.error); process.exitCode = 1; }
             }
             if (n !== 5) { console.log("Nicht alle Antworten da:", n); process.exitCode = 1; }

@@ -1028,3 +1028,13 @@ img.geist { display: block; border-radius: 50%; }
 .chat-msg--du .chat-bubble { background: var(--series-1); color: #fff; border-color: transparent; }
 .chat-input { display: flex; gap: 8px; }
 .chat-input .input { flex: 1; }
+.ki-box { display: grid; gap: 8px; }
+.ki-progress { display: grid; gap: 4px; }
+.ki-progress progress { width: 100%; height: 8px; accent-color: var(--series-1); }
+.chat-mode { margin: 8px 0 0; }
+.check-row--inline { display: inline-flex; margin: 0; }
+.chat-msg--denkt .chat-bubble p { color: var(--muted); }
+.chat-msg--denkt .chat-bubble p::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: geist-denkt 1.2s steps(4) infinite; }
+@keyframes geist-denkt { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@media (prefers-reduced-motion: reduce) { .chat-msg--denkt .chat-bubble p::after { animation: none; } }
+.hint--warn { color: var(--danger, #c2410c); }

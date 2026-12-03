@@ -14,7 +14,7 @@ import {
   monthsByYear, dailyTotals, STATUS_LABEL, splitByDayPart, splitByWeekpart, splitByMeter, normalizeSelection,
 } from './model.js';
 import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, addDays, startOfDay } from './time.js';
-import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG } from './format.js';
+import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
 import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget, scheduleReminder } from './platform.js';
@@ -29,6 +29,7 @@ import * as ratgeber from './ratgeber.js';
 import * as helfer from './helfer.js';
 import * as chat from './chat.js';
 import { geist } from './geist.js';
+import * as ki from './ki.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
@@ -779,36 +780,224 @@ function chatApi() {
   };
 }
 
-/** Schafft das Gerät ein Sprachmodell? Desktop ja, Handy ab etwa 6 GB Arbeitsspeicher (Browser meldet höchstens 8) */
-function kiCapable() {
-  if (isDesktop) return true;
-  const mem = navigator.deviceMemory;
-  return isNative && !isIOS && typeof mem === 'number' && mem >= 6;
+/* ---------------------------------------------------------------- lokale KI */
+
+let kiInfo = null;
+async function kiState(force = false) {
+  if (!kiInfo || force) kiInfo = await ki.kiStatus();
+  return kiInfo;
+}
+/** KI an, Modell da, Gerät geeignet? */
+async function kiActive() {
+  if (!state.settings.kiChat) return false;
+  const s = await kiState();
+  return s.supported && s.installed;
 }
 
-/** Chat mit dem Geist: Fragen in eigenen Worten, Antworten aus deinen Daten, alles auf dem Gerät */
+const kiDl = { running: false, loaded: 0, total: ki.MODEL.size, error: null, listeners: new Set() };
+function kiDlTick() {
+  for (const f of kiDl.listeners) f();
+}
+async function startKiDownload() {
+  if (kiDl.running) return;
+  Object.assign(kiDl, { running: true, error: null, loaded: (kiInfo && kiInfo.partBytes) || 0 });
+  kiDlTick();
+  try {
+    await ki.kiDownload((loaded, total) => { kiDl.loaded = loaded; kiDl.total = total || ki.MODEL.size; kiDlTick(); });
+    state.settings.kiChat = true;
+    saveSettings(state.settings);
+    toast('Sprachmodell geladen. Der Geist kann jetzt frei plaudern.');
+  } catch (e) {
+    kiDl.error = e.message || 'Download fehlgeschlagen';
+  }
+  kiDl.running = false;
+  kiInfo = null;
+  kiDlTick();
+}
+
+const gb = (b) => `${num(b / 1e9, 1)} GB`;
+
+/** KI-Bereich in den Einstellungen des Geists: Hinweis, Schalter, Modell laden oder entfernen */
+function kiSettingsBox() {
+  const box = h('div', { class: 'ki-box' }, h('h3', { text: 'KI-Chat' }), savings.spinnerLine('Prüfe, ob dieses Gerät die KI schafft …'));
+  let sure = false;
+  const render = async (force = false) => {
+    if (!box.isConnected && box.dataset.drawn) { kiDl.listeners.delete(onTick); return; }
+    box.dataset.drawn = '1';
+    const s = await kiState(force);
+    box.replaceChildren(h('h3', { text: 'KI-Chat' }));
+    if (!s.supported) {
+      box.append(h('p', { class: 'hint', text: `${s.reason || 'Auf diesem Gerät antwortet der Daten-Chat.'} Der Daten-Chat rechnet trotzdem alle Fragen zu Verbrauch, Kosten und Spitzen aus deinen Daten.` }));
+      return;
+    }
+    box.append(h('p', { class: 'hint', 'data-info': '', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem Gerät, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, ${ki.MODEL.license}, etwa ${gb(ki.MODEL.size)} von Hugging Face.` }));
+    box.append(h('label', { class: 'check-row' },
+      h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),
+      h('span', { text: s.installed ? 'KI-Chat verwenden' : 'KI-Chat verwenden, sobald das Modell geladen ist' })));
+    if (kiDl.running || s.downloading) {
+      const pctDone = kiDl.total ? Math.min(100, (kiDl.loaded / kiDl.total) * 100) : 0;
+      box.append(h('div', { class: 'ki-progress' },
+        h('progress', { max: '100', value: String(Math.round(pctDone)) }),
+        h('span', { class: 'hint', text: `${gb(kiDl.loaded)} von ${gb(kiDl.total)} · bitte die App offen lassen` })),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ki.kiCancelDownload() }, 'Abbrechen'));
+    } else if (s.installed) {
+      box.append(h('p', { class: 'hint', text: `Sprachmodell ist auf dem Gerät (${gb(ki.MODEL.size)}).` }),
+        h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async (e) => {
+          if (!sure) { sure = true; e.currentTarget.textContent = 'Wirklich entfernen?'; return; }
+          await ki.kiRemove().catch(() => {});
+          state.settings.kiChat = false;
+          saveSettings(state.settings);
+          sure = false;
+          render(true);
+        } }, 'Sprachmodell entfernen'));
+    } else {
+      if (kiDl.error) box.append(h('p', { class: 'hint hint--warn', text: kiDl.error }));
+      const resume = s.partBytes > 0;
+      box.append(h('p', { class: 'hint', text: `Am besten im WLAN laden${s.freeGb != null ? `; frei sind ${num(s.freeGb, 1)} GB` : ''}.` }),
+        h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, resume ? 'Laden fortsetzen' : `Sprachmodell laden (${gb(ki.MODEL.size)})`));
+    }
+  };
+  const onTick = () => render(!kiDl.running);
+  kiDl.listeners.add(onTick);
+  render(false);
+  return box;
+}
+
+/** DATEN für die KI: Monate, Jahr, Tarif, Grundlast, Spitzen, Tagesverlauf, Hinweise (10 Minuten gemerkt) */
+async function kiContext(api) {
+  if (state.kiCtx && Date.now() - state.kiCtx.at < 10 * 60e3) return state.kiCtx.v;
+  const now = new Date();
+  const cons = state.mps.filter((m) => m.flows.consumption);
+  const from = new Date(now.getFullYear(), now.getMonth() - 12, 1);
+  const byMonth = new Map();
+  for (const mp of cons) {
+    const r = await state.store.load(mp, 'consumption', from, now, 'daily').catch(() => null);
+    for (const p of (r && r.points) || []) {
+      if (p.v == null) continue;
+      const k = `${p.t.getFullYear()}-${p.t.getMonth()}`;
+      byMonth.set(k, (byMonth.get(k) || 0) + p.v);
+    }
+  }
+  const months = [];
+  for (let i = 12; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const v = byMonth.get(`${d.getFullYear()}-${d.getMonth()}`);
+    if (v == null) continue;
+    const label = `${MONTHS_SHORT[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${String(d.getFullYear()).slice(2)}` : ''}${i === 0 ? ' (bisher)' : ''}`;
+    months.push({ label, kwh: Math.round(v) });
+  }
+  const full = months.filter((m) => !m.label.endsWith('(bisher)'));
+  const yStart = new Date(now.getFullYear(), 0, 1);
+  let yearKwh = 0;
+  for (const [k, v] of byMonth) if (Number(k.split('-')[0]) === now.getFullYear()) yearKwh += v;
+  const cost = await api.cost(yStart, now).catch(() => null);
+  const f = await ensureFacts();
+  const pk = await api.peak(new Date(now - 30 * 864e5), now).catch(() => null);
+  const pr = await api.profile(30).catch(() => null);
+  const all = (state.settings.supplier && state.settings.supplier.all) || null;
+  const hh = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const v = {
+    today: dateNum(now),
+    meters: cons.length,
+    hasPv: state.mps.some((m) => m.flows.feedin),
+    months,
+    year12: full.length >= 12 ? full.slice(-12).reduce((a, m) => a + m.kwh, 0) : null,
+    thisYear: yearKwh ? { kwh: Math.round(yearKwh), cost: cost ? euro(cost.total) : null, withSupplier: cost ? cost.withSupplier : false } : null,
+    tariff: hasTariff() && all ? `${all.name ? `${all.name}, ` : ''}${pages.tariffText(all)}` : 'noch nicht eingetragen',
+    best: f && f.best ? `${f.best.name}, etwa ${euro(f.best.total)} im Jahr${f.yearCost ? ` (dein Tarif etwa ${euro(f.yearCost)})` : ''}` : null,
+    baseW: f && f.baseW != null ? Math.round(f.baseW) : null,
+    peak: pk ? `${num(pk.kw, 1)} kW am ${dateNum(pk.t)} um ${hh(pk.t)}` : null,
+    profile: pr ? `am meisten ${pr.topHour}–${pr.topHour + 1} Uhr (${num(pr.topKwh, 1)} kWh pro Stunde), am wenigsten ${pr.lowHour}–${pr.lowHour + 1} Uhr` : null,
+    tips: (state.tips || []).slice(0, 3).map((t) => t.title),
+  };
+  state.kiCtx = { at: Date.now(), v };
+  return v;
+}
+
+/** Chat mit dem Geist: Fragen in eigenen Worten, Antworten aus deinen Daten, alles auf dem Gerät.
+ *  Mit KI formuliert das Sprachmodell, die Zahlen rechnet weiter der Daten-Chat. */
 function openGeistChat(first = null) {
   const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
-  const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '200' });
+  const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '300' });
+  const sendBtn = h('button', { class: 'btn btn--primary', type: 'button' }, 'Senden');
+  const mode = h('p', { class: 'hint chat-mode' });
+  const history = [];
+  let busy = false;
   const bubble = (who, text, extra = null) => h('div', { class: `chat-msg chat-msg--${who}` },
     who === 'geist' ? geist({ size: 34 }) : null, h('div', { class: 'chat-bubble' }, h('p', { text }), extra));
+  const pageBtn = (a) => (a && a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null);
+  const scroll = () => { log.scrollTop = log.scrollHeight; };
+
+  const showMode = async () => {
+    const s = await kiState();
+    mode.replaceChildren();
+    if (!s.supported) { mode.textContent = 'Daten-Chat: ich rechne mit deinen Zahlen. Für den KI-Chat braucht es ein neueres Gerät.'; return; }
+    if (s.installed) {
+      mode.append(h('label', { class: 'check-row check-row--inline' },
+        h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),
+        h('span', { text: 'KI-Chat (lokal)' })));
+      return;
+    }
+    mode.append(h('span', { text: 'Tipp: Mit einem eigenen Sprachmodell kann ich auch frei plaudern, alles bleibt auf dem Gerät. ' }),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => { closeSheet(); setTimeout(() => openSheet('KI-Chat', h('div', { class: 'helper' }, kiSettingsBox())), 250); } }, 'KI einrichten'));
+  };
+
+  const finish = () => { busy = false; sendBtn.textContent = 'Senden'; };
   const send = async (q) => {
+    if (busy) { ki.kiStop(); return; }
     q = (q || input.value).trim();
     if (!q) return;
     input.value = '';
     log.append(bubble('du', q));
-    const wait = bubble('geist', 'Ich schau nach …');
-    log.append(wait); log.scrollTop = log.scrollHeight;
-    const a = await chat.reply(q, chatApi()).catch(() => ({ text: 'Da ist etwas schiefgegangen. Versuch es nochmal oder frag anders.' }));
-    wait.replaceWith(bubble('geist', a.text, a.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => { closeSheet(); goto(a.page); } }, a.label || 'Ansehen') : null));
-    log.scrollTop = log.scrollHeight;
+    busy = true;
+    const api = chatApi();
+    if (!(await kiActive())) {
+      const wait = bubble('geist', 'Ich schau nach …');
+      log.append(wait); scroll();
+      const a = await chat.reply(q, api).catch(() => ({ text: 'Da ist etwas schiefgegangen. Versuch es nochmal oder frag anders.' }));
+      wait.replaceWith(bubble('geist', a.text, pageBtn(a)));
+      scroll();
+      finish();
+      return;
+    }
+    sendBtn.textContent = 'Stopp';
+    const wait = bubble('geist', kiInfo && kiInfo.loaded ? 'Ich denke nach …' : 'Ich wache auf und denke nach …');
+    wait.classList.add('chat-msg--denkt');
+    log.append(wait); scroll();
+    const [calc, ctx] = await Promise.all([chat.reply(q, api).catch(() => null), kiContext(api).catch(() => null)]);
+    const p = wait.querySelector('.chat-bubble p');
+    let streamed = '';
+    let text;
+    try {
+      const msgs = ki.buildMessages({ question: q, ctx, calc: calc && calc.matched ? calc.text : null, history });
+      const out = await ki.kiGenerate(msgs, (t) => {
+        streamed += t;
+        wait.classList.remove('chat-msg--denkt');
+        p.textContent = ki.cleanAnswer(streamed);
+        scroll();
+      });
+      kiInfo = { ...(kiInfo || {}), loaded: true };
+      text = ki.cleanAnswer(out || streamed) || (calc ? calc.text : 'Dazu fällt mir gerade nichts ein.');
+    } catch (e) {
+      text = calc ? calc.text : 'Die KI ist gerade nicht bereit. Versuch es nochmal.';
+      toast(e.message || 'KI-Fehler');
+    }
+    wait.classList.remove('chat-msg--denkt');
+    p.textContent = text;
+    const btn = calc && calc.matched ? pageBtn(calc) : null;
+    if (btn) p.after(btn);
+    history.push({ role: 'user', content: q }, { role: 'assistant', content: text });
+    scroll();
+    finish();
   };
+  sendBtn.addEventListener('click', () => send());
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
   const sugg = (isSimple() ? chat.CHAT_SUGGESTIONS.slice(0, 3) : chat.CHAT_SUGGESTIONS);
   log.append(bubble('geist', 'Hallo, ich bin der Geist. Frag mich zu deinem Verbrauch, deinen Kosten oder wo du sparen kannst. Ich rechne direkt auf deinem Gerät.'));
   openSheet('Frag den Geist', h('div', { class: 'chat' }, log,
     h('div', { class: 'chips chat-chips' }, ...sugg.map((q) => h('button', { type: 'button', class: 'chip', onclick: () => send(q) }, q))),
-    h('div', { class: 'chat-input' }, input, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => send() }, 'Senden'))));
+    h('div', { class: 'chat-input' }, input, sendBtn), mode), () => { if (busy) ki.kiStop(); });
+  showMode();
   if (first) send(first);
 }
 const openFragen = () => openGeistChat();
@@ -868,11 +1057,7 @@ function ratgeberSettings() {
       h('input', { type: 'checkbox', checked: state.settings.helferPages !== false ? true : null, onchange: (e) => { state.settings.helferPages = e.target.checked; if (e.target.checked) state.settings.helferClosed = {}; saveSettings(state.settings); } }),
       h('span', { text: 'Helfer: kurze Erklärung oben auf jeder Seite' })),
     h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { closeSheet(); setTimeout(openSparcheck, 250); } }, 'Sparcheck starten'),
-    kiCapable()
-      ? h('label', { class: 'check-row' },
-        h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); } }),
-        h('span', { text: 'KI-Chat auf diesem Gerät, sobald verfügbar (eigenes Sprachmodell, etwa 1 GB Download, alles bleibt lokal). Bis dahin antwortet der Daten-Chat.' }))
-      : h('p', { class: 'hint', text: 'Auf diesem Gerät antwortet der Daten-Chat. Für den KI-Chat braucht es ein neueres Gerät mit mindestens 6 GB Arbeitsspeicher.' }),
+    kiSettingsBox(),
   ];
 }
 
