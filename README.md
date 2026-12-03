@@ -189,7 +189,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 - **Zoomen:** Bei vielen Werten (Viertelstunden über Tage oder Wochen) liegt unter dem Diagramm ein Regler: Enden ziehen zum Zoomen, Mitte ziehen zum Verschieben. Mit Maus oder Touchpad geht es auch mit Strg + Mausrad bzw. zwei Finger spreizen, verschieben mit Umschalt + Mausrad oder seitlich wischen; Doppelklick zeigt wieder alles.
 - **Desktop-Programm:** Strg + Plus/Minus (Mac: ⌘) vergrößert oder verkleinert die ganze Ansicht, Strg + 0 setzt sie zurück.
 - **Vergleich und Filter:** Chips unter dem Datum. Aktive Filter erscheinen dunkel und lassen sich mit ✕ entfernen.
-- **Strompreis:** Preis des Lieferanten (brutto), Erinnerung an Rabatt- oder Bindungsende, Jahreskosten, Netzpreise.
+- **Strompreis:** Preis des Lieferanten (inkl. oder exkl. USt eingeben, gespeichert brutto), Neukundenrabatt im 1. Jahr, Erinnerung an Rabatt- oder Bindungsende, Jahreskosten, Netzpreise.
 - **Konto:** Status beider Portale; dort wählst du, ob das Kundenportal die Smart-Meter-Anmeldung nutzt, eigene Zugangsdaten bekommt oder aus ist.
 - **Einstellungen:** Namen der Zählpunkte, Hell, Dunkel oder wie das System.
 
@@ -205,7 +205,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 | **Leistungspreis (ab 2028)** | Je Zählpunkt und Monat die höchste Viertelstunde, auf zwei Kommastellen gerundet: bis 10 kW × 3,40 €, Anteil darüber × 5,10 € (netto, Entwurf). Beispiel 12 kW: 10 × 3,40 + 2 × 5,10 = 44,20 € netto im Monat. Unterbrechbare Zählpunkte zahlen keinen. |
 | **Grundlast** | 10-%-Wert der Viertelstundenleistung: was praktisch immer läuft. Ein guter Ansatzpunkt zum Sparen. |
 | **Nachts 22–6 Uhr** | Anteil des Verbrauchs zwischen 22 und 6 Uhr. |
-| **Kosten** | **Lieferant:** kWh × Arbeitspreis + Grundpreis anteilig (brutto, wie eingegeben). **Netz Burgenland** (Netzebene 7, netto + 20 % USt): kWh × Netznutzung, Viertelstunden von April bis September zwischen 10 und 16 Uhr zum Sommer-Niedertarif, dazu Pauschale pro Jahr und Messentgelt pro Monat anteilig. **Abgaben:** Elektrizitätsabgabe je kWh, Erneuerbaren-Förderpauschale pro Jahr, Erneuerbaren-Förderbeitrag pro Jahr und je kWh. Preise in [`src/netzdaten.js`](src/netzdaten.js). Eine Schätzung, maßgeblich ist deine Rechnung. |
+| **Kosten** | **Lieferant:** kWh × Arbeitspreis (im 1. Jahr mit Neukundenrabatt) + Grundpreis anteilig (brutto; exkl. USt eingegebene Preise rechnet Netzblick um). **Netz Burgenland** (Netzebene 7, netto + 20 % USt): kWh × Netznutzung, Viertelstunden von April bis September zwischen 10 und 16 Uhr zum Sommer-Niedertarif, dazu Pauschale pro Jahr und Messentgelt pro Monat anteilig. **Abgaben:** Elektrizitätsabgabe je kWh, Erneuerbaren-Förderpauschale pro Jahr, Erneuerbaren-Förderbeitrag pro Jahr und je kWh. Preise in [`src/netzdaten.js`](src/netzdaten.js). Eine Schätzung, maßgeblich ist deine Rechnung. |
 | **Abrechnungsjahr** | Verbrauch seit Ende der letzten Abrechnung × (Verbrauch der 12 Monate davor ÷ dieselbe Zeitspanne vor einem Jahr). So zählt der Winter mehr als der Sommer. Ab 14 Tagen. |
 
 **Datenquellen:** Viertelstundenwerte (Register 1.8.0, ab Mitte 2023) und Tageswerte je Tarif (1.8.1/1.8.2, seit Einbau des Smart Meters); Netzblick nimmt automatisch die feinsten verfügbaren Daten. Messwerte kommen etwa einen Tag verzögert.
