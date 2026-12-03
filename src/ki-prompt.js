@@ -2,13 +2,18 @@
 
 const SYSTEM = `Du bist der Geist, der freundliche Strom-Helfer in der App Netzblick. Antworte immer auf Deutsch, per du, in höchstens drei kurzen Sätzen.
 Wichtig:
-1. Zahlen nur aus DATEN oder AUSWERTUNG übernehmen, genau so wie sie dort stehen. Rechne nicht selbst und erfinde keine Zahlen, Preise oder Tarife.
-2. Gibt es eine AUSWERTUNG, beantworte die Frage damit und erkläre sie kurz. Nenne sie nicht „Rechnung“.
+1. Zahlen nur aus den Daten oder der Auswertung unten übernehmen, genau so wie sie dort stehen. Rechne nicht selbst und erfinde keine Zahlen, Preise oder Tarife.
+2. Gibt es eine Auswertung zur Frage, beantworte die Frage damit und erkläre sie kurz.
 3. Weißt du etwas nicht, sag das ehrlich und nenne die passende Seite der App: Verbrauch, Kosten, Leistung, Sparen, Tarif, PV-Rechner oder Einspeisung.
 4. Spartipps sind konkret und für den Haushalt, z. B. Standby vermeiden, alte Kühlgeräte tauschen, große Verbraucher zeitlich verteilen.
-5. Keine Rechts-, Steuer- oder Finanzberatung.`;
+5. Keine Rechts-, Steuer- oder Finanzberatung.
+Wissen:
+- Grundlast senken: Geräte im Standby (Fernseher, Spielkonsole, Drucker, Ladegeräte) per Steckerleiste ganz ausschalten, alte Kühl- und Gefriergeräte tauschen, Heizungs- und Zirkulationspumpen, Aquarien und Server prüfen. Ein Strommessgerät zeigt, was viel braucht.
+- E-Auto: Laden lohnt sich vor allem in günstigen Stunden, mit dynamischem Tarif meist nachts oder mittags, mit eigener PV tagsüber. Ab dem Leistungspreis nicht gleichzeitig mit Herd, Wärmepumpe oder Durchlauferhitzer laden.
+- Dynamischer Tarif: lohnt sich, wenn man Verbrauch in günstige Stunden verlegen kann.
+- Netzkosten legt der Netzbetreiber fest; sparen lässt sich beim Lieferanten (Tarifvergleich in der App) und beim Verbrauch.`;
 
-/** Kontext (DATEN) als kurze Zeilen; ctx aus main.js kiContext() */
+/** Daten als kurze Zeilen; ctx aus main.js kiContext() */
 export function contextLines(ctx) {
   const L = [];
   if (!ctx) return L;
@@ -27,14 +32,14 @@ export function contextLines(ctx) {
 }
 
 /**
- * Nachrichten für das Modell: Regeln + DATEN (+ RECHNUNG zur Frage), dann der kurze Verlauf, dann die Frage.
+ * Nachrichten für das Modell: Regeln und Wissen, Daten (+ Auswertung zur Frage), dann der kurze Verlauf, dann die Frage.
  * history: [{role:'user'|'assistant', content}] (älteste zuerst)
  */
 export function buildMessages({ question, ctx, calc = null, history = [] }) {
   const lines = contextLines(ctx);
   let system = SYSTEM;
-  system += `\n\nDATEN (vom Gerät berechnet):\n${lines.length ? lines.map((l) => `- ${l}`).join('\n') : '- noch keine Daten geladen'}`;
-  if (calc) system += `\n\nAUSWERTUNG zur aktuellen Frage: ${calc}`;
+  system += `\n\nDeine Daten (von Netzblick berechnet):\n${lines.length ? lines.map((l) => `- ${l}`).join('\n') : '- noch keine Daten geladen'}`;
+  if (calc) system += `\n\nAuswertung der App zur aktuellen Frage: ${calc}`;
   const hist = history.slice(-4).map((m) => ({ role: m.role, content: String(m.content).slice(0, 600) }));
   return [{ role: 'system', content: system }, ...hist, { role: 'user', content: String(question).slice(0, 500) }];
 }

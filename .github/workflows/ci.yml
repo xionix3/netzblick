@@ -71,6 +71,17 @@ jobs:
           npm run build
           npx cap sync android
 
+      # Maven Central drosselt Runner-IPs (429): über den Google-Spiegel laden (wie im Release-Workflow)
+      - name: Maven-Spiegel
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-spiegel.gradle <<'EOF'
+          def SPIEGEL = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def umbiegen = { repos -> repos.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) r.url = SPIEGEL } }
+          settingsEvaluated { s -> umbiegen(s.pluginManagement.repositories); umbiegen(s.dependencyResolutionManagement.repositories) }
+          allprojects { umbiegen(buildscript.repositories); umbiegen(repositories) }
+          EOF
+
       - name: Debug-APK bauen
         working-directory: android
         run: |
