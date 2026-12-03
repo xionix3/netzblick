@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.13.1] – 2026-12-03
+
+### Geändert
+- **KI-Modell im Hintergrund laden:** Der Download läuft im Hintergrund weiter, auf Android ab Version 14 auch bei geschlossener App. Fortschritt in einer kleinen Leiste unten und in der Benachrichtigung, mit „Pausieren“ und „Fortsetzen“; geladene Teile bleiben erhalten. Ist das Modell fertig und geprüft, meldet sich der Geist („Der Geist ist bereit“) und der KI-Chat ist an.
+- **Austauschbares Modell:** Jede Modellversion hat ihre eigene Datei. Kommt mit einem Update ein neues Sprachmodell, antwortet das bisherige weiter, bis das neue geladen ist; danach wird das alte entfernt.
+
 ## [1.13.0] – 2026-12-03
 
 ### Neu

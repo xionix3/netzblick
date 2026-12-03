@@ -4,7 +4,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -19,11 +19,15 @@ pub struct Ki {
     stdin: Mutex<Option<ChildStdin>>,
     downloading: AtomicBool,
     cancel: AtomicBool,
+    dl_loaded: AtomicU64,
+    dl_total: AtomicU64,
+    dl_error: Mutex<Option<String>>,
 }
 
 struct Runner {
     child: Child,
     lines: Receiver<String>,
+    model: PathBuf,
 }
 
 impl Ki {
@@ -47,8 +51,39 @@ fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(d)
 }
 
-fn model_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(dir(app)?.join("modell.gguf"))
+/// Jede Modellversion hat ihre eigene Datei; nur Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich
+fn model_file(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')) {
+        return Err("Ungültige Modellkennung".into());
+    }
+    Ok(dir(app)?.join(format!("{id}.gguf")))
+}
+
+fn part_file(model: &std::path::Path) -> PathBuf {
+    model.with_extension("gguf.part")
+}
+
+/// neueste andere Modelldatei (bisheriges Modell, bis das neue geladen ist)
+fn other_model(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    let keep = format!("{id}.gguf");
+    std::fs::read_dir(dir(app).ok()?)
+        .ok()?
+        .filter_map(|e| e.ok())
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            n.ends_with(".gguf") && n != keep
+        })
+        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
+        .map(|e| e.path())
+}
+
+/// Modell für den Chat: das aktuelle, sonst das bisherige
+fn usable_model(app: &AppHandle, id: &str, size: u64) -> Option<PathBuf> {
+    let m = model_file(app, id).ok()?;
+    if std::fs::metadata(&m).map(|x| size == 0 || x.len() == size).unwrap_or(false) {
+        return Some(m);
+    }
+    other_model(app, id)
 }
 
 /// Pfad zu netzblick-ki neben dem Hauptprogramm; auf x86 ohne AVX2 die Variante „compat“
@@ -77,24 +112,33 @@ fn runner_path() -> Option<PathBuf> {
 pub struct KiStatus {
     supported: bool,
     installed: bool,
+    other_installed: bool,
     downloading: bool,
     loaded: bool,
     part_bytes: u64,
+    dl_loaded: u64,
+    dl_total: u64,
+    error: Option<String>,
     reason: Option<String>,
 }
 
 #[tauri::command]
-pub fn ki_status(app: AppHandle, ki: State<'_, Ki>, size: u64) -> Result<KiStatus, String> {
-    let m = model_file(&app)?;
+pub fn ki_status(app: AppHandle, ki: State<'_, Ki>, size: u64, id: String) -> Result<KiStatus, String> {
+    let m = model_file(&app, &id)?;
     let installed = std::fs::metadata(&m).map(|x| size == 0 || x.len() == size).unwrap_or(false);
-    let part_bytes = std::fs::metadata(m.with_extension("gguf.part")).map(|x| x.len()).unwrap_or(0);
+    let part_bytes = std::fs::metadata(part_file(&m)).map(|x| x.len()).unwrap_or(0);
     let runner = runner_path();
+    let total = ki.dl_total.load(Ordering::SeqCst);
     Ok(KiStatus {
         supported: runner.is_some(),
         installed,
+        other_installed: other_model(&app, &id).is_some(),
         downloading: ki.downloading.load(Ordering::SeqCst),
         loaded: ki.proc.lock().map(|p| p.is_some()).unwrap_or(false),
         part_bytes,
+        dl_loaded: ki.dl_loaded.load(Ordering::SeqCst),
+        dl_total: if total > 0 { total } else { size },
+        error: ki.dl_error.lock().ok().and_then(|e| e.clone()),
         reason: if runner.is_none() { Some("Die KI ist in dieser Ausgabe nicht enthalten.".into()) } else { None },
     })
 }
@@ -110,24 +154,49 @@ fn download_allowed(url: &reqwest::Url) -> bool {
         && url.host_str().is_some_and(|h| h == "huggingface.co" || h.ends_with(".huggingface.co") || h.ends_with(".hf.co"))
 }
 
+#[derive(Clone, Serialize)]
+struct Done {
+    error: Option<String>,
+    paused: bool,
+}
+
+/// Download im Hintergrund starten oder fortsetzen; kehrt sofort zurück. Ende: Ereignis „ki-download-done“.
 #[tauri::command]
-pub async fn ki_download(app: AppHandle, ki: State<'_, Ki>, url: String, sha256: String, size: u64) -> Result<(), String> {
+pub fn ki_download(app: AppHandle, ki: State<'_, Ki>, url: String, sha256: String, size: u64, id: String) -> Result<(), String> {
     let parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
     if parsed.host_str() != Some("huggingface.co") || !download_allowed(&parsed) {
         return Err("Download-Adresse nicht erlaubt".into());
     }
+    model_file(&app, &id)?;
     if ki.downloading.swap(true, Ordering::SeqCst) {
-        return Err("Download läuft schon".into());
+        return Ok(());
     }
     ki.cancel.store(false, Ordering::SeqCst);
-    let r = download(&app, &ki, parsed, sha256.to_lowercase(), size).await;
-    ki.downloading.store(false, Ordering::SeqCst);
-    r
+    if let Ok(mut e) = ki.dl_error.lock() {
+        *e = None;
+    }
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let ki = handle.state::<Ki>();
+        let r = download(&handle, &ki, parsed, sha256.to_lowercase(), size, &id).await;
+        let paused = ki.cancel.load(Ordering::SeqCst);
+        ki.downloading.store(false, Ordering::SeqCst);
+        let error = match r {
+            Ok(()) => None,
+            Err(_) if paused => None,
+            Err(e) => Some(e),
+        };
+        if let Ok(mut e) = ki.dl_error.lock() {
+            *e = error.clone();
+        }
+        let _ = handle.emit("ki-download-done", Done { error, paused });
+    });
+    Ok(())
 }
 
-async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size: u64) -> Result<(), String> {
-    let model = model_file(app)?;
-    let part = model.with_extension("gguf.part");
+async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size: u64, id: &str) -> Result<(), String> {
+    let model = model_file(app, id)?;
+    let part = part_file(&model);
     let mut have = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
     if size > 0 && have > size {
         let _ = std::fs::remove_file(&part);
@@ -169,6 +238,8 @@ async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size
         .open(&part)
         .map_err(|e| e.to_string())?;
     let mut loaded = have;
+    ki.dl_total.store(total, Ordering::SeqCst);
+    ki.dl_loaded.store(loaded, Ordering::SeqCst);
     let mut last = Instant::now() - Duration::from_secs(1);
     while let Some(chunk) = resp.chunk().await.map_err(|e| format!("Download unterbrochen: {e}"))? {
         if ki.cancel.load(Ordering::SeqCst) {
@@ -177,6 +248,7 @@ async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size
         file.write_all(&chunk).map_err(|e| e.to_string())?;
         hasher.update(&chunk);
         loaded += chunk.len() as u64;
+        ki.dl_loaded.store(loaded, Ordering::SeqCst);
         if last.elapsed() > Duration::from_millis(400) {
             last = Instant::now();
             let _ = app.emit("ki-download", Progress { loaded, total });
@@ -194,6 +266,15 @@ async fn download(app: &AppHandle, ki: &Ki, url: reqwest::Url, sha: String, size
     }
     let _ = std::fs::remove_file(&model);
     std::fs::rename(&part, &model).map_err(|e| e.to_string())?;
+    // ältere Modelle und angefangene Downloads anderer Versionen entfernen; KI mit dem neuen Modell neu starten
+    ki.shutdown();
+    if let Ok(entries) = std::fs::read_dir(dir(app)?) {
+        for e in entries.flatten() {
+            if e.path() != model {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
     let _ = app.emit("ki-download", Progress { loaded, total });
     Ok(())
 }
@@ -207,10 +288,10 @@ pub fn ki_cancel_download(ki: State<'_, Ki>) {
 pub fn ki_remove(app: AppHandle, ki: State<'_, Ki>) -> Result<(), String> {
     ki.cancel.store(true, Ordering::SeqCst);
     ki.shutdown();
-    let m = model_file(&app)?;
-    let _ = std::fs::remove_file(m.with_extension("gguf.part"));
-    if m.exists() {
-        std::fs::remove_file(&m).map_err(|e| e.to_string())?;
+    if let Ok(entries) = std::fs::read_dir(dir(&app)?) {
+        for e in entries.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
     }
     Ok(())
 }
@@ -248,15 +329,11 @@ fn threads() -> usize {
 }
 
 /// Programm starten und warten, bis das Modell geladen ist
-fn start(app: &AppHandle, ki: &Ki) -> Result<Runner, String> {
+fn start(ki: &Ki, model: &std::path::Path) -> Result<Runner, String> {
     let exe = runner_path().ok_or("Die KI ist in dieser Ausgabe nicht enthalten.")?;
-    let model = model_file(app)?;
-    if !model.exists() {
-        return Err("Das Sprachmodell ist noch nicht geladen".into());
-    }
     let ngl = if cfg!(all(target_os = "macos", target_arch = "aarch64")) { "99" } else { "0" };
     let mut cmd = Command::new(&exe);
-    cmd.arg("--model").arg(&model).args(["--ctx", "4096", "--threads", &threads().to_string(), "--ngl", ngl])
+    cmd.arg("--model").arg(model).args(["--ctx", "4096", "--threads", &threads().to_string(), "--ngl", ngl])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -303,28 +380,32 @@ fn start(app: &AppHandle, ki: &Ki) -> Result<Runner, String> {
         }
     }
     *ki.stdin.lock().map_err(|e| e.to_string())? = Some(stdin);
-    Ok(Runner { child, lines: rx })
+    Ok(Runner { child, lines: rx, model: model.to_path_buf() })
 }
 
 #[tauri::command]
-pub async fn ki_chat(app: AppHandle, id: u32, messages: Vec<Msg>, max_tokens: u32, temperature: f32) -> Result<String, String> {
+#[allow(clippy::too_many_arguments)]
+pub async fn ki_chat(app: AppHandle, id: u32, messages: Vec<Msg>, max_tokens: u32, temperature: f32, model_id: String, size: u64) -> Result<String, String> {
     let handle = app.clone();
-    tauri::async_runtime::spawn_blocking(move || chat(&handle, id, messages, max_tokens, temperature))
+    let model = usable_model(&app, &model_id, size).ok_or("Das Sprachmodell ist noch nicht geladen")?;
+    tauri::async_runtime::spawn_blocking(move || chat(&handle, id, messages, max_tokens, temperature, model))
         .await
         .map_err(|e| e.to_string())?
 }
 
-fn chat(app: &AppHandle, id: u32, messages: Vec<Msg>, max_tokens: u32, temperature: f32) -> Result<String, String> {
+fn chat(app: &AppHandle, id: u32, messages: Vec<Msg>, max_tokens: u32, temperature: f32, model: PathBuf) -> Result<String, String> {
     let ki = app.state::<Ki>();
     let mut guard = ki.proc.lock().map_err(|e| e.to_string())?;
-    // abgestürztes Programm verwerfen
+    // abgestürztes Programm oder anderes Modell: neu starten
     if let Some(r) = guard.as_mut() {
-        if matches!(r.child.try_wait(), Ok(Some(_))) {
+        if matches!(r.child.try_wait(), Ok(Some(_))) || r.model != model {
+            let _ = r.child.kill();
+            let _ = r.child.wait();
             *guard = None;
         }
     }
     if guard.is_none() {
-        *guard = Some(start(app, &ki)?);
+        *guard = Some(start(&ki, &model)?);
     }
     let req = serde_json::json!({ "messages": messages, "max_tokens": max_tokens, "temperature": temperature });
     {

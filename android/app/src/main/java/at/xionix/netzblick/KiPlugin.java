@@ -14,21 +14,13 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Lokale KI für „Frag den Geist“: Sprachmodell (GGUF) laden, prüfen und auf dem Gerät rechnen.
- * Das Modell liegt in noBackupFiles (keine Sicherung in die Cloud). Nichts verlässt das Gerät,
+ * Lokale KI für „Frag den Geist“: Sprachmodell (GGUF) im Hintergrund laden (KiDownload) und auf dem Gerät rechnen.
+ * Das Modell liegt in noBackupFiles/ki (keine Sicherung in die Cloud). Nichts verlässt das Gerät,
  * außer dem einmaligen Download des Modells.
  */
 @CapacitorPlugin(name = "Ki")
@@ -39,19 +31,31 @@ public class KiPlugin extends Plugin {
     private static final int CTX = 2048;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean downloading = new AtomicBoolean(false);
-    private final AtomicBoolean cancelDownload = new AtomicBoolean(false);
     private volatile boolean inited = false;
+    private volatile String loadedPath = null;
 
-    private File dir() {
-        File d = new File(getContext().getNoBackupFilesDir(), "ki");
-        //noinspection ResultOfMethodCallIgnored
-        d.mkdirs();
-        return d;
+    @Override
+    public void load() {
+        KiDownload.listener = new KiDownload.Listener() {
+            @Override
+            public void progress(long loaded, long total) {
+                JSObject e = new JSObject();
+                e.put("loaded", loaded);
+                e.put("total", total);
+                notifyListeners("kiDownload", e);
+            }
+
+            @Override
+            public void done(String error, boolean paused) {
+                JSObject e = new JSObject();
+                e.put("error", error);
+                e.put("paused", paused);
+                e.put("loaded", KiDownload.loaded);
+                e.put("total", KiDownload.total);
+                notifyListeners("kiDownloadDone", e);
+            }
+        };
     }
-
-    private File model() { return new File(dir(), "modell.gguf"); }
-    private File part() { return new File(dir(), "modell.gguf.part"); }
 
     private long totalRam() {
         ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
@@ -66,135 +70,74 @@ public class KiPlugin extends Plugin {
         return null;
     }
 
+    /** Modell für den Chat: das aktuelle, sonst das bisherige (bis das neue geladen ist) */
+    private File usable(String id, long size) {
+        File m = KiDownload.model(getContext(), id);
+        if (m.exists() && (size <= 0 || m.length() == size)) return m;
+        return KiDownload.other(getContext(), id);
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
-        long size = call.getLong("size", 0L);
+        long size = call.getData().optLong("size", 0L);
+        String id = call.getString("id", "modell");
+        Context c = getContext();
         JSObject r = new JSObject();
         String reason = unsupportedReason();
         r.put("supported", reason == null);
         if (reason != null) r.put("reason", reason);
         r.put("ramGb", Math.round(totalRam() / 1e8) / 10.0);
-        r.put("freeGb", Math.round(dir().getUsableSpace() / 1e8) / 10.0);
-        r.put("installed", model().exists() && (size <= 0 || model().length() == size));
-        r.put("partBytes", part().exists() ? part().length() : 0);
-        r.put("downloading", downloading.get());
+        r.put("freeGb", Math.round(KiDownload.dir(c).getUsableSpace() / 1e8) / 10.0);
+        File m = KiDownload.model(c, id);
+        r.put("installed", m.exists() && (size <= 0 || m.length() == size));
+        r.put("otherInstalled", KiDownload.other(c, id) != null);
+        File part = KiDownload.part(c, id);
+        r.put("partBytes", part.exists() ? part.length() : 0);
+        r.put("downloading", KiDownload.running);
+        r.put("dlLoaded", KiDownload.loaded);
+        r.put("dlTotal", KiDownload.total > 0 ? KiDownload.total : size);
+        r.put("error", KiDownload.error);
         r.put("loaded", KiNative.AVAILABLE && inited && KiNative.loaded());
         r.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
         call.resolve(r);
     }
 
+    /** Download im Hintergrund starten oder fortsetzen; kehrt sofort zurück */
     @PluginMethod
     public void download(PluginCall call) {
-        final String url = call.getString("url");
-        final String sha = call.getString("sha256", "").toLowerCase(Locale.ROOT);
-        final long size = call.getLong("size", 0L);
+        String url = call.getString("url");
+        String sha = call.getString("sha256", "");
+        long size = call.getData().optLong("size", 0L);
+        String id = call.getString("id", "modell");
         if (url == null || !url.startsWith("https://huggingface.co/")) {
             call.reject("Download-Adresse nicht erlaubt");
             return;
         }
-        if (!downloading.compareAndSet(false, true)) {
-            call.reject("Download läuft schon");
-            return;
+        if (KiDownload.running) { call.resolve(); return; }
+        try {
+            KiDownload.start(getContext(), url, sha, size, id);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage() != null ? e.getMessage() : "Download lässt sich nicht starten");
         }
-        cancelDownload.set(false);
-        new Thread(() -> {
-            try {
-                fetch(url, sha, size);
-                call.resolve();
-            } catch (Exception e) {
-                call.reject(e.getMessage() != null ? e.getMessage() : "Download fehlgeschlagen");
-            } finally {
-                downloading.set(false);
-            }
-        }, "ki-download").start();
     }
 
-    private void fetch(String url, String sha, long size) throws Exception {
-        File part = part();
-        long have = part.exists() ? part.length() : 0;
-        if (size > 0 && have > size) { //noinspection ResultOfMethodCallIgnored
-            part.delete(); have = 0; }
-        if (size > 0 && dir().getUsableSpace() < (size - have) + 200_000_000L) {
-            throw new Exception("Zu wenig freier Speicher: es braucht etwa " + Math.round(size / 1e8) / 10.0 + " GB");
-        }
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        byte[] buf = new byte[1 << 16];
-        // vorhandenen Teil in die Prüfsumme nehmen (Fortsetzen nach Abbruch)
-        if (have > 0) {
-            try (InputStream in = new FileInputStream(part)) {
-                int n;
-                while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
-            }
-        }
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(20000);
-        c.setReadTimeout(60000);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "Netzblick");
-        if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
-        int code = c.getResponseCode();
-        if (code == 200 && have > 0) {
-            // Server setzt nicht fort: von vorne
-            have = 0;
-            md.reset();
-        } else if (code != 200 && code != 206) {
-            throw new Exception("Download fehlgeschlagen (HTTP " + code + ")");
-        }
-        long total = size > 0 ? size : have + Math.max(0, c.getContentLengthLong());
-        long loaded = have;
-        long lastEvent = 0;
-        try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part, have > 0)) {
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                if (cancelDownload.get()) throw new Exception("Download abgebrochen");
-                out.write(buf, 0, n);
-                md.update(buf, 0, n);
-                loaded += n;
-                long now = System.currentTimeMillis();
-                if (now - lastEvent > 400) {
-                    lastEvent = now;
-                    JSObject e = new JSObject();
-                    e.put("loaded", loaded);
-                    e.put("total", total);
-                    notifyListeners("kiDownload", e);
-                }
-            }
-        } finally {
-            c.disconnect();
-        }
-        if (size > 0 && loaded != size) throw new Exception("Download unvollständig, bitte nochmal versuchen");
-        StringBuilder hex = new StringBuilder();
-        for (byte b : md.digest()) hex.append(String.format(Locale.ROOT, "%02x", b));
-        if (!sha.isEmpty() && !sha.equals(hex.toString())) {
-            //noinspection ResultOfMethodCallIgnored
-            part.delete();
-            throw new Exception("Prüfsumme stimmt nicht, Datei verworfen");
-        }
-        File m = model();
-        //noinspection ResultOfMethodCallIgnored
-        m.delete();
-        if (!part.renameTo(m)) throw new Exception("Modell lässt sich nicht speichern");
-        JSObject e = new JSObject();
-        e.put("loaded", loaded);
-        e.put("total", total);
-        notifyListeners("kiDownload", e);
-    }
-
+    /** Pausieren: Geladenes bleibt, „Fortsetzen“ lädt den Rest */
     @PluginMethod
-    public void cancelDownload(PluginCall call) {
-        cancelDownload.set(true);
+    public void pause(PluginCall call) {
+        KiDownload.pause(getContext());
         call.resolve();
     }
 
     @PluginMethod
     public void remove(PluginCall call) {
-        cancelDownload.set(true);
+        KiDownload.pause(getContext());
         worker.execute(() -> {
             if (KiNative.AVAILABLE && inited) KiNative.unload();
-            //noinspection ResultOfMethodCallIgnored
-            model().delete();
-            //noinspection ResultOfMethodCallIgnored
-            part().delete();
+            loadedPath = null;
+            File[] fs = KiDownload.dir(getContext()).listFiles();
+            if (fs != null) for (File f : fs) { //noinspection ResultOfMethodCallIgnored
+                f.delete(); }
             call.resolve();
         });
     }
@@ -204,6 +147,7 @@ public class KiPlugin extends Plugin {
         if (KiNative.AVAILABLE) KiNative.stop();
         worker.execute(() -> {
             if (KiNative.AVAILABLE && inited) KiNative.unload();
+            loadedPath = null;
             call.resolve();
         });
     }
@@ -223,10 +167,11 @@ public class KiPlugin extends Plugin {
     public void generate(PluginCall call) {
         String reason = unsupportedReason();
         if (reason != null) { call.reject(reason); return; }
-        if (!model().exists()) { call.reject("Das Sprachmodell ist noch nicht geladen"); return; }
+        final File model = usable(call.getString("modelId", "modell"), call.getData().optLong("size", 0L));
+        if (model == null) { call.reject("Das Sprachmodell ist noch nicht geladen"); return; }
         final int id = call.getInt("id", 0);
-        final int maxTokens = call.getInt("maxTokens", 320);
-        final float temp = call.getFloat("temperature", 0.4f);
+        final int maxTokens = call.getInt("maxTokens", 260);
+        final float temp = (float) call.getData().optDouble("temperature", 0.3);
         JSArray arr = call.getArray("messages");
         final String[] roles;
         final String[] contents;
@@ -249,9 +194,13 @@ public class KiPlugin extends Plugin {
                     KiNative.init(getContext().getApplicationInfo().nativeLibraryDir);
                     inited = true;
                 }
-                if (!KiNative.loaded()) {
-                    String err = KiNative.load(model().getAbsolutePath(), CTX, threads());
-                    if (err != null) { call.reject(err); return; }
+                String path = model.getAbsolutePath();
+                // nach einem Modellwechsel das neue laden
+                if (!KiNative.loaded() || !path.equals(loadedPath)) {
+                    KiNative.unload();
+                    String err = KiNative.load(path, CTX, threads());
+                    if (err != null) { loadedPath = null; call.reject(err); return; }
+                    loadedPath = path;
                 }
                 final StringBuilder text = new StringBuilder();
                 String err = KiNative.generate(roles, contents, maxTokens, temp, bytes -> {
@@ -275,6 +224,7 @@ public class KiPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (KiNative.AVAILABLE) KiNative.stop();
+        KiDownload.listener = null;
         worker.shutdown();
         super.handleOnDestroy();
     }

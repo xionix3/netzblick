@@ -162,6 +162,14 @@ export async function scheduleReminder({ id = REMINDER_ID, at, title, body }) {
   return 'ok';
 }
 
+/** Erlaubnis für Benachrichtigungen (z. B. Fortschritt des KI-Downloads). true = erlaubt */
+export async function askNotifications() {
+  if (!isNative) return false;
+  let perm = await LocalNotifications.checkPermissions();
+  if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
+  return perm.display === 'granted';
+}
+
 export async function cancelReminder(id = REMINDER_ID) {
   if (!isNative) return;
   await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => {});

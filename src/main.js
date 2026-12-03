@@ -17,7 +17,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget, scheduleReminder } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -613,6 +613,8 @@ function enterDashboard() {
   ensureKp().catch(() => {}); // Zusatzinfos im Hintergrund
   showWhatsNew();
   setTimeout(() => runRatgeber().catch(() => {}), 8000);
+  // laufenden oder pausierten KI-Download anzeigen
+  setTimeout(() => initKi().catch(() => {}), 1500);
 }
 
 /* ================================================================ Ratgeber */
@@ -787,82 +789,153 @@ async function kiState(force = false) {
   if (!kiInfo || force) kiInfo = await ki.kiStatus();
   return kiInfo;
 }
-/** KI an, Modell da, Gerät geeignet? */
+/** KI an, Modell da (aktuelles oder bisheriges bis zum Wechsel), Gerät geeignet? */
 async function kiActive() {
   if (!state.settings.kiChat) return false;
   const s = await kiState();
-  return s.supported && s.installed;
+  return s.supported && (s.installed || s.otherInstalled);
 }
 
-const kiDl = { running: false, loaded: 0, total: ki.MODEL.size, error: null, listeners: new Set() };
+/* Download des Modells: läuft im Hintergrund (Android ab 14 auch bei geschlossener App, mit Benachrichtigung),
+   lässt sich pausieren und fortsetzen. Fortschritt unten als kleine Leiste und im KI-Bereich. */
+const kiDl = { running: false, paused: false, loaded: 0, total: ki.MODEL.size, error: null, listeners: new Set() };
+const gb = (b) => `${num(b / 1e9, 1)} GB`;
+const kiPct = () => (kiDl.total ? Math.min(100, Math.round((kiDl.loaded / kiDl.total) * 100)) : 0);
+
 function kiDlTick() {
-  for (const f of kiDl.listeners) f();
+  renderKiBar();
+  for (const f of [...kiDl.listeners]) f();
 }
+
+let kiInited = false;
+/** beim Start: laufenden oder pausierten Download erkennen, Ereignisse abonnieren */
+async function initKi() {
+  if (kiInited) return;
+  kiInited = true;
+  await ki.kiWatch({
+    progress: (loaded, total) => { Object.assign(kiDl, { running: true, paused: false, loaded, total: total || ki.MODEL.size }); kiDlTick(); },
+    done: ({ error, paused }) => {
+      kiInfo = null;
+      Object.assign(kiDl, { running: false, paused: !!paused || !!error, error: error || null });
+      if (!error && !paused) {
+        kiDl.loaded = kiDl.total;
+        state.settings.kiChat = true;
+        saveSettings(state.settings);
+        toast('Der Geist ist bereit: Der KI-Chat ist eingeschaltet.');
+      }
+      kiDlTick();
+    },
+  }).catch(() => {});
+  const s = await kiState(true);
+  if (!s.supported) return;
+  if (s.downloading) Object.assign(kiDl, { running: true, loaded: s.dlLoaded || s.partBytes, total: s.dlTotal || ki.MODEL.size });
+  else if (s.partBytes > 0 && !s.installed) Object.assign(kiDl, { paused: true, loaded: s.partBytes, total: ki.MODEL.size, error: s.error });
+  kiDlTick();
+}
+
 async function startKiDownload() {
   if (kiDl.running) return;
-  Object.assign(kiDl, { running: true, error: null, loaded: (kiInfo && kiInfo.partBytes) || 0 });
+  await askNotifications().catch(() => {});
+  Object.assign(kiDl, { running: true, paused: false, error: null, loaded: kiDl.loaded || (kiInfo && kiInfo.partBytes) || 0 });
   kiDlTick();
   try {
-    await ki.kiDownload((loaded, total) => { kiDl.loaded = loaded; kiDl.total = total || ki.MODEL.size; kiDlTick(); });
-    state.settings.kiChat = true;
-    saveSettings(state.settings);
-    toast('Sprachmodell geladen. Der Geist kann jetzt frei plaudern.');
+    await ki.kiDownload();
+    toast('Das Sprachmodell lädt im Hintergrund. Du kannst Netzblick normal weiter verwenden.');
   } catch (e) {
-    kiDl.error = e.message || 'Download fehlgeschlagen';
+    Object.assign(kiDl, { running: false, paused: true, error: e.message || 'Download lässt sich nicht starten' });
+    kiDlTick();
   }
-  kiDl.running = false;
-  kiInfo = null;
+}
+
+async function pauseKiDownload() {
+  await ki.kiPause().catch(() => {});
+  Object.assign(kiDl, { running: false, paused: true });
   kiDlTick();
 }
 
-const gb = (b) => `${num(b / 1e9, 1)} GB`;
+/** kleine Leiste unten: Fortschritt, Pausieren/Fortsetzen; tippen öffnet den KI-Bereich */
+function renderKiBar() {
+  let bar = document.getElementById('kiBar');
+  const show = kiDl.running || (kiDl.paused && kiDl.loaded > 0 && kiDl.loaded < kiDl.total) || (kiDl.error && !kiDl.running);
+  if (!show) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = h('div', { id: 'kiBar', class: 'ki-bar', role: 'status' });
+    document.body.append(bar);
+  }
+  const label = kiDl.running ? `Sprachmodell lädt · ${kiPct()} %` : kiDl.error ? 'Sprachmodell nicht fertig' : `Sprachmodell pausiert · ${kiPct()} %`;
+  bar.replaceChildren(
+    geist({ size: 26 }),
+    h('button', { class: 'ki-bar-text', type: 'button', onclick: () => openSheet('KI-Chat', h('div', { class: 'helper' }, kiSettingsBox())) },
+      h('span', { text: label }), h('span', { class: 'ki-bar-track' }, h('span', { class: 'ki-bar-fill', style: `width:${kiPct()}%` }))),
+    kiDl.running
+      ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => pauseKiDownload() }, 'Pausieren')
+      : h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, 'Fortsetzen'));
+}
 
-/** KI-Bereich in den Einstellungen des Geists: Hinweis, Schalter, Modell laden oder entfernen */
+/** KI-Bereich in den Einstellungen des Geists: Hinweis, Schalter, Modell laden, pausieren, aktualisieren, entfernen */
 function kiSettingsBox() {
   const box = h('div', { class: 'ki-box' }, h('h3', { text: 'KI-Chat' }), savings.spinnerLine('Prüfe, ob dieses Gerät die KI schafft …'));
   let sure = false;
+  let drawn = false;
   const render = async (force = false) => {
-    if (!box.isConnected && box.dataset.drawn) { kiDl.listeners.delete(onTick); return; }
-    box.dataset.drawn = '1';
+    if (drawn && !box.isConnected) { kiDl.listeners.delete(onTick); return; }
+    drawn = true;
     const s = await kiState(force);
     box.replaceChildren(h('h3', { text: 'KI-Chat' }));
     if (!s.supported) {
       box.append(h('p', { class: 'hint', text: `${s.reason || 'Auf diesem Gerät antwortet der Daten-Chat.'} Der Daten-Chat rechnet trotzdem alle Fragen zu Verbrauch, Kosten und Spitzen aus deinen Daten.` }));
       return;
     }
-    box.append(h('p', { class: 'hint', 'data-info': '', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem Gerät, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, etwa ${gb(ki.MODEL.size)} von Hugging Face. Die Zahlen rechnet weiter Netzblick; die KI kann sich trotzdem irren.` }),
+    box.append(h('p', { class: 'hint', 'data-info': '', text: `Mit einem eigenen Sprachmodell plaudert der Geist frei, erklärt deine Zahlen und gibt Tipps. Es läuft nur auf diesem Gerät, nichts geht ins Internet. Einmalig wird das Modell geladen: ${ki.MODEL.name}, etwa ${gb(ki.MODEL.size)} von Hugging Face, im Hintergrund und jederzeit pausierbar. Die Zahlen rechnet weiter Netzblick; die KI kann sich trotzdem irren.` }),
       h('p', { class: 'hint' }, 'Gemma wird unter den ',
         h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.terms) }, 'Gemma-Nutzungsbedingungen'),
         ' bereitgestellt; mit dem Laden stimmst du ihnen und der ',
         h('button', { class: 'link-btn link-btn--inline', type: 'button', onclick: () => openExternal(ki.MODEL.prohibited) }, 'Richtlinie zur unzulässigen Nutzung'),
         ' zu.'));
+    const usable = s.installed || s.otherInstalled;
     box.append(h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),
-      h('span', { text: s.installed ? 'KI-Chat verwenden' : 'KI-Chat verwenden, sobald das Modell geladen ist' })));
-    if (kiDl.running || s.downloading) {
-      const pctDone = kiDl.total ? Math.min(100, (kiDl.loaded / kiDl.total) * 100) : 0;
+      h('span', { text: usable ? 'KI-Chat verwenden' : 'KI-Chat verwenden, sobald das Modell geladen ist' })));
+    const loading = kiDl.running || s.downloading;
+    if (loading || (kiDl.paused && kiDl.loaded > 0 && !s.installed)) {
       box.append(h('div', { class: 'ki-progress' },
-        h('progress', { max: '100', value: String(Math.round(pctDone)) }),
-        h('span', { class: 'hint', text: `${gb(kiDl.loaded)} von ${gb(kiDl.total)} · bitte die App offen lassen` })),
-      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ki.kiCancelDownload() }, 'Abbrechen'));
+        h('progress', { max: '100', value: String(kiPct()) }),
+        h('span', { class: 'hint', text: `${gb(kiDl.loaded)} von ${gb(kiDl.total)}${loading ? ' · lädt im Hintergrund, du bekommst Bescheid, wenn der Geist bereit ist' : ' · pausiert'}` })));
+      if (kiDl.error) box.append(h('p', { class: 'hint hint--warn', text: kiDl.error }));
+      box.append(loading
+        ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => pauseKiDownload() }, 'Pausieren')
+        : h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, 'Fortsetzen'));
     } else if (s.installed) {
-      box.append(h('p', { class: 'hint', text: `Sprachmodell ist auf dem Gerät (${gb(ki.MODEL.size)}).` }),
-        h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async (e) => {
-          if (!sure) { sure = true; e.currentTarget.textContent = 'Wirklich entfernen?'; return; }
-          await ki.kiRemove().catch(() => {});
-          state.settings.kiChat = false;
-          saveSettings(state.settings);
-          sure = false;
-          render(true);
-        } }, 'Sprachmodell entfernen'));
+      box.append(h('p', { class: 'hint', text: `Sprachmodell ist auf dem Gerät (${gb(ki.MODEL.size)}).` }));
+    } else if (s.otherInstalled) {
+      box.append(h('p', { class: 'hint', text: `Es gibt ein neues Sprachmodell (${ki.MODEL.name}, ${gb(ki.MODEL.size)}). Bis es geladen ist, antwortet das bisherige; danach wird das alte entfernt.` }),
+        h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, 'Neues Modell laden'));
     } else {
       if (kiDl.error) box.append(h('p', { class: 'hint hint--warn', text: kiDl.error }));
-      const resume = s.partBytes > 0;
       box.append(h('p', { class: 'hint', text: `Am besten im WLAN laden${s.freeGb != null ? `; frei sind ${num(s.freeGb, 1)} GB` : ''}.` }),
-        h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, resume ? 'Laden fortsetzen' : `Sprachmodell laden (${gb(ki.MODEL.size)})`));
+        h('button', { class: 'btn btn--small btn--primary', type: 'button', onclick: () => startKiDownload() }, `Sprachmodell laden (${gb(ki.MODEL.size)})`));
+    }
+    if (usable || kiDl.loaded > 0) {
+      box.append(h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async (e) => {
+        if (!sure) { sure = true; e.currentTarget.textContent = 'Wirklich entfernen?'; return; }
+        await ki.kiRemove().catch(() => {});
+        Object.assign(kiDl, { running: false, paused: false, loaded: 0, error: null });
+        state.settings.kiChat = false;
+        saveSettings(state.settings);
+        sure = false;
+        kiDlTick();
+        render(true);
+      } }, usable ? 'Sprachmodell entfernen' : 'Download verwerfen'));
     }
   };
-  const onTick = () => render(!kiDl.running);
+  let last = 0;
+  const onTick = () => {
+    // Fortschritt höchstens zweimal pro Sekunde neu zeichnen, Statuswechsel sofort
+    const now = Date.now();
+    if (kiDl.running && now - last < 500) return;
+    last = now;
+    render(!kiDl.running);
+  };
   kiDl.listeners.add(onTick);
   render(false);
   return box;
@@ -937,7 +1010,8 @@ function openGeistChat(first = null) {
     const s = await kiState();
     mode.replaceChildren();
     if (!s.supported) { mode.textContent = 'Daten-Chat: ich rechne mit deinen Zahlen. Für den KI-Chat braucht es ein neueres Gerät.'; return; }
-    if (s.installed) {
+    if (kiDl.running) { mode.textContent = `Das Sprachmodell lädt (${kiPct()} %); bis dahin antwortet der Daten-Chat.`; return; }
+    if (s.installed || s.otherInstalled) {
       mode.append(h('label', { class: 'check-row check-row--inline' },
         h('input', { type: 'checkbox', checked: state.settings.kiChat ? true : null, onchange: (e) => { state.settings.kiChat = e.target.checked; saveSettings(state.settings); if (!e.target.checked) ki.kiUnload(); } }),
         h('span', { text: 'KI-Chat (lokal)' })));

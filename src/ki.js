@@ -16,31 +16,47 @@ async function tauri(cmd, args) {
   try { return await invoke(cmd, args); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }
 }
 
-/** {supported, installed, downloading, loaded, ramGb, reason} */
+/** {supported, installed, otherInstalled, downloading, partBytes, dlLoaded, dlTotal, error, loaded, ramGb, freeGb, reason} */
 export async function kiStatus() {
   if (!available) return { supported: false, reason: 'Auf diesem Gerät gibt es nur den Daten-Chat.' };
   try {
-    const s = KiPlugin ? await KiPlugin.status({ size: MODEL.size }) : await tauri('ki_status', { size: MODEL.size });
-    return { supported: !!s.supported, installed: !!s.installed, downloading: !!s.downloading, loaded: !!s.loaded,
-      ramGb: s.ramGb ?? null, freeGb: s.freeGb ?? null, partBytes: s.partBytes ?? 0, reason: s.reason || '' };
+    const args = { size: MODEL.size, id: MODEL.id };
+    const s = KiPlugin ? await KiPlugin.status(args) : await tauri('ki_status', args);
+    return {
+      supported: !!s.supported, installed: !!s.installed, otherInstalled: !!s.otherInstalled,
+      downloading: !!s.downloading, loaded: !!s.loaded, partBytes: s.partBytes ?? 0,
+      dlLoaded: s.dlLoaded ?? 0, dlTotal: s.dlTotal || MODEL.size, error: s.error || null,
+      ramGb: s.ramGb ?? null, freeGb: s.freeGb ?? null, reason: s.reason || '',
+    };
   } catch (e) {
     return { supported: false, reason: e.message || 'KI nicht verfügbar' };
   }
 }
 
-/** Modell laden (≈ 1,1 GB), mit Fortsetzen nach Abbruch. onProgress(loaded, total) */
-export async function kiDownload(onProgress) {
+let watching = false;
+/** Fortschritt und Ende des Downloads beobachten (einmal einrichten). progress(loaded, total), done({error, paused}) */
+export async function kiWatch({ progress, done }) {
+  if (watching || !available) return;
+  watching = true;
   if (KiPlugin) {
-    const h = await KiPlugin.addListener('kiDownload', (e) => onProgress && onProgress(e.loaded, e.total));
-    try { await KiPlugin.download({ url: MODEL.url, sha256: MODEL.sha256, size: MODEL.size }); } finally { h.remove(); }
+    await KiPlugin.addListener('kiDownload', (e) => progress && progress(e.loaded, e.total));
+    await KiPlugin.addListener('kiDownloadDone', (e) => done && done({ error: e.error || null, paused: !!e.paused }));
     return;
   }
-  const un = await listen('ki-download', (e) => onProgress && onProgress(e.payload.loaded, e.payload.total));
-  try { await tauri('ki_download', { url: MODEL.url, sha256: MODEL.sha256, size: MODEL.size }); } finally { un(); }
+  await listen('ki-download', (e) => progress && progress(e.payload.loaded, e.payload.total));
+  await listen('ki-download-done', (e) => done && done({ error: e.payload.error || null, paused: !!e.payload.paused }));
 }
 
-export async function kiCancelDownload() {
-  if (KiPlugin) return KiPlugin.cancelDownload();
+/** Modell im Hintergrund laden oder fortsetzen (≈ 2,4 GB); kehrt sofort zurück */
+export async function kiDownload() {
+  const args = { url: MODEL.url, sha256: MODEL.sha256, size: MODEL.size, id: MODEL.id };
+  if (KiPlugin) return KiPlugin.download(args);
+  return tauri('ki_download', args);
+}
+
+/** Pausieren: Geladenes bleibt, Fortsetzen lädt nur den Rest */
+export async function kiPause() {
+  if (KiPlugin) return KiPlugin.pause();
   if (isDesktop) return tauri('ki_cancel_download');
 }
 
@@ -67,13 +83,13 @@ export async function kiGenerate(messages, onToken, { maxTokens = 260, temperatu
   if (KiPlugin) {
     const h = await KiPlugin.addListener('kiToken', (e) => { if (e.id === id && onToken) onToken(e.t); });
     try {
-      const r = await KiPlugin.generate({ id, messages, maxTokens, temperature });
+      const r = await KiPlugin.generate({ id, messages, maxTokens, temperature, modelId: MODEL.id, size: MODEL.size });
       return r.text || '';
     } finally { h.remove(); }
   }
   if (isDesktop) {
     const un = await listen('ki-token', (e) => { if (e.payload.id === id && onToken) onToken(e.payload.t); });
-    try { return await tauri('ki_chat', { id, messages, maxTokens, temperature }); } finally { un(); }
+    try { return await tauri('ki_chat', { id, messages, maxTokens, temperature, modelId: MODEL.id, size: MODEL.size }); } finally { un(); }
   }
   throw new Error('KI nicht verfügbar');
 }
