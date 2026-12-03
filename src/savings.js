@@ -3,7 +3,8 @@
 import { h, icon, toast, row, fillIcons } from './ui.js';
 import * as charts from './charts.js';
 import { baseLoad, peakStats, simulate, paybackYears } from './analysis.js';
-import { meterCost, powerCharge, tariffClassOf } from './costs.js';
+import { meterCost, powerCharge, tariffClassOf, firstYearEnd } from './costs.js';
+import { operatorById } from './netzbetreiber.js';
 import { GRID, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS } from './netzdaten.js';
 import { dynamicPrice } from './spot.js';
 import { windows } from './spotstats.js';
@@ -95,6 +96,50 @@ function meterPicker(ctx, list, mp) {
     type: 'button', class: `chip${m.id === mp.id ? ' on' : ''}`, 'aria-pressed': m.id === mp.id ? 'true' : 'false',
     onclick: () => { ctx.state.settings.savingsMeter = m.id; ctx.saveSettings(); ctx.renderPage(); },
   }, h('span', { class: 'lg-key', style: `background:${ctx.meterColor(m)}` }), meterLabel(m, ctx.names, { compact: !ctx.names[m.id] }))));
+}
+
+/* ================================================================ Fakten für den Ratgeber */
+/** Zahlen für ratgeber.js aus den Viertelstundenwerten der letzten 12 Monate (null ohne Werte) */
+export async function adviceFacts(ctx, mp) {
+  const data = await yearData(ctx, mp, 'consumption');
+  if (!data.days) return null;
+  await ctx.ensureSpot(data.from, addDays(data.to, 2), [mp.id], { force: false }).catch(() => {});
+  const base = costBase(ctx, mp, data);
+  const o = ctx.costOptions(mp);
+  const mine = o.supplier || o.supplierAt ? supplierYearCost(data.points, base, o.supplier, data.days, { supplierAt: o.supplierAt }) : null;
+  const operator = ctx.state.settings.operator || 'burgenland';
+  let best = null, bestDynamic = null;
+  try {
+    const catalog = await loadCatalog(http);
+    for (const t of offersFor(catalog, operator)) {
+      const cur = periodAt(t, new Date()) || t.periods[t.periods.length - 1];
+      const c = t.kind === 'variable' && t.periods.length > 1
+        ? supplierYearCost(data.points, base, null, data.days, { supplierAt: timelineOf(t) })
+        : supplierYearCost(data.points, base, supplierOf(t, cur), data.days);
+      if (!c || c.missingKwh >= c.kwh * 0.05) continue;
+      const first = firstYearCost(t, cur, c, (sup) => supplierYearCost(data.points, base, sup, data.days));
+      const row = { id: t.id, name: `${t.supplierName} ${t.name}`, total: (first || c).total, later: first ? c.total : null };
+      if (!best || row.total < best.total) best = row;
+      if (t.kind === 'dynamic' && (!bestDynamic || row.total < bestDynamic.total)) bestDynamic = row;
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  } catch { /* ohne Tarifliste keine Tarif-Hinweise */ }
+  const bl = baseLoad(data.points);
+  const ps = peakStats(data.points, POWER_TARIFF.limitKw);
+  const maxKw = ps.top && ps.top.length ? ps.top[0].kw : null;
+  const op = operatorById(operator);
+  const all = (ctx.state.settings.supplier && ctx.state.settings.supplier.all) || {};
+  const end = firstYearEnd(all);
+  return {
+    yearCost: mine && mine.missingKwh < mine.kwh * 0.05 ? mine.total : null,
+    best, bestDynamic,
+    isDynamic: !!(o.supplier && o.supplier.kind === 'dynamic'),
+    firstYearEnd: end, firstYearAp: end ? Number(all.ap1) : null, regularAp: end ? Number(all.ap) : null,
+    baseW: bl ? bl.kw * 1000 : null,
+    priceCt: pricePerKwh(ctx, mp, data).ct,
+    peak: maxKw != null ? { maxKw, over: ps.over, limitKw: POWER_TARIFF.limitKw, powerSince: op && op.powerSince ? new Date(op.powerSince) : null } : null,
+    hasPv: ctx.state.mps.some((m) => m.flows.feedin),
+  };
 }
 
 /* ================================================================ Seite „Sparen“ */

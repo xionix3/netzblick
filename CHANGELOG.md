@@ -5,6 +5,9 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Ratgeber:** Hinweise aus deinen eigenen Daten auf der Startseite: Tarifwechsel mit Ersparnis, auslaufender Neukundenpreis, hohe Grundlast, Leistungsspitzen vor dem Leistungspreis, dynamischer Tarif, PV. Dosierbar in den Einstellungen (Aus, Nur Wichtiges, Normal, Alles); auf dem Handy auf Wunsch mit Benachrichtigung, höchstens einmal pro Woche (Nur Wichtiges: einmal im Monat) und 30 Tage vor Ende des Neukundenpreises. Gerechnet wird auf dem Gerät.
+
 ## [1.12.2] – 2026-12-03
 
 ### Geändert

@@ -112,6 +112,19 @@ scenario = (name, opts) => (ONLY && !ONLY.some((x) => name.includes(x)) ? null :
 // Vormonat: am Monatsanfang hat der laufende Monat zu wenige Tage für Teppich und Analyse
 const PREV_MONTH = (() => { const d = new Date(); const m = new Date(d.getFullYear(), d.getMonth() - 1, 15); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-15`; })();
 
+await scenario('Ratgeber: Hinweise auf der Startseite, ausblenden', {
+  query: `&period=month&date=${PREV_MONTH}&sel=all`,
+  actions: async (page) => {
+    await page.waitForSelector('#ratgeber .tip', { timeout: 40000 });
+    const titles = await page.$$eval('#ratgeber .tip-title', (x) => x.map((e) => e.textContent));
+    if (!titles.some((t) => /W laufen rund um die Uhr|Tarifwechsel spart|kostet Leistung|PV-Anlage|dynamischer Tarif/.test(t))) throw new Error(`unerwartete Hinweise: ${titles.join(' | ')}`);
+    const first = titles[0];
+    await page.click('#ratgeber .tip .btn--ghost');
+    await page.waitForFunction((t) => ![...document.querySelectorAll('#ratgeber .tip-title')].some((e) => e.textContent === t), {}, first);
+  },
+  checks: () => [],
+});
+
 await scenario('Monat, alle Zählpunkte (gestapelt)', {
   query: `&period=month&date=${PREV_MONTH}&price=14.9&sel=all`,
   shot: 'monat',

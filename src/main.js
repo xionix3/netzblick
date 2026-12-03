@@ -17,7 +17,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget, scheduleReminder } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -25,6 +25,7 @@ import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, cl
 import { peakStats } from './analysis.js';
 import { useDemoCatalog } from './catalog.js';
 import * as savings from './savings.js';
+import * as ratgeber from './ratgeber.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
@@ -605,6 +606,102 @@ function enterDashboard() {
   loadReadings();
   ensureKp().catch(() => {}); // Zusatzinfos im Hintergrund
   showWhatsNew();
+  setTimeout(() => runRatgeber().catch(() => {}), 8000);
+}
+
+/* ================================================================ Ratgeber */
+const RATGEBER_NOTIFY_ID = 4730;
+const RATGEBER_RABATT_ID = 4731;
+
+/** Hinweise aus den eigenen Daten (höchstens einmal am Tag neu gerechnet), Karte auf der Startseite, Benachrichtigung */
+async function runRatgeber({ force = false } = {}) {
+  const prefs = ratgeber.prefsOf(state.settings);
+  if (prefs.level === 'aus') { state.tips = []; renderRatgeber(); return; }
+  const cache = state.settings.ratgeberCache;
+  let tips = !force && cache && Date.now() - cache.at < 20 * 3600e3 ? cache.tips : null;
+  if (!tips) {
+    const mp = savings.chosenMeter(pageCtx());
+    if (!mp) return;
+    const facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
+    if (!facts) return;
+    tips = ratgeber.buildTips(facts);
+    state.settings.ratgeberCache = { at: Date.now(), tips };
+    if (facts.firstYearEnd) planRabattReminder(facts, prefs);
+    saveSettings(state.settings);
+  }
+  state.tips = tips;
+  renderRatgeber();
+  if (PARAMS.has('demo')) return;
+  const pick = ratgeber.notifyPick(tips, prefs);
+  if (!pick) return;
+  // Benachrichtigung am nächsten Abend, falls du den Hinweis bis dahin nicht ohnehin gesehen hast
+  const at = new Date(); at.setDate(at.getDate() + 1); at.setHours(18, 0, 0, 0);
+  const r = await scheduleReminder({ id: RATGEBER_NOTIFY_ID, at, title: 'Netzblick-Ratgeber', body: pick.title }).catch(() => 'unsupported');
+  if (r !== 'ok') return;
+  const p = state.settings.ratgeber = { ...ratgeber.prefsOf(state.settings), lastNotify: Date.now() };
+  p.notified = { ...p.notified, [pick.id]: pick.key };
+  saveSettings(state.settings);
+}
+
+/** Erinnerung 30 Tage bevor der Neukundenpreis endet (einmal je Enddatum) */
+async function planRabattReminder(f, prefs) {
+  if (!prefs.notify || PARAMS.has('demo')) return;
+  const at = new Date(f.firstYearEnd); at.setDate(at.getDate() - 30); at.setHours(9, 0, 0, 0);
+  const key = f.firstYearEnd.toISOString().slice(0, 10);
+  if (at <= new Date() || (state.settings.ratgeber && state.settings.ratgeber.rabattPlanned === key)) return;
+  const r = await scheduleReminder({ id: RATGEBER_RABATT_ID, at, title: 'Neukundenpreis endet bald', body: `Ab ${dateNum(f.firstYearEnd)} gilt dein regulärer Preis. Netzblick zeigt dir, welcher Tarif dann günstiger ist.` }).catch(() => 'unsupported');
+  if (r === 'ok') { state.settings.ratgeber = { ...ratgeber.prefsOf(state.settings), rabattPlanned: key }; saveSettings(state.settings); }
+}
+
+/** Karte „Ratgeber“ auf der Startseite: die wichtigsten Hinweise, je mit Ansehen und Ausblenden */
+function renderRatgeber() {
+  const el = $('ratgeber');
+  if (!el) return;
+  el.textContent = '';
+  const prefs = ratgeber.prefsOf(state.settings);
+  const list = ratgeber.visibleTips(state.tips || [], prefs);
+  if (!list.length || state.flow !== 'consumption') return;
+  const dismiss = (t) => {
+    const p = state.settings.ratgeber = ratgeber.prefsOf(state.settings);
+    p.dismissed = { ...p.dismissed, [t.id]: t.key };
+    saveSettings(state.settings);
+    renderRatgeber();
+  };
+  el.append(h('section', { class: 'panel ratgeber', 'aria-label': 'Ratgeber' },
+    h('div', { class: 'panel-head' }, h('h2', { text: 'Ratgeber' }),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => openSettings() }, 'Anpassen')),
+    ...list.slice(0, 3).map((t) => h('div', { class: `tip tip--p${t.prio}` },
+      h('p', { class: 'tip-title', text: t.title }),
+      h('p', { class: 'tip-text', text: t.text }),
+      h('div', { class: 'tip-actions' },
+        t.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(t.page) }, 'Ansehen') : null,
+        h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => dismiss(t) }, 'Ausblenden')))),
+    list.length > 3 ? h('p', { class: 'hint', text: `Dazu ${list.length - 3} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
+}
+
+/** Einstellungen: wie viel der Ratgeber sagt und ob er Benachrichtigungen schickt */
+function ratgeberSettings() {
+  const prefs = ratgeber.prefsOf(state.settings);
+  const save = (patch) => {
+    state.settings.ratgeber = { ...ratgeber.prefsOf(state.settings), ...patch };
+    saveSettings(state.settings);
+    runRatgeber().catch(() => {});
+  };
+  const btns = ratgeber.LEVELS.map(([id, label]) => h('button', {
+    type: 'button', class: prefs.level === id ? 'on' : '', 'aria-pressed': prefs.level === id ? 'true' : 'false',
+    onclick: (e) => {
+      btns.forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false'); });
+      save({ level: id });
+    },
+  }, label));
+  return [
+    h('h3', { text: 'Ratgeber' }),
+    h('p', { class: 'hint', 'data-info': '', text: 'Hinweise aus deinen Daten: Tarifwechsel, auslaufender Neukundenpreis, Grundlast, Leistungsspitzen, PV. Nur Wichtiges zeigt Hinweise mit großer Wirkung, Alles auch kleine Tipps. Gerechnet wird auf dem Gerät.' }),
+    h('div', { class: 'seg seg--small' }, ...btns),
+    isNative ? h('label', { class: 'check-row' },
+      h('input', { type: 'checkbox', checked: prefs.notify ? true : null, onchange: (e) => save({ notify: e.target.checked }) }),
+      h('span', { text: `Benachrichtigungen, höchstens ${prefs.level === 'wichtig' ? 'einmal im Monat' : prefs.level === 'alles' ? 'alle drei Tage' : 'einmal pro Woche'}` })) : null,
+  ];
 }
 
 /** Updates beim Start ohne Rückfrage installieren (Standard); abschaltbar unter Info */
@@ -973,6 +1070,7 @@ function renderBillForecast() {
   const el = $('billForecast');
   if (state.flow !== 'consumption') { el.textContent = ''; return; }
   pages.billingBanner(el, pageCtx(), viewMps());
+  renderRatgeber();
 }
 
 /* ---------- Kosten: Lieferant (eingegeben) + Netz Burgenland + Steuern und Abgaben */
@@ -1901,6 +1999,7 @@ function openSettings() {
     h('p', { class: 'hint', 'data-info': '', text: 'Einfach zeigt Verbrauch, Kosten und die 10-kW-Grenze, ausführlich alle Auswertungen.' }),
     modeSeg(),
     hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
+    ...ratgeberSettings(),
     h('h3', { text: 'Darstellung' }),
     h('div', { class: 'seg seg--small' }, ...themeBtns),
     h('div', { class: 'sheet-actions' },

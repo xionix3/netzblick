@@ -988,3 +988,12 @@ body.no-hints .page-lead, body.no-hints .panel-sub, body.no-hints .note:not([dat
 .cat-price { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cat-compare { margin-top: 16px; display: grid; gap: 10px; }
 .sub-head { font-size: 16px; margin: 4px 0 0; }
+
+/* Ratgeber */
+.ratgeber .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tip { padding: 12px 0; border-top: 1px solid var(--line); }
+.tip:first-of-type { border-top: 0; }
+.tip-title { font-weight: 600; margin: 0 0 4px; }
+.tip-text { margin: 0 0 8px; color: var(--ink-2); }
+.tip--p3 .tip-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); margin-right: 8px; vertical-align: middle; }
+.tip-actions { display: flex; gap: 8px; flex-wrap: wrap; }
