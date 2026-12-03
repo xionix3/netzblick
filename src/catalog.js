@@ -144,5 +144,32 @@ export function demoCatalog() {
       { id: 'pannonia/heimat', supplier: 'pannonia', name: 'Heimatstrom', kind: 'fixed', periods: [{ from: `${y - 1}-01-01`, to: null, ap: 17.4, gp: 4.2 }] },
       { id: 'alpenfluss/wasser', supplier: 'alpenfluss', name: 'Wasserkraft', kind: 'fixed', periods: [{ from: `${y - 1}-01-01`, to: null, ap: 14.2, gp: 3 }] },
     ],
+    feedin: demoFeedin(today),
+  };
+}
+
+/** Demo: erfundene Abnehmer und Marktwerte mit Jahreszeit (im Sommer billig) */
+function demoFeedin(today) {
+  const indices = { oemag: { name: 'OeMAG-Marktpreis', unit: 'ct', values: {} }, rmw: { name: 'Referenzmarktwert Photovoltaik', unit: 'ct', values: {} }, oespi: { name: 'ÖSPI Monat Base', unit: '€/MWh', values: {} }, oespiQPeak: { name: 'ÖSPI Quartal Peak', unit: '€/MWh', values: {} } };
+  const r2 = (x) => Math.round(x * 1000) / 1000;
+  for (let i = -26; i <= 1; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const season = Math.cos(((d.getMonth() + 0.5) / 12) * 2 * Math.PI); // Winter +1, Sommer −1
+    indices.oespi.values[k] = r2(105 + 35 * season);
+    if (d.getMonth() % 3 === 0) indices.oespiQPeak.values[`${d.getFullYear()}-Q${d.getMonth() / 3 + 1}`] = r2(100 + 45 * season);
+    if (i < 0) { indices.rmw.values[k] = r2(8 + 5.5 * season); indices.oemag.values[k] = r2(Math.max(5.5, 7.8 + 2 * season)); }
+  }
+  const last = (n) => Object.fromEntries(Array.from({ length: n }, (_, j) => { const d = new Date(today.getFullYear(), today.getMonth() - j, 1); return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, 9 + j]; }));
+  return {
+    updated: today.toISOString(), indices,
+    offers: [
+      { id: 'demo/marktpreis', supplier: 'Musterstrom', name: 'Marktpreis', calc: { kind: 'index', index: 'oemag' }, contract: null, maxKwp: 500, areas: null, note: 'Beispiel: Monatspreis wie der OeMAG-Marktpreis.' },
+      { id: 'demo/sonne-float', supplier: 'Musterstrom', name: 'Sonne Float', calc: { kind: 'index', index: 'rmw', cutMin: 1.5, floor: 0 }, contract: null, maxKwp: 50, areas: null, note: 'Beispiel: Referenzmarktwert minus 1,5 Cent.' },
+      { id: 'demo/boerse', supplier: 'Sonnenwerk Energie', name: 'Börse Stunde', calc: { kind: 'spot', interval: 60, cutPct: 19 }, contract: null, maxKwp: 50, areas: null, gp: 5.75, note: 'Beispiel: Börsenpreis je Stunde minus 19 %.' },
+      { id: 'demo/monatspreis', supplier: 'Sonnenwerk Energie', name: 'Monatspreis', calc: { kind: 'published' }, published: last(2), contract: null, maxKwp: 50, areas: null, gp: 5.75, note: 'Beispiel: Monatspreis des Abnehmers.' },
+      { id: 'demo/heimat', supplier: 'Pannonia Strom', name: 'Heimat Sonne', calc: { kind: 'index', index: 'oespi', mult: 0.03 }, contract: 'Stromliefervertrag mit Pannonia Strom', maxKwp: 30, areas: ['burgenland'], note: 'Beispiel: 3,0 × ÖSPI Monat Base ÷ 100.' },
+      { id: 'demo/fix', supplier: 'Alpenfluss Energie', name: 'Sonne Fix', calc: { kind: 'fixed', ct: 2, yearStart: 1, tiers: [{ upTo: 1000, ct: 6 }, { upTo: 3500, ct: 4 }, { ct: 2 }] }, contract: null, maxKwp: 100, areas: ['tirol'], note: 'Beispiel: Fixpreis nach Menge im Jahr.' },
+    ],
   };
 }

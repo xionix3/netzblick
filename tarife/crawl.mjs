@@ -7,6 +7,7 @@ import { politeFetch, renderFetch, closeBrowser } from './lib/fetch.mjs';
 import { htmlToText, pdfToText } from './lib/text.mjs';
 import { emptyStore, addObservations, publicView, iso } from './lib/store.mjs';
 import { validate } from './lib/validate.mjs';
+import { crawlFeedin, feedinPublic } from './einspeisung.mjs';
 
 const dir = process.argv[2] || 'tarife-daten';
 const opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
@@ -109,9 +110,17 @@ async function main() {
       console.log(`✖ ${a.name}: ${status.suppliers[a.id].error}`);
     }
   }
+  // Einspeisetarife: Marktwerte (OeMAG, Referenzmarktwert, ÖSPI) und Angebote der Abnehmer
+  if (!only || only.has('einspeisung')) {
+    try { status.feedin = await crawlFeedin(store, today, (a) => loadPages(a)); } catch (e) { status.feedin = { error: String(e.message || e).slice(0, 300) }; console.log(`✖ Einspeisung: ${status.feedin.error}`); }
+  } else {
+    try { const old = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')); if (old.feedin) status.feedin = old.feedin; } catch { /* erster Lauf */ }
+  }
   store.updated = new Date().toISOString();
   await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
-  await writeFile(join(dir, 'tarife.json'), JSON.stringify(publicView(store)));
+  const pub = publicView(store);
+  if (store.feedin) pub.feedin = feedinPublic(store.feedin);
+  await writeFile(join(dir, 'tarife.json'), JSON.stringify(pub));
   const run = { ok: status.ok, failed: status.failed };
   if (only) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
   await writeFile(join(dir, 'status.json'), JSON.stringify(status, null, 1));

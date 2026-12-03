@@ -1096,3 +1096,20 @@ img.geist { display: block; border-radius: 50%; }
 .settings-page .ki-box { gap: 10px; }
 .settings-fine { padding: 16px 18px 0; }
 body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
+
+/* Darstellung: Hell, Dunkel, wie System (nur Symbole im Menü) */
+.seg--icons button { flex: 1 1 0; padding: 0; }
+.seg--icons svg, .seg--theme svg { width: 18px; height: 18px; }
+.seg--theme button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; padding: 0 10px; }
+
+/* Einspeisetarife im Vergleich */
+.cell-link { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cell-link b { font-weight: 600; }
+.cell-link:hover b, .cell-link:focus-visible b { color: var(--series-1); text-decoration: underline; text-underline-offset: 3px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 12px; }
+.filter-row .check-row { margin: 0; }
+.offer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.offer-list li { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.offer-sheet .dl { margin-top: 8px; }
+.offer-sheet .form-sub { margin-top: 14px; }
+.link-list { display: grid; gap: 6px; justify-items: start; }

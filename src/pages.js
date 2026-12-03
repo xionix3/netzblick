@@ -1,7 +1,8 @@
 // Seiten neben der Verbrauchsansicht: Anlagen, Abrechnung, Konto, Info
 import { h, icon, toast, row, brandMark, spinBrand, fillIcons } from './ui.js';
 import { editPeriod, periodList, suggestFrom } from './periods.js';
-import { feedinPeriods, feedinRevenue, feedinNeedsSpot, feedinText } from './feedin.js';
+import { feedinPeriods, feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinText, feedinMarket } from './feedin.js';
+import { renderFeedinCompare, saveFeedinPeriods, openOfferSheet, loadFeedinMarket } from './feedin-page.js';
 import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
@@ -564,15 +565,18 @@ function renderFeedinTariff(ctx) {
         h('p', { class: 'hint', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann kannst du deinen Einspeisetarif eintragen, auch frühere, und Netzblick zeigt dir den Erlös.' })));
   }
   const list = [...((s.feedin && s.feedin.periods) || [])].sort((a, b) => (a.from < b.from ? -1 : 1));
-  const persist = async (next) => {
-    s.feedin = { periods: next.sort((a, b) => (a.from < b.from ? -1 : 1)) };
-    if (!s.feedin.periods.length) delete s.feedin;
-    ctx.saveSettings();
-    toast('Gespeichert');
-    await ctx.refreshUsage();
-    ctx.renderPage();
+  const persist = (next) => saveFeedinPeriods(ctx, next);
+  const open = (i) => {
+    // Tarif aus der Liste: Details mit Datum und Entfernen
+    if (i != null && list[i].kind === 'offer') {
+      const m = feedinMarket();
+      const offer = (m && m.offer(list[i].offer)) || { id: list[i].offer, supplier: list[i].name || 'Abnehmer', name: '', calc: list[i].calc || { kind: 'fixed' }, gp: list[i].gp };
+      openOfferSheet(ctx, offer, m || { latest: () => null, indices: {} }, null, { item: list[i], index: i });
+      return;
+    }
+    openEdit(i);
   };
-  const open = (i) => editPeriod({
+  const openEdit = (i) => editPeriod({
     title: i == null ? 'Einspeisetarif' : 'Einspeisetarif ändern',
     item: i == null ? { kind: 'fixed' } : list[i],
     kinds: FEEDIN_KINDS,
@@ -612,7 +616,7 @@ function renderFeedinTariff(ctx) {
         row('Eingespeist, letzte 12 Monate', kwh(kwhSum)),
         row('Erlös ca.', euro(eur)),
         missing > 0 ? row('Ohne Preis', `${kwh(missing)} (kein Börsenpreis)`) : null,
-        feedinNeedsSpot(s) ? row('Hinweis', 'Mit Tageswerten rechnet Netzblick mit dem Tagesmittel des Börsenpreises. Genauer wird es in der Übersicht mit Viertelstundenwerten.') : null));
+        feedinNeedsSpot(s) ? row('Hinweis', 'Mit Tageswerten rechnet Netzblick mit dem Tagesmittel des Börsenpreises. Genauer wird es im Vergleich unten mit Viertelstundenwerten.') : null));
     })().catch(() => { sum.textContent = ''; sum.append(h('p', { class: 'hint', text: 'Erlös konnte nicht berechnet werden.' })); });
   }
   return box;
@@ -1417,6 +1421,7 @@ export function renderFeedin(body, ctx) {
   body.append(h('p', { class: 'page-lead', text: 'Was deine PV-Anlage ins Netz liefert, was du dafür bekommst und was in deine Energiegemeinschaft fließt.' }));
   if (pv.length) {
     body.append(renderFeedinTariff(ctx));
+    body.append(renderFeedinCompare(ctx));
     body.append(h('section', { class: 'panel' }, h('div', { class: 'row-link' }, icon('chart'),
       h('span', { text: 'Einspeisung als Diagramm, Tag für Tag oder je Viertelstunde.' }),
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.showFeedin() }, 'Ansehen'))));
@@ -1427,6 +1432,7 @@ export function renderFeedin(body, ctx) {
     body.append(section('Keine Einspeisewerte', null,
       h('p', { class: 'panel-text', text: 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine PV-Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann trägst du deinen Einspeisetarif ein, auch frühere, und Netzblick zeigt dir den Erlös.' }),
       h('button', { class: 'btn', type: 'button', onclick: () => ctx.goto('pv') }, icon('sun'), 'Lohnt sich eine PV-Anlage?')));
+    body.append(renderFeedinCompare(ctx));
   }
   // Energiegemeinschaften mit Einspeisung oder Bezug: Mengen kommen mit dem EDA-Portal
   const comms = [];

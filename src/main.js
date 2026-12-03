@@ -37,7 +37,8 @@ import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tarif
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
-import { feedinRevenue, feedinNeedsSpot, feedinPeriods } from './feedin.js';
+import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
+import { loadFeedinMarket } from './feedin-page.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 
 // Web-Vorschau (ohne native Schicht): nur Demo-Daten möglich, da der Browser die Portal-API blockiert
@@ -78,12 +79,25 @@ function applyTheme() {
   const t = state.settings.theme;
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
-  const dark = t === 'dark' || (t === 'system' && darkQuery.matches);
+  const dark = t === 'dark' || (t !== 'light' && darkQuery.matches);
   setSystemBars(dark);
+  syncThemeSeg();
   if (state.view) renderAll();
   if (state.page !== 'usage') renderPage();
 }
 darkQuery.addEventListener?.('change', applyTheme);
+const THEMES = [['system', 'themeAuto', 'Wie System'], ['light', 'sun', 'Hell'], ['dark', 'moon', 'Dunkel']];
+/** Hell, Dunkel oder wie das System: drei Symbole im Menü */
+function themeSeg() {
+  return h('div', { class: 'seg seg--small seg--icons theme-seg', role: 'group', 'aria-label': 'Darstellung' }, ...THEMES.map(([id, ic, label]) => h('button', {
+    type: 'button', 'data-theme-btn': id, 'aria-label': label, title: label,
+    onclick: () => { state.settings.theme = id; saveSettings(state.settings); applyTheme(); },
+  }, icon(ic))));
+}
+function syncThemeSeg() {
+  const cur = state.settings.theme === 'light' || state.settings.theme === 'dark' ? state.settings.theme : 'system';
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => { const on = b.dataset.themeBtn === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
 
 /* ================================================================ Marken-Intro */
 const intro = { started: 0, minMs: 0 };
@@ -446,13 +460,14 @@ function buildNav() {
       }, it.geist ? geist({ size: 24 }) : icon(it.icon), h('span', { text: it.label }))))),
     h('div', { class: 'nav-foot' },
       h('p', { class: 'nav-user', id: 'navUser' }),
-      h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav())),
+      h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav()), themeSeg()),
       h('div', { class: 'nav-switch' }, hintsSwitch()),
       isDesktop && DONATE.length ? h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => goto('info') }, icon('coffee'), h('span', { text: 'Kaffee spendieren' })) : null,
       h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: logout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
       h('p', { class: 'nav-version', text: `Version ${APP_VERSION}` })),
   );
   syncNav();
+  syncThemeSeg();
 }
 
 function syncNav() {
@@ -555,6 +570,7 @@ function renderPage() {
   const fn = { settings: renderSettingsPage, geist: renderGeistPage, power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
+  syncThemeSeg();
 }
 
 /* ================================================================ Auswahl der Zählpunkte */
@@ -1629,7 +1645,10 @@ async function refresh({ force = false } = {}) {
     }, { force });
     if (seq !== state.loadSeq) return;
     if (state.flow === 'consumption') await ensureSpot(state.period.start, state.period.end, viewMps().map((m) => m.id));
-    else if (feedinNeedsSpot(state.settings)) await ensureSpot(state.period.start, state.period.end, [], { force: true });
+    else {
+      if (feedinNeedsMarket(state.settings)) await loadFeedinMarket().catch(() => null);
+      if (feedinNeedsSpot(state.settings)) await ensureSpot(state.period.start, state.period.end, [], { force: true });
+    }
     if (seq !== state.loadSeq) return;
     state.view = view;
     state.error = null;
@@ -2637,15 +2656,10 @@ function renderSettingsPage(page) {
     el.addEventListener('change', () => saveName(mp, el));
     return { mp, el };
   });
-  const themeBtns = [['system', 'Wie System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([id, label]) => h('button', {
-    type: 'button', class: s.theme === id ? 'on' : '', 'aria-pressed': s.theme === id ? 'true' : 'false',
-    onclick: (e) => {
-      s.theme = id;
-      themeBtns.forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false'); });
-      saveSettings(s);
-      applyTheme();
-    },
-  }, label));
+  const themeBtns = THEMES.map(([id, ic, label]) => h('button', {
+    type: 'button', 'data-theme-btn': id,
+    onclick: () => { s.theme = id; saveSettings(s); applyTheme(); },
+  }, icon(ic), label));
   // wie auf den anderen Seiten: je Thema eine Karte mit Überschrift und kurzer Erklärung
   const panel = (title, sub, ...kids) => h('section', { class: 'panel' },
     h('div', { class: 'panel-head' }, h('h2', { text: title })),
@@ -2656,7 +2670,7 @@ function renderSettingsPage(page) {
       modeSeg(),
       hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
       h('p', { class: 'settings-label', text: 'Darstellung' }),
-      h('div', { class: 'seg seg--small' }, ...themeBtns)),
+      h('div', { class: 'seg seg--small seg--theme' }, ...themeBtns)),
     panel('Namen der Zählpunkte', 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
       ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el))),
     h('div', { id: 'settings-geist' }),

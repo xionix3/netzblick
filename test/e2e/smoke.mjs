@@ -661,6 +661,48 @@ await scenario('Einspeisung mit PV-Anlage: Tarif und Erlös', {
   },
 });
 
+await scenario('Einspeisetarife im Vergleich: Liste, Details, als eigenen Tarif eintragen', {
+  query: '&pv=1&page=feedin',
+  actions: async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll('.tbl--tariffs tbody tr').length > 0, { timeout: 20000 });
+    await page.evaluate(() => [...document.querySelectorAll('.tbl--tariffs .cell-link')].find((b) => b.textContent.includes('Sonne Float')).click());
+    await sleep(400);
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody button')].find((b) => b.textContent.includes('Als meinen Einspeisetarif eintragen')).click());
+    await page.waitForFunction(() => /Dein Tarif/.test(document.querySelector('#pageBody').innerText), { timeout: 20000 });
+    await page.evaluate(() => { document.querySelector('#heroValue').textContent = 'x'; });
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => {
+      const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Einspeisetarife im Vergleich'));
+      const own = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Einspeisetarif\n')) || {};
+      return { rows: sec ? sec.querySelectorAll('tbody tr').length : 0, text: sec ? sec.innerText : '', own: own.innerText || '', overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    });
+    return [
+      expect(r.rows >= 3, `zu wenige Tarife im Vergleich: ${r.rows}`),
+      expect(/Musterstrom/.test(r.text) && /zu deinem/.test(r.text), `Vergleich unvollständig: ${r.text.slice(0, 300)}`),
+      expect(!/Alpenfluss/.test(r.text), 'Tarif aus anderem Netzgebiet sichtbar'),
+      expect(/Noch nicht vergleichbar/.test(r.text), 'Hinweis auf Tarife ohne Preisverlauf fehlt'),
+      expect(/Musterstrom Sonne Float/.test(r.own) && /Referenzmarktwert/.test(r.own), `eigener Tarif nicht eingetragen: ${r.own.slice(0, 200)}`),
+      expect(!r.overflow, 'Seite breiter als der Bildschirm'),
+    ];
+  },
+});
+
+await scenario('Darstellung: Hell, Dunkel, wie System über die Symbole im Menü', {
+  query: '&period=month',
+  actions: async (page) => {
+    if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
+    await page.click('[data-theme-btn=dark]');
+    await sleep(200);
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, pressed: document.querySelector('[data-theme-btn=dark]').getAttribute('aria-pressed'), saved: JSON.parse(localStorage.getItem('nb.settings') || '{}').theme, labels: [...document.querySelectorAll('.theme-seg button')].map((b) => b.getAttribute('aria-label')) }));
+    await page.click('[data-theme-btn=system]');
+    const back = await page.evaluate(() => document.documentElement.dataset.theme || 'system');
+    return [expect(r.theme === 'dark', `Thema nicht dunkel: ${r.theme}`), expect(r.pressed === 'true', 'Knopf nicht als gewählt markiert'), expect(r.labels.join() === 'Wie System,Hell,Dunkel', `Beschriftung: ${r.labels}`), expect(back === 'system', `zurück auf System: ${back}`)];
+  },
+});
+
 await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), nur Netz Burgenland verfügbar', {
   query: '&period=month',
   actions: async (page) => {
