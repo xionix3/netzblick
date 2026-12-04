@@ -202,11 +202,6 @@
    "tariffs": 16,
    "problems": []
   },
-  "smartenergy": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
   "spotty": {
    "ok": true,
    "tariffs": 2,
@@ -315,6 +310,11 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "smartenergy": {
+   "ok": true,
+   "tariffs": 25,
    "problems": []
   }
  },
