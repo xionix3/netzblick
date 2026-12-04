@@ -1,7 +1,7 @@
 {
- "date": "2026-12-03",
- "ok": 63,
- "failed": 0,
+ "date": "2026-12-04",
+ "ok": 62,
+ "failed": 1,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -38,9 +38,24 @@
    "tariffs": 1,
    "problems": []
   },
+  "energie-graz": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "energie-ried": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "energie-steiermark": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "energieag": {
+   "ok": true,
+   "tariffs": 2,
    "problems": []
   },
   "erste-energie": {
@@ -59,9 +74,8 @@
    "problems": []
   },
   "ewerk-perg": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
+   "ok": false,
+   "error": "The operation was aborted due to timeout"
   },
   "ewg-franz": {
    "ok": true,
@@ -148,7 +162,17 @@
    "tariffs": 1,
    "problems": []
   },
+  "montana": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "murau": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
+  "myelectric": {
    "ok": true,
    "tariffs": 1,
    "problems": []
@@ -161,6 +185,11 @@
   "oekostrom": {
    "ok": true,
    "tariffs": 4,
+   "problems": []
+  },
+  "post": {
+   "ok": true,
+   "tariffs": 1,
    "problems": []
   },
   "rz-oekostrom": {
@@ -233,6 +262,11 @@
    "tariffs": 2,
    "problems": []
   },
+  "stw-muerzzuschlag": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "switch": {
    "ok": true,
    "tariffs": 3,
@@ -243,7 +277,17 @@
    "tariffs": 3,
    "problems": []
   },
+  "verbund": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "vkw": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "voltino": {
    "ok": true,
    "tariffs": 3,
    "problems": []
@@ -271,51 +315,6 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
-   "problems": []
-  },
-  "energie-graz": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "energie-ried": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "energieag": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "montana": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "myelectric": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "stw-muerzzuschlag": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
-  },
-  "verbund": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
-  "voltino": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "post": {
-   "ok": true,
-   "tariffs": 1,
    "problems": []
   }
  },
