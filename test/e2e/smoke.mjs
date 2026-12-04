@@ -746,7 +746,16 @@ await scenario('Preiszonen: Tarif aus der Liste wählen, Zonen heute, Verbrauch 
     await click('^Zeiten', '#sheetBody');
     await sleep(400);
     await click('^Speichern$');
-    await page.waitForFunction(() => /Der größte Teil deines Verbrauchs/.test(document.querySelector('#pageBody').innerText), { timeout: 30000 });
+    try {
+      await page.waitForFunction(() => /Der größte Teil deines Verbrauchs/.test(document.querySelector('#pageBody').innerText), { timeout: 30000 });
+    } catch {
+      // zeigen, woran es hängt (Abschnitt, Hinweis, gespeicherter Tarif)
+      const info = await page.evaluate(() => {
+        const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Deine Preiszonen heute'));
+        return { abschnitt: sec ? sec.innerText.slice(0, 500) : null, hinweis: [...document.querySelectorAll('.toast, [role=status]')].map((x) => x.textContent).join(' | '), tarif: JSON.parse(localStorage.getItem('nb.settings') || '{}').supplier };
+      });
+      throw new Error(`Verbrauch je Zone erscheint nicht: ${JSON.stringify(info).slice(0, 1500)}`);
+    }
   },
   checks: async (s, page) => {
     const r = await page.evaluate(() => {
