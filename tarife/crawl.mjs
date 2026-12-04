@@ -98,7 +98,7 @@ async function main() {
       const dated = tariffs.filter((t) => t.asOf && t.asOf < today);
       for (const t of dated.sort((x, y) => (x.asOf < y.asOf ? -1 : 1))) addObservations(store, a, [{ ...t, src: t.src || pages[0].url }], t.asOf, { source: 'archive' });
       const now = tariffs.filter((t) => !(t.asOf && t.asOf < today));
-      addObservations(store, a, now.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true, keep: new Set(dated.map((t) => t.id || t.name)) });
+      addObservations(store, a, now.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true, keep: new Set(dated.map((t) => t.name)) });
       for (const t of dated) if (t.ended) { const x = Object.values(store.tariffs).find((y) => y.supplier === a.id && y.name === t.name); if (x && !now.some((n) => n.name === t.name)) x.ended = t.ended; }
       store.suppliers[a.id].lastOk = today;
       status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems };

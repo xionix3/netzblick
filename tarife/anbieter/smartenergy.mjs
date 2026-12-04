@@ -70,11 +70,36 @@ function parseNow(text, names) {
   return ct.every((v) => v != null) ? ct : null;
 }
 
+const r2 = (x) => Math.round(x * 100) / 100;
+const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.005);
+
 /**
- * Tarif mit Preiszonen: der laufende Monat als heutige Beobachtung, frühere Monate aus dem Diagramm mit Stichtag.
- * mapFor(tag) → Zonen-Stunden für diesen Tag oder null (dann fehlt der Monat lieber, als dass er falsch ist).
+ * Preise einer Zonen-Reihe gegen die Preisformel prüfen: jede Zone ist der Grundpreis mal einem festen Faktor
+ * (smartTIMES laut Preisblatt: Shoulder +15 %, Peak +40 %). Seite und Diagramm enthalten gelegentlich Tippfehler
+ * oder gemischte Stände. Passt alles → die Preise; weicht genau eine von drei Zonen ab → aus den beiden anderen
+ * berichtigt; sonst null (der Monat fehlt dann lieber, als dass er falsch ist).
  */
-function zoneTariff({ id, name, note, names }, page, date, mapFor) {
+export function checkedPrices(ct, factors, tol = 0.03) {
+  if (!ct || ct.some((v) => !(v > 0))) return null;
+  const base = ct.map((v, i) => v / factors[i]);
+  const fits = (b) => ct.every((v, i) => Math.abs(v - b * factors[i]) <= tol);
+  if (base.some(fits)) return ct;
+  if (ct.length < 3) return null;
+  for (let odd = 0; odd < ct.length; odd++) {
+    const rest = base.filter((_, i) => i !== odd);
+    const b = rest.reduce((a, v) => a + v, 0) / rest.length;
+    if (rest.every((v, k) => Math.abs(v - b) * factors[k >= odd ? k + 1 : k] <= tol)) return ct.map((v, i) => (i === odd ? r2(b * factors[i]) : v));
+  }
+  return null;
+}
+
+/**
+ * Tarif mit Preiszonen: je Monat eine Beobachtung. Frühere Monate aus dem Diagramm mit Stichtag, der laufende
+ * Monat als heutige Beobachtung. Das Diagramm geht vor; der Text der Seite zählt für den laufenden Monat nur,
+ * wenn das Diagramm ihn noch nicht hat und der Text nicht mehr die Preise des Vormonats zeigt (die Seite wird
+ * bis zum 5. des Monats umgestellt). mapFor(tag) → Stunden der Zonen für diesen Tag oder null.
+ */
+function zoneTariff({ id, name, note, names, factors }, page, date, mapFor) {
   if (!page || page.pdf) return [];
   const text = page.text;
   const gpM = /Grund(?:gebühr|pauschale) pro Monat\s*([\d.,]+)\s*Euro/i.exec(text);
@@ -83,9 +108,14 @@ function zoneTariff({ id, name, note, names }, page, date, mapFor) {
   const month = `${date.slice(0, 7)}-01`;
   const chart = parseChart(page.html);
   const byMonth = new Map();
-  if (chart && chart.names.join('|') === names.join('|')) for (const m of chart.months) if (m.date <= month) byMonth.set(m.date, m.ct);
-  const now = parseNow(text, names);
-  if (now) byMonth.set(month, now); // der Text der Seite geht für den laufenden Monat vor
+  if (chart && chart.names.join('|') === names.join('|')) {
+    for (const m of chart.months) { const ct = m.date <= month ? checkedPrices(m.ct, factors) : null; if (ct) byMonth.set(m.date, ct); }
+  }
+  if (!byMonth.has(month)) {
+    const now = checkedPrices(parseNow(text, names), factors);
+    const before = [...byMonth.keys()].sort().pop();
+    if (now && !(before && same(now, byMonth.get(before)))) byMonth.set(month, now);
+  }
   const out = [];
   for (const [d, ct] of [...byMonth].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const map = mapFor(d);
@@ -121,15 +151,17 @@ export default {
       const after = (text) => { const i = text.search(/Preiszonen (für )?smartTIMES|Off-Peak \(günstig\)/); return i < 0 ? '' : text.slice(i); };
       const read = (pdf && parseZoneMap(after(pdf.text), names)) || parseZoneMap(after(times.text), names);
       const year = zoneYear(date);
-      out.push(...zoneTariff({ id: 'smarttimes', name: 'smartTIMES', names, note: 'Drei Preiszonen nach Uhrzeit, Preise jeden Monat neu' }, times, date,
-        (d) => (zoneYear(d) === year && read ? read : TIMES_MAPS[Math.max(zoneYear(d), 2024)] || null)));
+      // bekannte Zonenjahre aus der Tabelle (die Seite stellt im Februar verspätet um), neue vom Preisblatt
+      out.push(...zoneTariff({ id: 'smarttimes', name: 'smartTIMES', names, factors: [1, 1.15, 1.4], note: 'Drei Preiszonen nach Uhrzeit, Preise jeden Monat neu' }, times, date,
+        (d) => TIMES_MAPS[Math.max(zoneYear(d), 2024)] || (zoneYear(d) === year && read) || null));
     }
     const night = find(NIGHT);
     if (night) {
       const names = ['Off-Peak', 'Peak'];
       const i = night.text.search(/Preiszonen für smartNIGHT/);
       const read = i < 0 ? null : parseZoneMap(night.text.slice(i), names);
-      out.push(...zoneTariff({ id: 'smartnight', name: 'smartNIGHT', names, note: 'Tag-/Nachttarif, Preise jeden Monat neu' }, night, date, () => read || NIGHT_MAP));
+      // Peak = Off-Peak + 30 % (aus allen Monatspreisen seit 2023 abgelesen)
+      out.push(...zoneTariff({ id: 'smartnight', name: 'smartNIGHT', names, factors: [1, 1.3], note: 'Tag-/Nachttarif, Preise jeden Monat neu' }, night, date, () => read || NIGHT_MAP));
     }
     return out;
   },

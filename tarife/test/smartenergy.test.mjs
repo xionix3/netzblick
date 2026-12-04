@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import adapter, { parseZoneMap, parseChart, zoneYear, TIMES_MAPS } from '../anbieter/smartenergy.mjs';
+import adapter, { parseZoneMap, parseChart, zoneYear, checkedPrices, TIMES_MAPS } from '../anbieter/smartenergy.mjs';
 import { validate } from '../lib/validate.mjs';
 import { emptyStore, addObservations, publicView } from '../lib/store.mjs';
 
@@ -126,4 +126,25 @@ test('Plausibilität: falsche Zonen werden verworfen', () => {
   assert.equal(validate([{ ...base, map: '0000' }]).tariffs.length, 0);
   assert.equal(validate([{ ...base, map: '000000000000000000000000' }]).tariffs.length, 0);
   assert.equal(validate([{ ...base, zones: [{ name: 'A', ct: 1000 }, { name: 'B', ct: 20 }] }]).tariffs.length, 0);
+});
+
+test('Preise gegen die Formel prüfen: Tippfehler berichtigen, gemischte Stände verwerfen', () => {
+  const f = [1, 1.15, 1.4];
+  assert.deepEqual(checkedPrices([30.01, 34.51, 42.01], f), [30.01, 34.51, 42.01]);
+  assert.deepEqual(checkedPrices([10, 11.5, 13.99], f), [10, 11.5, 13.99]); // gerundet aus dem ungerundeten Grundpreis
+  assert.deepEqual(checkedPrices([15.41, 17.41, 21.19], f), [15.14, 17.41, 21.19]); // Zahlendreher im Diagramm, August 2026
+  assert.deepEqual(checkedPrices([13.48, 18.59, 18.86], f), [13.48, 15.5, 18.86]); // Seite im November 2025
+  assert.equal(checkedPrices([13.12, 16.5, 16.01], f), null); // zwei von drei passen nicht zusammen
+  assert.deepEqual(checkedPrices([30.01, 39.01], [1, 1.3]), [30.01, 39.01]);
+  assert.equal(checkedPrices([30.01, 35], [1, 1.3]), null);
+});
+
+test('Seite noch nicht umgestellt: Text mit den Preisen des Vormonats zählt nicht für den neuen Monat', () => {
+  const html = '<div data-lines-labels="Off-Peak pro kWh (ct/kWh)|Peak pro kWh (ct/kWh)" data-chart-labels="2024-09-01|2024-10-01" data-chart-values="10.82|10.26xxx14.08|13.34"></div>';
+  const text = (o, p) => `Grundgebühr pro Monat 2,99 Euro inkl. 20% Ust\nOff-Peak pro kWh ${o} Cent inkl. 20% Ust\nPeak pro kWh ${p} Cent inkl. 20% Ust`;
+  const stale = adapter.parse([{ url: U.night, pdf: false, html, text: text('10,26', '13,34') }], { date: '2024-11-03', archive: true });
+  assert.deepEqual(stale.map((t) => t.asOf), ['2024-09-01', '2024-10-01']); // nichts für November
+  const fresh = adapter.parse([{ url: U.night, pdf: false, html, text: text('11,44', '14,87') }], { date: '2024-11-03', archive: true });
+  assert.deepEqual(fresh.map((t) => t.asOf || 'jetzt'), ['2024-09-01', '2024-10-01', 'jetzt']);
+  assert.equal(fresh[2].validFrom, '2024-11-01');
 });
