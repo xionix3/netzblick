@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.16.1] – 2026-12-04
+
+### Behoben
+- Ein aus der Tarifliste gewählter Tarif mit Preiszonen rechnete in der Übersicht erst nach dem nächsten Laden mit den Monatspreisen der Liste. Jetzt sofort nach dem Speichern.
+- Speichern eines Tarifs bleibt nicht mehr hängen, wenn die Übersicht im Hintergrund nicht neu gezeichnet werden kann.
+
 ## [1.16.0] – 2026-12-04
 
 ### Neu

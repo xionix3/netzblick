@@ -554,8 +554,10 @@ function pageCtx() {
     ensureZoneCatalog,
     refreshUsage: async () => {
       if (!state.view) return;
+      await ensureZoneCatalog(); // ein eben gewählter Zonentarif folgt sofort den Monatspreisen der Liste
       await ensureSpot(state.view.period.start, state.view.period.end, state.view.perMp.map((x) => x.mp.id));
-      renderAll();
+      // Ein Fehler beim Zeichnen der Übersicht darf die Seite, die gerade gespeichert hat, nicht aufhalten
+      try { renderAll(); } catch (e) { console.error(e); }
     },
   };
 }

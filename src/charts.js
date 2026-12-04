@@ -54,7 +54,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.hidden) hideTips(); });
 }
 const ro = typeof ResizeObserver !== 'undefined'
-  ? new ResizeObserver((entries) => entries.forEach((e) => { const c = hosts.get(e.target); if (c) c.resize(); }))
+  ? new ResizeObserver((entries) => entries.forEach((e) => { const c = hosts.get(e.target); if (c && !c.isDisposed()) c.resize(); }))
   : null;
 
 export function render(el, option) {
