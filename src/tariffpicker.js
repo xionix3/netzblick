@@ -52,7 +52,7 @@ export function openCatalogPicker({ title = 'Tarif wählen', operator = 'burgenl
           type: 'button', class: 'cat-item',
           onclick: () => { closeSheet(); onPick({ tariff: t, period: p, date: day, supplierName: g.s.name }); },
         },
-        h('span', { class: 'cat-name' }, h('b', { text: t.name }), t.kind === 'dynamic' ? h('span', { class: 'cat-tag', text: 'Börse' }) : t.kind === 'variable' ? h('span', { class: 'cat-tag', text: 'variabel' }) : null),
+        h('span', { class: 'cat-name' }, h('b', { text: t.name }), t.kind === 'dynamic' ? h('span', { class: 'cat-tag', text: 'Börse' }) : t.kind === 'variable' ? h('span', { class: 'cat-tag', text: 'variabel' }) : t.kind === 'zones' ? h('span', { class: 'cat-tag', text: 'Preiszonen' }) : null),
         h('span', { class: 'cat-price', text: `${priceText(t, p, num)}${p.approx ? ' (Zeitraum ungefähr)' : ''}${t.note ? `. ${t.note}` : ''}` })))));
     }
   };

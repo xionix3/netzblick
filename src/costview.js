@@ -68,6 +68,8 @@ export function costNotes(c, { filtered = false, community = false, spotError = 
     if (sp.spotFlat) notes.push('Hochrechnung mit dem mittleren Börsenpreis der letzten 12 Monate.');
     if (sp.missingKwh > 0.05) notes.push(`Für ${num(sp.missingKwh, 0)} kWh fehlen Börsenpreise${spotError ? ` (${spotError.message})` : ''}; diese Energie ist nicht enthalten.`);
   }
+  if (sp && sp.zonesApprox) notes.push('Preiszonen: Wo Viertelstundenwerte fehlen, rechnet Netzblick mit dem Mittel der Zonen über den Tag.');
+  if (sp && !sp.dynamic && sp.missingKwh > 0.05) notes.push(`Für ${num(sp.missingKwh, 0)} kWh fehlen die Preise deines Tarifs; diese Energie ist nicht enthalten.`);
   if (filtered) notes.push('Mit Filter nur die mengenabhängigen Kosten, ohne Pauschalen.');
   if (c.snapUnknown) notes.push('Den Sommer-Niedertarif (April bis September, 10–16 Uhr) kann Netzblick nur mit Viertelstundenwerten rechnen; wo sie fehlen, gilt der normale Arbeitspreis.');
   if (c.winapUnknown) notes.push('Den Winter-Niedertarif (ab Oktober 2027, 23–5 Uhr) rechnet Netzblick nur mit Viertelstundenwerten.');

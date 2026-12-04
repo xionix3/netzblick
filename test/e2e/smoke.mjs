@@ -737,6 +737,78 @@ await scenario('Stromlieferant: Preise exkl. USt und Neukundenrabatt werden brut
   },
 });
 
+await scenario('Preiszonen: Tarif aus der Liste wählen, Zonen heute, Verbrauch je Zone', {
+  query: '&page=tariff',
+  actions: async (page) => {
+    const click = (re, root = '#pageBody') => page.evaluate((src, r) => [...document.querySelectorAll(`${r} button`)].find((b) => new RegExp(src).test(b.textContent.trim())).click(), re, root);
+    await click('Tarif aus der Liste wählen');
+    await page.waitForFunction(() => document.querySelectorAll('#sheetBody .cat-item').length > 0, { timeout: 10000 });
+    await click('^Zeiten', '#sheetBody');
+    await sleep(400);
+    await click('^Speichern$');
+    await page.waitForFunction(() => /Der größte Teil deines Verbrauchs/.test(document.querySelector('#pageBody').innerText), { timeout: 30000 });
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => {
+      const all = JSON.parse(localStorage.getItem('nb.settings') || '{}').supplier.all;
+      const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Deine Preiszonen heute'));
+      return { all, text: sec ? sec.innerText : '', strip: sec ? sec.querySelectorAll('.zone-strip .zs').length : 0, now: sec ? sec.querySelectorAll('.zone-strip .is-now').length : 0,
+        follow: !document.querySelector('.zone-editor .check-row').hidden, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    });
+    return [
+      expect(r.all.kind === 'zones' && r.all.catalog === 'sonnenwerk/zeiten' && r.all.follow === true && r.all.zones.length === 3 && r.all.map.length === 24, `gespeichert: ${JSON.stringify(r.all)}`),
+      expect(/Jetzt: (Off-Peak|Shoulder|Peak), [\d,]+ ct/.test(r.text), `laufende Zone fehlt: ${r.text.slice(0, 200)}`),
+      expect(r.strip === 24 && r.now === 1, `Tagesstreifen: ${r.strip} Stunden, ${r.now} markiert`),
+      expect(/Off-Peak [\d.,]+ kWh · \d+ %/.test(r.text), `Verbrauch je Zone fehlt: ${r.text.slice(-300)}`),
+      expect(r.follow, 'Haken „aus der Tarifliste übernehmen“ fehlt'),
+      expect(!r.overflow, 'Seite breiter als der Bildschirm'),
+    ];
+  },
+});
+
+await scenario('Preiszonen von Hand: zwei Zonen, Stunde umschalten, früherer Tarif mit Zonen', {
+  query: '&page=tariff',
+  actions: async (page) => {
+    await page.evaluate(() => {
+      const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Dein Stromlieferant'));
+      const btn = (re, root = sec) => [...root.querySelectorAll('button')].find((b) => re.test(b.textContent.trim()));
+      btn(/^Preiszonen$/).click();
+      const ed = sec.querySelector('.zone-editor');
+      btn(/^2 Zonen$/, ed).click();
+      const set = (i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      const prices = ed.querySelectorAll('.zone-row input[type=number]');
+      set(prices[0], '10'); set(prices[1], '20');
+      set(ed.querySelector('label.field input[type=number]'), '3');
+      ed.querySelectorAll('.zone-grid .zone-hour')[6].click(); // 6 Uhr: Hochtarif → Niedertarif
+      sec.querySelector('input[type=date]').value = '2026-06-01';
+      btn(/^Speichern$/).click();
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('section.panel h2')].some((x) => x.textContent === 'Deine Preiszonen heute'), { timeout: 20000 });
+    // früherer Tarif mit drei Zonen
+    await page.evaluate(() => [...document.querySelectorAll('#pageBody button')].find((b) => /Früheren Tarif eintragen/.test(b.textContent)).click());
+    await sleep(400);
+    await page.evaluate(() => {
+      const sh = document.querySelector('#sheetBody');
+      [...sh.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Preiszonen').click();
+      sh.querySelector('input[type=date]').value = '2025-01-01';
+      const prices = sh.querySelectorAll('.zone-row input[type=number]');
+      ['11', '13', '16'].forEach((v, i) => { prices[i].value = v; });
+      [...sh.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Speichern').click();
+    });
+    await page.waitForFunction(() => /Preiszonen: Off-Peak 11/.test(document.querySelector('#pageBody').innerText), { timeout: 20000 });
+  },
+  checks: async (s, page) => {
+    const r = await page.evaluate(() => { const sup = JSON.parse(localStorage.getItem('nb.settings') || '{}').supplier; return { all: sup.all, hist: sup.history, text: document.querySelector('#pageBody').innerText }; });
+    return [
+      expect(r.all.kind === 'zones' && r.all.zones.length === 2 && r.all.zones[0].ct === 10 && r.all.zones[1].ct === 20 && r.all.zgp === 3, `gespeichert: ${JSON.stringify(r.all)}`),
+      expect(r.all.map === '000000011111111111111100', `Stunden: ${r.all.map}`),
+      expect(r.all.follow !== true, 'eigene Werte, aber die Tarifliste hätte Vorrang'),
+      expect(r.hist && r.hist.length === 1 && r.hist[0].kind === 'zones' && r.hist[0].zones[2].ct === 16 && r.hist[0].from === '2025-01-01', `früherer Tarif: ${JSON.stringify(r.hist)}`),
+      expect(/Niedertarif/.test(r.text) && /Hochtarif/.test(r.text), 'Zonennamen fehlen'),
+    ];
+  },
+});
+
 await scenario('Darstellung: Hell, Dunkel, wie System über die Symbole im Menü', {
   query: '&period=month',
   actions: async (page) => {

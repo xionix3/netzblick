@@ -1,6 +1,14 @@
 // Kostenmodell Strom: Energie (Lieferant, brutto eingegeben) + Netz Burgenland + Steuern und Abgaben + USt
 import { GRID, SNAP_WINDOW, WINAP_WINDOW, POWER_TARIFF, LEVIES, VAT } from './netzdaten.js';
 import { dynamicPrice } from './spot.js';
+import { normalizeZones, zoneCtAt, zoneIndexAt, zoneMeanCt } from './zones.js';
+
+// Preiszonen-Tarife, deren Preise jeden Monat der Tarifliste folgen: (Kennung) → (Zeitpunkt) → {zones, map, mapWe, gp} | null.
+// Setzt main.js, sobald die Tarifliste geladen ist; ohne Liste gelten die gespeicherten Werte.
+let zoneSource = null;
+export function setZoneSource(fn) { zoneSource = fn; }
+/** Werte eines Preiszonen-Tarifs zu einem Zeitpunkt: aus der Tarifliste, sonst die gespeicherten (oder null) */
+export const zonesAt = (sp, t) => (sp.at && sp.at(t)) || (sp.zones && sp.zones.length ? sp : null);
 
 const DAY = 86400000;
 
@@ -95,7 +103,9 @@ const daysInYear = (y) => (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / DAY;
  * @param o.tariffClass 'nm' | 'u'
  * @param o.household   Haushalt (Lastprofil H0): ermäßigte Elektrizitätsabgabe 2026
  * @param o.supplier    Fixpreis {kind: 'fixed', ap: Cent/kWh brutto, gp: Euro/Monat brutto}
- *                      dynamisch {kind: 'dynamic', ct: Aufschlag Cent/kWh brutto, pct: Aufschlag %, gp, interval: 15|60} oder null
+ *                      dynamisch {kind: 'dynamic', ct: Aufschlag Cent/kWh brutto, pct: Aufschlag %, gp, interval: 15|60}
+ *                      Preiszonen {kind: 'zones', zones: [{name, ct}], map, mapWe, gp, at} (siehe zones.js) oder null
+ * @param o.zoneFlat    Preiszonen mit dem Mittel über den Tag rechnen (Hochrechnungen ohne Uhrzeit)
  * @param o.spotAt      (t, interval|'day') → Börsenpreis Cent/kWh netto oder null (für dynamische Tarife)
  * @param o.spotFlat    fester Börsenpreis Cent/kWh netto statt spotAt (Hochrechnungen)
  * @param o.meterType   'three' (Drehstrom) | 'single' (Wechselstrom)
@@ -105,7 +115,7 @@ const daysInYear = (y) => (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / DAY;
 export function meterCost(points, o = {}) {
   const cls = o.tariffClass === 'u' ? 'u' : 'nm';
   const household = o.household !== false;
-  const sup = o.supplier && (o.supplier.kind === 'dynamic' || isFinite(o.supplier.ap)) ? o.supplier : null;
+  const sup = o.supplier && (o.supplier.kind === 'dynamic' || o.supplier.kind === 'zones' || isFinite(o.supplier.ap)) ? o.supplier : null;
   // Tarif-Historie: je Zeitpunkt der damals gültige Tarif (Wechsel unter dem Jahr)
   const supAt = typeof o.supplierAt === 'function' ? o.supplierAt : null;
   const r = emptyCost(!!(sup || supAt));
@@ -163,6 +173,18 @@ export function meterCost(points, o = {}) {
         if (!o.fine && o.spotFlat == null) r.supplier.spotApprox = true;
         if (o.spotFlat != null) r.supplier.spotFlat = true;
       }
+    } else if (sp && sp.kind === 'zones') {
+      const z = zonesAt(sp, p.t);
+      if (!z) r.supplier.missingKwh += p.v;
+      else {
+        const exact = !!o.fine && !o.zoneFlat;
+        r.supplier.energy += (p.v * (exact ? zoneCtAt(z, p.t) : zoneMeanCt(z))) / 100;
+        if (exact) {
+          const i = zoneIndexAt(z, p.t);
+          r.supplier.zoneKwh[i] = (r.supplier.zoneKwh[i] || 0) + p.v;
+          r.supplier.zoneNames = z.zones.map((x) => x.name);
+        } else r.supplier.zonesApprox = true;
+      }
     } else if (sp) r.supplier.energy += (p.v * sp.ap) / 100;
   }
   if (o.from && o.to && o.to > o.from) {
@@ -181,13 +203,13 @@ export function meterCost(points, o = {}) {
       r.levies.pauschale += pauschale;
       r.levies.beitrag += beitragYear;
       r.fixedNet += base + metering + pauschale + beitragYear;
-      if (r.supplier && !supAt) r.supplier.base += ((sup.gp || 0) * 12) * share;
+      if (r.supplier && !supAt && sup.kind !== 'zones') r.supplier.base += ((sup.gp || 0) * 12) * share;
     }
     // Grundpreis Tag für Tag mit dem jeweils gültigen Tarif
-    if (r.supplier && supAt) {
+    if (r.supplier && (supAt || sup.kind === 'zones')) {
       for (let d = new Date(o.from.getFullYear(), o.from.getMonth(), o.from.getDate()); d < o.to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-        const x = supAt(d);
-        if (x) r.supplier.base += ((x.gp || 0) * 12) / daysInYear(d.getFullYear());
+        const x = supAt ? supAt(d) : sup;
+        if (x) r.supplier.base += ((gpAt(x, d) || 0) * 12) / daysInYear(d.getFullYear());
       }
     }
     // Leistungspreis: je Monat die höchste Viertelstunde, anteilig nach Tagen im Zeitraum
@@ -207,12 +229,19 @@ export function meterCost(points, o = {}) {
   return finish(r);
 }
 
+/** Grundgebühr eines Tarifs an einem Tag (Preiszonen aus der Tarifliste: die damals gültige; ein eigener Wert geht vor) */
+function gpAt(x, d) {
+  if (x.kind !== 'zones' || x.ownGp || !x.at) return x.gp;
+  const z = x.at(d);
+  return z && z.gp != null ? z.gp : x.gp;
+}
+
 function emptyCost(withSupplier) {
   return {
     kwh: 0, snapKwh: 0, snapSaving: 0, winapKwh: 0, winapSaving: 0,
     grid: { usage: 0, loss: 0, base: 0, metering: 0, power: 0 },
     levies: { eAbgabe: 0, pauschale: 0, beitrag: 0 },
-    supplier: withSupplier ? { energy: 0, base: 0, dynamic: false, spotKwh: 0, spotSum: 0, missingKwh: 0, spotApprox: false, spotFlat: false } : null,
+    supplier: withSupplier ? { energy: 0, base: 0, dynamic: false, spotKwh: 0, spotSum: 0, missingKwh: 0, spotApprox: false, spotFlat: false, zoneKwh: [], zoneNames: null, zonesApprox: false } : null,
     approx: false, draft: false, snapUnknown: false, winapUnknown: false, peakUnknown: false,
     peakKw: null, powerMonths: [], years: new Set(), fixedNet: 0,
   };
@@ -249,6 +278,9 @@ export function sumCosts(list) {
       a.dynamic = a.dynamic || !!b.dynamic;
       a.spotKwh += b.spotKwh || 0; a.spotSum += b.spotSum || 0; a.missingKwh += b.missingKwh || 0;
       a.spotApprox = a.spotApprox || !!b.spotApprox; a.spotFlat = a.spotFlat || !!b.spotFlat;
+      (b.zoneKwh || []).forEach((v, i) => { if (v) a.zoneKwh[i] = (a.zoneKwh[i] || 0) + v; });
+      a.zoneNames = a.zoneNames || b.zoneNames || null;
+      a.zonesApprox = a.zonesApprox || !!b.zonesApprox;
     }
     r.approx = r.approx || x.approx;
     r.snapUnknown = r.snapUnknown || x.snapUnknown;
@@ -276,7 +308,7 @@ export function yearCost(kwh, { year = new Date().getFullYear(), peakKw = null, 
       if (v != null) peaks.set(monthKey(new Date(year, m, 1)), v);
     }
   }
-  return meterCost([{ t: mid, v: kwh }], { ...o, fine: true, finePeaks: false, peaks, from: new Date(year, 0, 1), to: new Date(year + 1, 0, 1) });
+  return meterCost([{ t: mid, v: kwh }], { ...o, fine: true, finePeaks: false, zoneFlat: true, peaks, from: new Date(year, 0, 1), to: new Date(year + 1, 0, 1) });
 }
 
 const num = (x) => (x != null && x !== '' && isFinite(x) ? Number(x) : null);
@@ -287,9 +319,22 @@ function supplierOf(t, own = {}) {
   if (t.kind === 'dynamic') {
     return { kind: 'dynamic', provider: t.provider || 'other', ct: num(t.ct) ?? 0, pct: num(t.pct) ?? 0, gp: num(t.dgp) ?? num(t.gp) ?? 0, interval: t.interval === 60 ? 60 : 15 };
   }
+  if (t.kind === 'zones') {
+    const z = normalizeZones(t);
+    const at = t.catalog && t.follow !== false && zoneSource ? zoneSource(t.catalog) : null;
+    if (!z && !at) return null;
+    const ownGp = num(own.gp) != null;
+    return { kind: 'zones', ...(z || { zones: [], map: '' }), gp: num(own.gp) ?? num(t.zgp) ?? 0, ownGp, at };
+  }
   const ap = num(t.ap);
   return ap != null ? { kind: 'fixed', ap, gp: num(own.gp) ?? num(t.gp) ?? 0 } : null;
 }
+
+/** Folgt irgendein Tarif (jetzt oder früher) den Monatspreisen der Tarifliste? Dann braucht die Rechnung die Liste. */
+export const needsZoneCatalog = (settings) => {
+  const s = settings.supplier || {};
+  return [s.all || {}, ...(s.history || [])].some((t) => t.kind === 'zones' && t.catalog && t.follow !== false);
+};
 
 /** Aktueller Lieferantenpreis eines Zählpunkts: eigene Werte, sonst die für alle */
 export function supplierFor(settings, id, at = new Date()) {
@@ -336,7 +381,7 @@ export function timelineOf(periods) {
 
 /** Ende des ersten Jahres eines Tarifs mit Neukundenpreis (ap1), sonst null */
 export function firstYearEnd(t) {
-  const start = t && t.kind !== 'dynamic' && num(t.ap1) != null ? dayOf(t.from) : null;
+  const start = t && t.kind !== 'dynamic' && t.kind !== 'zones' && num(t.ap1) != null ? dayOf(t.from) : null;
   if (!start) return null;
   const end = new Date(start);
   end.setMonth(end.getMonth() + (num(t.ap1Months) || 12));

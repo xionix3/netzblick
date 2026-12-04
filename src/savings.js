@@ -10,6 +10,7 @@ import { dynamicPrice } from './spot.js';
 import { windows } from './spotstats.js';
 import { editPeriod } from './periods.js';
 import { SUPPLIER_KINDS } from './pages.js';
+import { normalizeZones } from './zones.js';
 import { meterLabel } from './model.js';
 import { addDays, startOfDay, daysBetween } from './time.js';
 import { num, kwh, kw, watt, euro, pct, dateNum, time, WEEKDAYS_SHORT, WEEKDAYS_LONG } from './format.js';
@@ -113,7 +114,7 @@ export async function adviceFacts(ctx, mp) {
     const catalog = await loadCatalog(http);
     for (const t of offersFor(catalog, operator)) {
       const cur = periodAt(t, new Date()) || t.periods[t.periods.length - 1];
-      const c = t.kind === 'variable' && t.periods.length > 1
+      const c = (t.kind === 'variable' || t.kind === 'zones') && t.periods.length > 1
         ? supplierYearCost(data.points, base, null, data.days, { supplierAt: timelineOf(t) })
         : supplierYearCost(data.points, base, supplierOf(t, cur), data.days);
       if (!c || c.missingKwh >= c.kwh * 0.05) continue;
@@ -296,6 +297,7 @@ const OFFER_KINDS = SUPPLIER_KINDS.map((k) => ({ ...k, fields: [...k.fields, { k
 
 /** Eigenes Angebot → Tarif für die Kostenrechnung */
 export function offerTariff(o) {
+  if (o.kind === 'zones') { const z = normalizeZones(o); return z ? { kind: 'zones', ...z, gp: o.zgp || 0 } : null; }
   return o.kind === 'dynamic'
     ? { kind: 'dynamic', ct: o.ct || 0, pct: o.pct || 0, gp: o.dgp || 0, interval: o.interval || 15 }
     : { kind: 'fixed', ap: o.ap, gp: o.gp || 0 };
@@ -339,7 +341,7 @@ function tariffSection(ctx, mp, data) {
     const first = x.kind !== 'dynamic' && x.ap1 != null;
     const c = supplierYearCost(data.points, base, first ? { ...offerTariff(x), ap: x.ap1 } : offerTariff(x), data.days);
     if (c && x.bonus) c.total -= x.bonus;
-    rows.push({ name: x.name || 'Eigenes Angebot', sub: `${x.kind === 'dynamic' ? 'Börsenpreis' : `Fixpreis ${num(x.ap, 2)} ct`}${first ? `, im 1. Jahr ${num(x.ap1, 2)} ct` : ''}${x.bonus ? `, Bonus ${euro(x.bonus)} abgezogen` : ''}`, cost: c, own: i });
+    rows.push({ name: x.name || 'Eigenes Angebot', sub: `${x.kind === 'dynamic' ? 'Börsenpreis' : x.kind === 'zones' ? `Preiszonen ${(x.zones || []).map((z) => num(z.ct, 2)).join(' / ')} ct` : `Fixpreis ${num(x.ap, 2)} ct`}${first ? `, im 1. Jahr ${num(x.ap1, 2)} ct` : ''}${x.bonus ? `, Bonus ${euro(x.bonus)} abgezogen` : ''}`, cost: c, own: i });
   });
   const valid = rows.filter((r) => r.cost && r.cost.missingKwh < r.cost.kwh * 0.05);
   valid.sort((a, b) => a.cost.total - b.cost.total);
@@ -362,7 +364,7 @@ function tariffSection(ctx, mp, data) {
     },
     onDelete: i == null ? null : () => { s.offers = s.offers.filter((_, j) => j !== i); ctx.saveSettings(); ctx.renderPage(); },
   });
-  const all = mine ? [{ name: 'Dein Tarif', sub: o.supplierAt ? 'mit deinen Tarifen im Zeitraum' : o.supplier.kind === 'dynamic' ? 'Börsenpreis, wie eingetragen' : `Fixpreis ${num(o.supplier.ap, 2)} ct`, cost: mine, mine: true }, ...valid] : valid;
+  const all = mine ? [{ name: 'Dein Tarif', sub: o.supplierAt ? 'mit deinen Tarifen im Zeitraum' : o.supplier.kind === 'dynamic' ? 'Börsenpreis, wie eingetragen' : o.supplier.kind === 'zones' ? 'Preiszonen, wie eingetragen' : `Fixpreis ${num(o.supplier.ap, 2)} ct`, cost: mine, mine: true }, ...valid] : valid;
   all.sort((a, b) => a.cost.total - b.cost.total);
   const table = h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--tariffs' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Tarif' }), h('th', { scope: 'col', class: 'num', text: 'pro Jahr' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
@@ -687,7 +689,7 @@ function catalogBox(ctx, mp, data, base, mine) {
       const t = offers[i];
       const cur = periodAt(t, new Date()) || t.periods[t.periods.length - 1];
       // variable Tarife (Monatspreis): mit den Preisen der Zeit; sonst der heutige Neukundenpreis fürs ganze Jahr
-      const c = t.kind === 'variable' && t.periods.length > 1
+      const c = (t.kind === 'variable' || t.kind === 'zones') && t.periods.length > 1
         ? supplierYearCost(data.points, base, null, data.days, { supplierAt: timelineOf(t) })
         : supplierYearCost(data.points, base, supplierOf(t, cur), data.days);
       // Neukundenrabatt: was du im ersten Jahr zahlst; der Preis danach steht darunter
@@ -702,7 +704,7 @@ function catalogBox(ctx, mp, data, base, mine) {
     const shown = 8;
     const row = (r) => h('tr', {},
       h('td', {}, h('b', { text: r.t.supplierName }), ` ${r.t.name}`, h('br'),
-        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${r.t.kind === 'variable' ? ', Monatspreise der letzten 12 Monate' : ''}${r.later ? `. Ab dem 2. Jahr ${euro(r.later.total)} im Jahr` : ''}${r.t.note ? `. ${r.t.note}` : ''}` })),
+        h('span', { class: 'win-sub', text: `${priceText(r.t, r.cur, num)}${(r.t.kind === 'variable' || r.t.kind === 'zones') && r.t.periods.length > 1 ? ', Monatspreise der letzten 12 Monate' : ''}${r.later ? `. Ab dem 2. Jahr ${euro(r.later.total)} im Jahr` : ''}${r.t.note ? `. ${r.t.note}` : ''}` })),
       h('td', { class: 'num', text: euro(r.cost.total) }),
       mine ? h('td', { class: `num ${r.cost.total < mine.total ? 'is-better' : 'is-worse'}`, text: signedEuro(r.cost.total - mine.total) }) : null);
     const tbody = h('tbody', {}, ...rows.slice(0, shown).map(row));

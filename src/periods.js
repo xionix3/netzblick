@@ -28,8 +28,13 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
   const inputs = {};
   const segVals = {};
   const boxes = {};
+  const customs = {}; // eigene Eingaben (z. B. Preiszonen): { el, moneyInputs(), read(vatMode) }
   for (const k of kinds) {
     const els = k.fields.map((f) => {
+      if (f.type === 'custom') {
+        customs[`${k.id}.${f.key}`] = f.make(item.kind === k.id ? item : {});
+        return customs[`${k.id}.${f.key}`].el;
+      }
       if (f.type === 'seg') {
         segVals[f.key] = item.kind === k.id && item[f.key] != null ? item[f.key] : f.options[0][0];
         const btns = f.options.map(([v, label]) => h('button', {
@@ -65,7 +70,8 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
   setKind(kind);
   // Geldbeträge inkl. oder exkl. USt eingeben (gespeichert wird brutto)
   const moneyKeys = kinds.flatMap((k) => k.fields.filter((f) => f.money).map((f) => `${k.id}.${f.key}`));
-  const vat = moneyKeys.length ? vatSwitch(() => moneyKeys.map((key) => inputs[key])) : null;
+  const customList = Object.values(customs);
+  const vat = moneyKeys.length || customList.length ? vatSwitch(() => [...moneyKeys.map((key) => inputs[key]), ...customList.flatMap((c) => c.moneyInputs())]) : null;
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const fail = (m) => { err.textContent = m; err.hidden = false; };
   const save = () => {
@@ -75,12 +81,18 @@ export function editPeriod({ title, item = {}, kinds, nameLabel, namePlaceholder
     const k = kinds.find((x) => x.id === kind);
     const out = { ...(from ? { from } : {}), name: nameIn.value.trim(), kind };
     for (const f of k.fields) {
+      if (f.type === 'custom') {
+        const x = customs[`${k.id}.${f.key}`].read(vat ? vat.mode() : 'gross');
+        if (x.error) return fail(x.error);
+        Object.assign(out, x);
+        continue;
+      }
       const v = f.type === 'seg' ? segVals[f.key] : parseNum(inputs[`${k.id}.${f.key}`].value);
       out[f.key] = f.money && vat ? grossOf(v, vat.mode()) : v;
     }
-    const missing = k.fields.find((f) => f.required && out[f.key] == null);
+    const missing = k.fields.find((f) => f.type !== 'custom' && f.required && out[f.key] == null);
     if (missing) return fail(`Bitte „${missing.label}“ eintragen.`);
-    const neg = k.fields.find((f) => f.min != null && out[f.key] != null && out[f.key] < f.min);
+    const neg = k.fields.find((f) => f.type !== 'custom' && f.min != null && out[f.key] != null && out[f.key] < f.min);
     if (neg) return fail(`„${neg.label}“ darf nicht negativ sein.`);
     if (k.check) { const m = k.check(out); if (m) return fail(m); }
     closeSheet();

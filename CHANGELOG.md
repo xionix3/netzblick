@@ -5,6 +5,18 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.16.0] – 2026-12-04
+
+### Neu
+- **Tarife mit Preiszonen nach Uhrzeit:** neue Tarifart neben Fixpreis und dynamisch, mit zwei oder drei Zonen (z. B. smartTIMES mit Off-Peak, Shoulder und Peak, oder ein Tag-/Nachttarif). Je Zone Name und Preis, die Stunden ordnest du in einem Raster per Tippen zu; auf Wunsch gelten am Samstag und Sonntag andere Zeiten. Für deinen aktuellen Tarif, frühere Tarife und eigene Angebote im Vergleich.
+- Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone. Wo nur Tageswerte vorliegen, mit dem Mittel der Zonen (steht dann dabei).
+- **smartENERGY smartTIMES und smartNIGHT in der Tarifliste**, mit den Monatspreisen und den Zonen-Stunden je Jahr. Aus der Liste gewählt, übernimmt Netzblick die Preise jeden Monat von selbst; änderst du etwas von Hand, gelten deine Werte.
+- **„Deine Preiszonen heute“** auf der Seite Strompreis: welche Zone gerade gilt und bis wann, der Tag als Streifen, und wie sich dein Verbrauch der letzten 30 Tage auf die Zonen verteilt.
+- In der Kostenaufstellung steht der Verbrauch je Zone; der Tarifvergleich rechnet Zonentarife mit deinen Viertelstundenwerten durch.
+
+### Behoben
+- Nach einer Suche im Webarchiv fehlten in der Tarifliste die Einspeisetarife bis zum nächsten Lauf.
+
 ## [1.15.1] – 2026-12-03
 
 ### Neu

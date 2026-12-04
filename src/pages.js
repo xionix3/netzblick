@@ -2,12 +2,14 @@
 import { h, icon, toast, row, brandMark, spinBrand, fillIcons } from './ui.js';
 import { editPeriod, periodList, suggestFrom } from './periods.js';
 import { vatSwitch, shownOf, grossOf, fill as fillMoney } from './vat.js';
+import { zonesEditor, zoneDay, zoneLine } from './zones-ui.js';
+import { normalizeZones, zonesPriceText, zoneIndexAt } from './zones.js';
 import { feedinPeriods, feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinText, feedinMarket } from './feedin.js';
 import { renderFeedinCompare, saveFeedinPeriods, openOfferSheet, loadFeedinMarket } from './feedin-page.js';
 import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
-import { yearCost, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, powerCharge, tariffClassOf } from './costs.js';
+import { yearCost, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, powerCharge, tariffClassOf, zonesAt } from './costs.js';
 import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE } from './netzdaten.js';
 import { dynamicPrice, SPOT_SOURCE } from './spot.js';
 import { currentFactor } from './kundenportal.js';
@@ -468,12 +470,61 @@ const latestYear = (table) => {
   return Math.max(...Object.keys(table).map(Number));
 };
 
+/** Preiszonen heute (laufende Zone, Tagesstreifen) und dein Verbrauch je Zone in den letzten 30 Tagen */
+function renderZonesToday(ctx, sup) {
+  const { state } = ctx;
+  const now = new Date();
+  const share = h('div', {}, h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Rechne deinen Verbrauch je Zone …'));
+  const z0 = zonesAt(sup, now);
+  const box = section('Deine Preiszonen heute', 'Energiepreis je kWh, brutto. Ohne Netzkosten und Abgaben.',
+    z0 ? zoneDay(z0, { now, fmt: num }) : h('p', { class: 'hint', text: 'Für heute sind noch keine Preise bekannt.' }),
+    h('h3', { class: 'sub-head', text: 'Dein Verbrauch in den letzten 30 Tagen' }), share);
+  (async () => {
+    await ctx.ensureZoneCatalog();
+    const to = startOfDay(now);
+    const from = addDays(to, -30);
+    const kwhBy = [];
+    let names = null, eur = 0, total = 0;
+    for (const mp of state.mps.filter((m) => m.flows.consumption)) {
+      const s2 = supplierFor(state.settings, mp.id);
+      if (!s2 || s2.kind !== 'zones') continue;
+      const r = await state.store.loadFine(mp, 'consumption', from, to).catch(() => null);
+      if (!r) continue;
+      for (const p of r.points) {
+        if (!(p.v > 0)) continue;
+        const z = zonesAt(s2, p.t);
+        if (!z) continue;
+        const i = zoneIndexAt(z, p.t);
+        kwhBy[i] = (kwhBy[i] || 0) + p.v;
+        eur += (p.v * z.zones[i].ct) / 100;
+        total += p.v;
+        names = z.zones.map((x) => x.name);
+      }
+    }
+    if (!share.isConnected) return;
+    share.textContent = '';
+    if (!names || !(total > 0)) { share.append(h('p', { class: 'hint', text: 'Für die letzten 30 Tage liegen noch keine Viertelstundenwerte vor.' })); return; }
+    const top = kwhBy.reduce((a, v, i) => ((v || 0) > (kwhBy[a] || 0) ? i : a), 0);
+    share.append(
+      h('div', { class: 'zone-share', role: 'img', 'aria-label': names.map((n, i) => `${n} ${pct((kwhBy[i] || 0) / total)}`).join(', ') },
+        ...names.map((n, i) => ((kwhBy[i] || 0) > 0 ? h('span', { class: `zs z${i}`, style: `flex:${kwhBy[i]}` }) : null))),
+      h('ul', { class: 'zone-sum' }, ...names.map((n, i) => zoneLine(i, n, `${kwh(kwhBy[i] || 0)} · ${pct((kwhBy[i] || 0) / total)}`))),
+      h('p', { class: 'panel-text', text: `Für die Energie hast du im Schnitt ${num((eur / total) * 100, 2)} ct je kWh gezahlt. Der größte Teil deines Verbrauchs fiel in „${names[top]}“.` }));
+  })().catch(() => { share.textContent = ''; });
+  return box;
+}
+
 /** Kurzbeschreibung eines Stromtarifs für Listen */
 export function tariffText(t) {
   if (!t) return 'noch kein Preis';
   if (t.kind === 'dynamic') {
     const parts = [t.ct != null ? `${num(t.ct, 2)} ct` : null, t.pct ? `${num(t.pct, 1)} %` : null].filter(Boolean);
     return `Dynamisch: Börsenpreis${parts.length ? ` + ${parts.join(' + ')}` : ''}${t.dgp != null ? `, ${euro(t.dgp)} im Monat` : ''}`;
+  }
+  if (t.kind === 'zones') {
+    const z = normalizeZones(t);
+    if (!z) return 'noch kein Preis';
+    return `Preiszonen: ${zonesPriceText(z.zones, num)}${t.zgp != null ? `, ${euro(t.zgp)} im Monat` : ''}${t.catalog && t.follow !== false ? '; Monatspreise aus der Tarifliste' : ''}`;
   }
   if (t.ap == null) return 'noch kein Preis';
   return `Fixpreis ${num(t.ap, 2)} ct/kWh${t.ap1 != null ? ` (1. Jahr ${num(t.ap1, 2)} ct)` : ''}${t.gp != null ? `, ${euro(t.gp)} im Monat` : ''}`;
@@ -491,6 +542,7 @@ export const SUPPLIER_KINDS = [
     { key: 'interval', label: 'Preis gilt je', type: 'seg', options: [[15, 'Viertelstunde'], [60, 'Stunde']] }],
   check: (o) => (o.ct == null && !o.pct ? 'Bitte den Aufschlag eintragen (Cent oder Prozent).' : null),
   hint: 'Den Börsenpreis für diese Zeit holt Netzblick selbst.' },
+  { id: 'zones', label: 'Preiszonen', fields: [{ key: 'zones', type: 'custom', make: (item) => zonesEditor(item) }] },
 ];
 
 /** Frühere Stromtarife: je Eintrag ab wann, Lieferant und Preis */
@@ -652,7 +704,8 @@ export function renderTariff(body, ctx) {
   ap1In.addEventListener('input', syncFromAp1);
   apIn.addEventListener('input', () => { if (parseInput(rabattIn) != null) syncFromRabatt(); });
   const sinceIn = h('input', { class: 'input', type: 'date', value: all.from || '' });
-  let tariffKind = all.kind === 'dynamic' ? 'dynamic' : 'fixed';
+  let tariffKind = all.kind === 'dynamic' ? 'dynamic' : all.kind === 'zones' ? 'zones' : 'fixed';
+  const zoneEd = zonesEditor({ ...all, name: contract.supplier || '' });
   let catalogId = all.catalog || null; // Verweis auf die Tarifliste (für spätere Preisänderungen)
   let provider = all.provider || 'awattar';
   let interval = all.interval === 60 ? 60 : all.interval === 15 ? 15 : (DYNAMIC_PROVIDERS.find((p) => p.id === provider) || {}).interval || 15;
@@ -713,15 +766,17 @@ export function renderTariff(body, ctx) {
       h('div', { class: 'field' }, h('span', { text: 'Preis gilt je' }), h('div', { class: 'seg seg--small' }, ...ivBtns))),
     state.mps.filter((m) => m.flows.consumption).length > 1 ? h('label', { class: 'check-row' }, onceIn, h('span', { text: 'Grundgebühr nur einmal für die Adresse, nicht je Zählpunkt' })) : null,
     h('p', { class: 'hint', 'data-info': '', text: 'Energiepreis = (Börsenpreis + Prozent-Aufschlag) + 20 % USt + Cent-Aufschlag. Den Börsenpreis (EPEX Spot Österreich) holt Netzblick selbst. Brauchst du nur einen Aufschlag, lass den anderen auf 0.' }));
-  const tariffBtns = [['fixed', 'Fixpreis'], ['dynamic', 'Dynamisch (Börse)']].map(([id, label]) => h('button', {
+  const TARIFF_KINDS = [['fixed', 'Fixpreis'], ['dynamic', 'Dynamisch (Börse)'], ['zones', 'Preiszonen']];
+  const tariffBtns = TARIFF_KINDS.map(([id, label]) => h('button', {
     type: 'button', class: tariffKind === id ? 'on' : '', 'aria-pressed': tariffKind === id ? 'true' : 'false',
     onclick: () => setTariffKind(id),
   }, label));
   const setTariffKind = (id) => {
     tariffKind = id;
-    tariffBtns.forEach((b, i) => { const on = ['fixed', 'dynamic'][i] === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    tariffBtns.forEach((b, i) => { const on = TARIFF_KINDS[i][0] === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     fixedBox.hidden = id !== 'fixed';
     dynBox.hidden = id !== 'dynamic';
+    zoneEd.el.hidden = id !== 'zones';
   };
   setTariffKind(tariffKind);
 
@@ -730,7 +785,7 @@ export function renderTariff(body, ctx) {
     return { mp, ap: numIn(m.ap, 'wie oben'), gp: numIn(m.gp, 'wie oben') };
   }) : [];
   for (const x of perMeter) { fillMoney(x.ap, (s.supplier.meters[x.mp.id] || {}).ap); fillMoney(x.gp, (s.supplier.meters[x.mp.id] || {}).gp); }
-  const vat = vatSwitch(() => [apIn, gpIn, ap1In, rabattIn, ctIn, dgpIn, ...perMeter.flatMap((x) => [x.ap, x.gp])]);
+  const vat = vatSwitch(() => [apIn, gpIn, ap1In, rabattIn, ctIn, dgpIn, ...zoneEd.moneyInputs(), ...perMeter.flatMap((x) => [x.ap, x.gp])]);
   let meterType = s.meterType || 'three';
   const typeBtns = [['three', 'Drehstrom (3 Phasen)'], ['single', 'Wechselstrom (1 Phase)']].map(([id, label]) => h('button', {
     type: 'button', class: meterType === id ? 'on' : '', 'aria-pressed': meterType === id ? 'true' : 'false',
@@ -746,8 +801,13 @@ export function renderTariff(body, ctx) {
       ...(tariffKind === 'fixed' && parseInput(ap1In) != null ? { ap1: g(ap1In) } : {}),
       provider, ct: g(ctIn), pct: parseInput(pctIn), dgp: g(dgpIn), interval,
       gpOnce: tariffKind === 'dynamic' && onceIn.checked,
-      ...(catalogId ? { catalog: catalogId } : {}),
+      ...(catalogId && tariffKind !== 'zones' ? { catalog: catalogId } : {}),
     };
+    if (tariffKind === 'zones') {
+      const zv = zoneEd.read(m);
+      if (zv.error) { toast(zv.error); return; }
+      Object.assign(next, zv);
+    }
     if (tariffKind === 'fixed' && next.ap == null) { toast('Bitte den Arbeitspreis eintragen.'); return; }
     if (next.ap1 != null && !next.from) { toast('Für den Neukundenrabatt bitte eintragen, seit wann der Tarif gilt.'); return; }
     if (next.ap1 != null && next.ap != null && next.ap1 > next.ap) { toast('Der Preis im 1. Jahr ist höher als der Arbeitspreis. Bitte den Rabatt prüfen.'); return; }
@@ -762,7 +822,7 @@ export function renderTariff(body, ctx) {
     s.supplier = { all: next, meters, ...(history.length ? { history } : {}) };
     s.contract = { ...(s.contract || {}), supplier: nameIn.value.trim() };
     s.meterType = meterType;
-    if (next.ap != null || tariffKind === 'dynamic' || Object.keys(meters).length) { delete s.pricePerKwh; delete s.feePerMonth; }
+    if (next.ap != null || tariffKind !== 'fixed' || Object.keys(meters).length) { delete s.pricePerKwh; delete s.feePerMonth; }
     ctx.saveSettings();
     toast('Strompreis gespeichert');
     await ctx.refreshUsage();
@@ -778,8 +838,10 @@ export function renderTariff(body, ctx) {
         dateLabel: 'Abgeschlossen am',
         onPick: ({ tariff, period, date, supplierName }) => {
           const v = formValues(tariff, period);
-          setTariffKind(v.kind === 'dynamic' ? 'dynamic' : 'fixed');
-          if (v.kind === 'dynamic') {
+          setTariffKind(v.kind === 'dynamic' ? 'dynamic' : v.kind === 'zones' ? 'zones' : 'fixed');
+          if (v.kind === 'zones') {
+            zoneEd.fill(v, vat.mode(), { catalog: tariff.id, label: `${supplierName} ${tariff.name}` });
+          } else if (v.kind === 'dynamic') {
             provider = 'other';
             provSel.value = 'other';
             fillMoney(ctIn, v.ct, vat.mode());
@@ -807,6 +869,7 @@ export function renderTariff(body, ctx) {
         : 'Aus dem Kundenportal von Netz Burgenland. Hast du gerade gewechselt, trag den neuen Lieferanten ein.' }) : null,
       fixedBox,
       dynBox,
+      zoneEd.el,
       h('label', { class: 'field' }, h('span', { text: 'Gilt seit (wichtig bei einem Wechsel)' }), sinceIn),
       perMeter.length ? h('details', { class: 'more more--inline' }, h('summary', {}, 'Eigener Fixpreis je Zählpunkt, z. B. für eine Wärmepumpe'),
         ...perMeter.map((x) => h('div', { class: 'field-group' },
@@ -825,6 +888,9 @@ export function renderTariff(body, ctx) {
     body.append(section('Dein Strompreis heute und morgen', `Energiepreis mit deinem Aufschlag, brutto, je ${dynSup.interval === 60 ? 'Stunde' : 'Viertelstunde'}. Ohne Netzkosten und Abgaben.`, spotBox));
     renderSpotToday(spotBox, dynSup, ctx);
   }
+
+  /* ---- 1b) Preiszonen: was gilt jetzt, und wie verteilt sich dein Verbrauch */
+  if (all.kind === 'zones' && dynSup && dynSup.kind === 'zones') body.append(renderZonesToday(ctx, dynSup));
 
   /* ---- 1c) Frühere Tarife: Preise ändern sich, Wechsel unter dem Jahr */
   body.append(renderTariffHistory(ctx));

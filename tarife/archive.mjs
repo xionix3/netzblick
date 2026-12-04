@@ -8,6 +8,7 @@ import { htmlToText, pdfToText } from './lib/text.mjs';
 import { emptyStore, addObservations, publicView, endStale } from './lib/store.mjs';
 import { validate } from './lib/validate.mjs';
 import { loadAdapters } from './crawl.mjs';
+import { feedinPublic } from './einspeisung.mjs';
 
 const dir = process.argv[2] || 'tarife-daten';
 const opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
@@ -55,7 +56,11 @@ async function main() {
           const raw = await a.parse([page], { date, archive: true, partial: urls.length > 1 });
           const { tariffs } = validate(raw, a);
           if (!tariffs.length) continue;
-          addObservations(store, a, tariffs.map((t) => ({ ...t, src: `https://web.archive.org/web/${s.ts}/${s.url}` })), date, { source: 'archive' });
+          const src = `https://web.archive.org/web/${s.ts}/${s.url}`;
+          // Beobachtungen mit eigenem Stichtag (z. B. Monatspreise aus einem Diagramm) an ihrem Tag eintragen
+          const dated = tariffs.filter((t) => t.asOf && t.asOf < date).sort((x, y) => (x.asOf < y.asOf ? -1 : 1));
+          for (const t of dated) addObservations(store, a, [{ ...t, src }], t.asOf, { source: 'archive' });
+          addObservations(store, a, tariffs.filter((t) => !(t.asOf && t.asOf < date)).map((t) => ({ ...t, src })), date, { source: 'archive' });
           added += tariffs.length;
         } catch { /* alter Stand nicht lesbar */ }
       }
@@ -75,7 +80,9 @@ async function main() {
   }
   store.updated = new Date().toISOString();
   await writeFile(join(dir, 'store.json'), JSON.stringify(store, null, 1));
-  await writeFile(join(dir, 'tarife.json'), JSON.stringify(publicView(store)));
+  const pub = publicView(store);
+  if (store.feedin) pub.feedin = feedinPublic(store.feedin);
+  await writeFile(join(dir, 'tarife.json'), JSON.stringify(pub));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

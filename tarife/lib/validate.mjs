@@ -10,7 +10,20 @@ export function validate(list, adapter) {
   for (const t of list || []) {
     const why = [];
     if (!t || !t.name) { problems.push('Tarif ohne Namen'); continue; }
-    if (!['fixed', 'dynamic', 'variable'].includes(t.kind)) why.push(`Art „${t.kind}“`);
+    if (!['fixed', 'dynamic', 'variable', 'zones'].includes(t.kind)) why.push(`Art „${t.kind}“`);
+    if (t.kind === 'zones') {
+      const n = Array.isArray(t.zones) ? t.zones.length : 0;
+      if (n < 2 || n > 4) why.push('Preiszonen fehlen');
+      else {
+        if (t.zones.some((z) => !z || !z.name || !(z.ct >= 3 && z.ct <= 90))) why.push(`Zonenpreise ${t.zones.map((z) => z && z.ct).join('/')} ct`);
+        for (const key of ['map', 'mapWe']) {
+          if (key === 'mapWe' && t[key] == null) continue;
+          const m = String(t[key] || '');
+          if (m.length !== 24 || [...m].some((c) => !(c >= '0' && Number(c) < n))) why.push(`Stunden der Zonen (${key})`);
+          else if (key === 'map' && !t.mapWe && t.zones.some((_, i) => !m.includes(String(i)))) why.push('Zone ohne Stunde');
+        }
+      }
+    }
     if (t.kind === 'fixed' || t.kind === 'variable') {
       if (t.ap == null) why.push('kein Arbeitspreis');
       if (!between(t.ap, 3, 90)) why.push(`Arbeitspreis ${t.ap} ct`);

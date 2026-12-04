@@ -23,7 +23,7 @@ import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
 import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, closeSheet, toast, brandMark, spinBrand } from './ui.js';
 import { peakStats } from './analysis.js';
-import { useDemoCatalog } from './catalog.js';
+import { useDemoCatalog, loadCatalog, zoneSourceOf } from './catalog.js';
 import * as savings from './savings.js';
 import * as ratgeber from './ratgeber.js';
 import * as helfer from './helfer.js';
@@ -33,7 +33,7 @@ import * as ki from './ki.js';
 import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
-import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic } from './costs.js';
+import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
@@ -551,6 +551,7 @@ function pageCtx() {
     billingBanner: (el, mps) => pages.billingBanner(el, pageCtx(), mps),
     costOptions,
     ensureSpot,
+    ensureZoneCatalog,
     refreshUsage: async () => {
       if (!state.view) return;
       await ensureSpot(state.view.period.start, state.view.period.end, state.view.perMp.map((x) => x.mp.id));
@@ -1644,8 +1645,10 @@ async function refresh({ force = false } = {}) {
       peaksFrom: state.flow === 'consumption' ? POWER_TARIFF.since : null,
     }, { force });
     if (seq !== state.loadSeq) return;
-    if (state.flow === 'consumption') await ensureSpot(state.period.start, state.period.end, viewMps().map((m) => m.id));
-    else {
+    if (state.flow === 'consumption') {
+      await ensureZoneCatalog();
+      await ensureSpot(state.period.start, state.period.end, viewMps().map((m) => m.id));
+    } else {
       if (feedinNeedsMarket(state.settings)) await loadFeedinMarket().catch(() => null);
       if (feedinNeedsSpot(state.settings)) await ensureSpot(state.period.start, state.period.end, [], { force: true });
     }
@@ -1752,6 +1755,12 @@ function costOptions(mp) {
     // dynamischer Tarif: Börsenpreise (vorher mit ensureSpot laden)
     spotAt: state.spot ? (t, iv) => state.spot.at(t, iv) : null,
   };
+}
+
+/** Preiszonen-Tarife, die den Monatspreisen der Tarifliste folgen: Liste laden (12 Stunden im Gerät) */
+async function ensureZoneCatalog() {
+  if (!needsZoneCatalog(state.settings)) return;
+  try { setZoneSource(zoneSourceOf(await loadCatalog(http))); } catch { /* ohne Liste gelten die gespeicherten Preise */ }
 }
 
 /** Lieferantenpreis je Zählpunkt; Grundgebühr auf Wunsch nur einmal je Adresse (beim ersten Zählpunkt) */
@@ -1894,6 +1903,13 @@ function renderReminderNotice() {
   fillIcons(box);
 }
 
+/** Preiszonen: Verbrauch je Zone, z. B. „Off-Peak 120 kWh · Shoulder 80 kWh · Peak 60 kWh“ */
+function zoneSub(c) {
+  const sp = c.supplier;
+  if (!sp || !sp.zoneNames || !sp.zoneKwh.some((v) => v > 0)) return null;
+  return sp.zoneNames.map((n, i) => `${n} ${num(sp.zoneKwh[i] || 0, 0)} kWh`).join(' · ');
+}
+
 /* ---------- Kostenaufstellung */
 function renderCosts(d) {
   const panel = $('costPanel');
@@ -1917,7 +1933,7 @@ function renderCosts(d) {
     h('div', { class: 'stackbar', role: 'img', 'aria-label': parts.map((p) => `${p.name} ${pct(p.value / total)}`).join(', ') },
       ...parts.map((p) => h('span', { style: `flex:${Math.max(p.value, 0.0001)};background:${p.color}` }))),
     h('div', { class: 'stackbar-legend' }, ...parts.map((p) => h('span', { class: 'lg' }, h('span', { class: 'lg-key', style: `background:${p.color}` }), `${p.name} ${pct(p.value / total)}`))),
-    costTable(c, T, { apSub: d.per.length === 1 && sup && sup.kind === 'fixed' ? `${num(c.kwh, 0)} kWh × ${num(sup.ap, 2)} ct` : null, meters: d.per.length }),
+    costTable(c, T, { apSub: d.per.length === 1 && sup && sup.kind === 'fixed' ? `${num(c.kwh, 0)} kWh × ${num(sup.ap, 2)} ct` : zoneSub(c), meters: d.per.length }),
     !c.supplier ? h('button', { class: 'pill pill--link', type: 'button', onclick: () => goto('tariff') }, 'Preis deines Lieferanten eintragen, dann rechnet Netzblick auch die Energie mit') : null,
     h('p', { class: 'note', text: notes.join(' ') }),
   ].filter(Boolean));

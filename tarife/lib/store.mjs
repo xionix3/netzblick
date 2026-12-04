@@ -5,7 +5,8 @@
 
 // ap1: Arbeitspreis im 1. Jahr (Neukunden); rabatt1: % auf den Arbeitspreis im 1. Jahr, rabattKwh: nur bis zu dieser Menge;
 // gratisTage: Tage ohne Energiepreis im 1. Jahr
-export const VALUE_KEYS = ['ap', 'gp', 'ct', 'pct', 'interval', 'gpOnce', 'bindung', 'bonus', 'apNt', 'ap1', 'rabatt1', 'rabattKwh', 'gratisTage'];
+// Preiszonen nach Uhrzeit (kind 'zones'): zones [{name, ct}], map (24 Zeichen, Zone je Stunde), mapWe (Samstag, Sonntag)
+export const VALUE_KEYS = ['ap', 'gp', 'ct', 'pct', 'interval', 'gpOnce', 'bindung', 'bonus', 'apNt', 'ap1', 'rabatt1', 'rabattKwh', 'gratisTage', 'zones', 'map', 'mapWe'];
 const DAY = 86400000;
 export const iso = (d) => new Date(d).toISOString().slice(0, 10);
 const addDays = (s, n) => iso(new Date(`${s}T00:00:00Z`).getTime() + n * DAY);
@@ -17,12 +18,16 @@ export function slug(s) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 }
 
+const r4 = (x) => Math.round(x * 10000) / 10000;
 const pick = (o) => {
   const v = {};
-  for (const k of VALUE_KEYS) if (o[k] != null && o[k] !== '') v[k] = typeof o[k] === 'number' ? Math.round(o[k] * 10000) / 10000 : o[k];
+  for (const k of VALUE_KEYS) {
+    if (o[k] == null || o[k] === '') continue;
+    v[k] = typeof o[k] === 'number' ? r4(o[k]) : Array.isArray(o[k]) ? o[k].map((z) => ({ name: String(z.name), ct: r4(z.ct) })) : o[k];
+  }
   return v;
 };
-export const sameValues = (a, b) => VALUE_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
+export const sameValues = (a, b) => VALUE_KEYS.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
 
 export function emptyStore() {
   return { version: 1, updated: null, suppliers: {}, tariffs: {} };
@@ -125,5 +130,9 @@ export function publicView(store) {
     for (const k of ['eco', 'note', 'areas', 'newCustomers', 'ended']) if (t[k] != null) out[k] = t[k];
     return out;
   }).sort((a, b) => (a.id < b.id ? -1 : 1));
-  return { version: 1, updated: store.updated, source: 'Netzblick-Tarifcrawler, Preise von den Seiten und Preisblättern der Lieferanten', suppliers, tariffs };
+  // Tarife mit Preiszonen stehen getrennt (zoned): App-Versionen vor 1.16 kennen die Art nicht und lesen nur tariffs
+  return {
+    version: 1, updated: store.updated, source: 'Netzblick-Tarifcrawler, Preise von den Seiten und Preisblättern der Lieferanten', suppliers,
+    tariffs: tariffs.filter((t) => t.kind !== 'zones'), zoned: tariffs.filter((t) => t.kind === 'zones'),
+  };
 }

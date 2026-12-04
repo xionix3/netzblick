@@ -1122,3 +1122,28 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .callout .btn { justify-self: start; margin-top: 8px; background: var(--surface); }
 .cmp-best { font-size: 1.02rem; margin: 4px 0 12px; }
 .vat-switch .hint { margin-top: 4px; }
+
+/* Preiszonen nach Uhrzeit: eine Farbe von hell (Zone 1) nach kräftig, dazu immer die Zonennummer */
+.z0 { --zc: color-mix(in srgb, var(--series-1) 20%, var(--surface)); --zt: var(--ink); }
+.z1 { --zc: color-mix(in srgb, var(--series-1) 52%, var(--surface)); --zt: var(--ink); }
+.z2 { --zc: var(--series-1); --zt: #fff; }
+.z3 { --zc: color-mix(in srgb, var(--series-1) 70%, #000); --zt: #fff; }
+.zone-key { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--zc); color: var(--zt); font-size: 13px; font-weight: 600; flex: none; }
+.zone-rows { display: grid; gap: 8px; }
+.zone-row { display: grid; grid-template-columns: 22px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.zone-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-width: 420px; }
+.zone-hour { display: grid; justify-items: center; gap: 0; padding: 5px 0 4px; min-height: 44px; border: 0; border-radius: 8px; background: var(--zc); color: var(--zt); font: inherit; cursor: pointer; }
+.zone-hour:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.zh-h { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.zh-z { font-size: 11px; opacity: .85; line-height: 1.2; }
+.zone-sum { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.zone-sum li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: 8px; line-height: 22px; }
+.zone-sum b { color: var(--ink); font-weight: 600; }
+.zone-now { margin: 0 0 10px; }
+.zone-strip, .zone-share { display: flex; gap: 2px; }
+.zone-strip .zs { flex: 1 1 0; height: 30px; background: var(--zc); color: var(--zt); border-radius: 3px; position: relative; display: grid; place-items: center; }
+.zone-strip .zs.is-now { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.zs-h { font-size: 10px; font-variant-numeric: tabular-nums; }
+.zone-share { height: 14px; border-radius: 7px; overflow: hidden; margin-top: 4px; }
+.zone-share .zs { background: var(--zc); min-width: 3px; }
+@media (min-width: 720px) { .zone-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: 640px; } }
