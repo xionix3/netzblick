@@ -83,6 +83,9 @@ function insertPoint(t, p) {
     points.push({ date: per.seen[0], values: pick(per), validFrom: per.validFrom || null, src: per.src || null });
     if (per.seen[1] !== per.seen[0]) points.push({ date: per.seen[1], values: pick(per), validFrom: null, src: per.src || null });
   }
+  // Je Tag gilt die neueste Beobachtung: Monatspreise mit Stichtag kommen aus mehreren Ständen einer Seite und
+  // unterscheiden sich dort manchmal um einen Cent; zwei Werte am selben Tag ergäben leere Zwischenzeiträume.
+  for (let i = points.length - 1; i >= 0; i--) if (points[i].date === p.date && !sameValues(points[i].values, p.values)) points.splice(i, 1);
   points.push(p);
   points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const periods = [];

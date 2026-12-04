@@ -82,3 +82,17 @@ test('Webarchiv: nur im Archiv bekannte Tarife enden mit ihrer letzten Beobachtu
   assert.equal(alt.periods.at(-1).to, '2024-09-01');
   assert.equal(v.tariffs.find((t) => t.name === 'Neu').ended, undefined);
 });
+
+test('zwei Beobachtungen am selben Tag: die neuere gilt, keine leeren Zwischenzeiträume', () => {
+  const store = emptyStore();
+  const sup = { id: 's' };
+  const obs = (ap, validFrom) => [{ name: 'Monat', kind: 'variable', ap, validFrom }];
+  addObservations(store, sup, obs(10, '2026-01-01'), '2026-01-01', { source: 'archive' });
+  addObservations(store, sup, obs(12, '2026-02-01'), '2026-02-01', { source: 'archive' });
+  addObservations(store, sup, obs(12.01, '2026-02-01'), '2026-02-01', { source: 'archive' }); // anderer Stand, ein Cent mehr
+  addObservations(store, sup, obs(12, '2026-02-01'), '2026-02-01', { source: 'archive' });
+  addObservations(store, sup, obs(12, '2026-02-01'), '2026-02-20', { source: 'archive' });
+  addObservations(store, sup, obs(14, '2026-03-01'), '2026-03-01', { source: 'archive' });
+  const p = store.tariffs['s/monat'].periods;
+  assert.deepEqual(p.map((x) => [x.from, x.to, x.ap]), [['2026-01-01', '2026-01-31', 10], ['2026-02-01', '2026-02-28', 12], ['2026-03-01', null, 14]]);
+});
