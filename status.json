@@ -1,7 +1,7 @@
 {
- "date": "2026-12-04",
- "ok": 62,
- "failed": 1,
+ "date": "2026-12-05",
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -74,8 +74,9 @@
    "problems": []
   },
   "ewerk-perg": {
-   "ok": false,
-   "error": "The operation was aborted due to timeout"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
   },
   "ewg-franz": {
    "ok": true,
@@ -202,6 +203,11 @@
    "tariffs": 16,
    "problems": []
   },
+  "smartenergy": {
+   "ok": true,
+   "tariffs": 25,
+   "problems": []
+  },
   "spotty": {
    "ok": true,
    "tariffs": 2,
@@ -310,11 +316,6 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
-   "problems": []
-  },
-  "smartenergy": {
-   "ok": true,
-   "tariffs": 25,
    "problems": []
   }
  },
