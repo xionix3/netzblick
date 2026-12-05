@@ -157,7 +157,15 @@ export function zoomable(option, T, count, { min = 48 } = {}) {
 
 export function dispose(el) {
   const c = hosts.get(el);
-  if (c) { live.delete(c); c.dispose(); hosts.delete(el); if (ro) ro.unobserve(el); }
+  if (!c) return;
+  live.delete(c);
+  hosts.delete(el);
+  if (ro) ro.unobserve(el);
+  if (c.isDisposed()) return;
+  // Lange Reihen zeichnet zrender über mehrere Bilder verteilt. Ein Schritt, der noch aussteht, liefe nach dispose()
+  // ins Leere („Cannot read properties of null (reading 'layerStack')“). Mit einer neuen Kennung bricht er vorher ab.
+  try { const painter = c.getZr().painter; if (painter) painter._redrawId = NaN; } catch { /* anderer Aufbau: dann wie bisher */ }
+  c.dispose();
 }
 
 function baseTooltip(T, extra = {}) {

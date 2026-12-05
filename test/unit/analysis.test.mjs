@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyMinimum, baseLoad, peakStats, simulate, paybackYears, perYear, weekdayMon0 } from '../../src/analysis.js';
+import { dailyMinimum, baseLoad, baseWindow, solarDays, validWindow, windowHours, NIGHT, peakStats, simulate, paybackYears, perYear, weekdayMon0 } from '../../src/analysis.js';
+import { computeStats } from '../../src/model.js';
 import { parsePvgis, hourOfYear, pvAtFrom, regionFor, yieldPerKwp } from '../../src/pvgis.js';
 
 const Q = 900000;
@@ -30,6 +31,75 @@ test('Grundlast: Tage mit Lücken zählen nicht', () => {
   const pts = series(new Date(2026, 9, 1), 3, () => 0.5);
   for (let i = 96; i < 96 + 40; i++) pts[i].v = null; // zweiter Tag halb leer
   assert.equal(dailyMinimum(pts).length, 2);
+});
+
+/** Haus mit PV: nachts 0,3 kW, um 3 Uhr 0,25 kW, morgens und abends 0,8 kW, von 9 bis 16 Uhr deckt die Sonne alles */
+const pvHouse = (t) => {
+  const hr = t.getHours();
+  if (hr >= 9 && hr < 16) return 0;
+  if (hr === 3) return 0.25;
+  return hr < 6 || hr >= 22 ? 0.3 : 0.8;
+};
+
+test('Grundlast mit PV: die niedrigste Stunde des Tages ist null, gemessen wird nachts', () => {
+  const pts = series(new Date(2026, 9, 1), 40, pvHouse);
+  assert.ok(baseLoad(pts).kw < 1e-9, 'ohne Fenster: mittags null');
+  assert.equal(solarDays(pts), 40);
+  const w = baseWindow(pts, undefined);
+  assert.deepEqual(w, { window: NIGHT, why: 'pattern' });
+  const b = baseLoad(pts, { window: w.window });
+  assert.ok(Math.abs(b.kw - 0.25) < 1e-9);
+  assert.deepEqual(b.window, NIGHT);
+  // aus dem Netz kommt die Grundlast nur in den 17 Stunden ohne Sonne
+  assert.ok(Math.abs(b.gridYearKwh - 0.25 * 8760 * (17 / 24)) < 1);
+  assert.ok(b.gridYearKwh < b.yearKwh * 0.9);
+  assert.ok(b.gridShare > 0 && b.gridShare < 1);
+});
+
+test('Grundlast: eigene Stunden, über Mitternacht, ganzer Tag, Einspeisezähler', () => {
+  const pts = series(new Date(2026, 9, 1), 40, pvHouse);
+  assert.deepEqual(baseWindow(pts, { from: 2, to: 3 }), { window: { from: 2, to: 3 }, why: 'custom' });
+  assert.ok(Math.abs(baseLoad(pts, { window: { from: 2, to: 3 } }).kw - 0.3) < 1e-9); // genau die Stunde von 2 bis 3 Uhr
+  assert.ok(Math.abs(baseLoad(pts, { window: { from: 3, to: 4 } }).kw - 0.25) < 1e-9);
+  assert.ok(Math.abs(baseLoad(pts, { window: { from: 22, to: 2 } }).kw - 0.3) < 1e-9); // 22 bis 2 Uhr
+  assert.ok(Math.abs(baseLoad(pts, { window: { from: 18, to: 20 } }).kw - 0.8) < 1e-9);
+  assert.deepEqual(baseWindow(pts, 'all'), { window: null, why: 'all' });
+  // ohne Muster in den Daten, aber mit Einspeisezähler: nachts
+  const plain = series(new Date(2026, 9, 1), 40, (t) => (t.getHours() < 6 ? 0.2 : 0.6));
+  assert.equal(solarDays(plain), 0);
+  assert.deepEqual(baseWindow(plain, undefined), { window: null, why: 'auto' });
+  assert.deepEqual(baseWindow(plain, 'auto', { hasPv: true }), { window: NIGHT, why: 'pv' });
+  // ohne PV kommt die ganze Grundlast aus dem Netz
+  const b = baseLoad(plain);
+  assert.ok(Math.abs(b.gridYearKwh - b.yearKwh) < 1e-6);
+  // ein Fenster ohne vollständige Stunde ergibt nichts, statt etwas Falsches
+  assert.equal(validWindow({ from: 5, to: 5 }), null);
+  assert.equal(validWindow({ from: 0, to: 24 }), null);
+  assert.equal(validWindow({ from: 24, to: 3 }), null);
+  assert.equal(validWindow('all'), null);
+  assert.deepEqual(validWindow({ from: '23', to: 4 }), { from: 23, to: 4 }); // aus den gespeicherten Einstellungen auch als Text
+  assert.equal(windowHours({ from: 22, to: 5 }), 7);
+  assert.equal(windowHours({ from: 2, to: 3 }), 1);
+});
+
+test('Grundlast: kein PV-Muster, wenn nachts viel und tagsüber wenig läuft', () => {
+  // Wärmepumpe nachts 0,4 kW, tagsüber 0,1 kW: tagsüber ist nicht „fast null“
+  const pts = series(new Date(2026, 9, 1), 40, (t) => (t.getHours() < 6 ? 0.4 : 0.1));
+  assert.equal(solarDays(pts), 0);
+  assert.ok(Math.abs(baseLoad(pts, { window: baseWindow(pts).window }).kw - 0.1) < 1e-9);
+  // leeres Ferienhaus: Tag und Nacht fast nichts
+  assert.equal(solarDays(series(new Date(2026, 9, 1), 40, () => 0.005)), 0);
+});
+
+test('Kennzahl Grundlast der Übersicht: mit Fenster nur diese Stunden', () => {
+  const pts = series(new Date(2026, 9, 1), 7, pvHouse);
+  assert.ok(computeStats(pts, 'original').baseLoad < 1e-9);
+  const s = computeStats(pts, 'original', { baseWindow: NIGHT });
+  assert.equal(s.baseWindowed, true);
+  assert.ok(Math.abs(s.baseLoad - 0.25) < 1e-9);
+  // sind die Stunden weggefiltert, zählt wieder alles
+  const day = pts.filter((p) => p.t.getHours() >= 8);
+  assert.equal(computeStats(day, 'original', { baseWindow: NIGHT }).baseWindowed, false);
 });
 
 test('Spitzen: Viertelstunden über 10 kW, Uhrzeit und Wochentag', () => {

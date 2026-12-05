@@ -1147,3 +1147,9 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .zone-share { height: 14px; border-radius: 7px; overflow: hidden; margin-top: 4px; }
 .zone-share .zs { background: var(--zc); min-width: 3px; }
 @media (min-width: 720px) { .zone-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: 640px; } }
+
+/* Grundlast: in welchen Stunden gemessen wird */
+.base-hours { display: grid; gap: 8px; margin-top: 4px; }
+.base-hours-line { margin-top: 0; }
+.base-hours-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; max-width: 360px; font-size: 15px; color: var(--ink-2); }
+.base-hours-pick .select { width: 100%; margin: 0; }

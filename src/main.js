@@ -22,7 +22,7 @@ import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js'
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
 import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, closeSheet, toast, brandMark, spinBrand } from './ui.js';
-import { peakStats } from './analysis.js';
+import { peakStats, validWindow, NIGHT } from './analysis.js';
 import { useDemoCatalog, loadCatalog, zoneSourceOf } from './catalog.js';
 import * as savings from './savings.js';
 import * as ratgeber from './ratgeber.js';
@@ -641,6 +641,18 @@ function enterDashboard() {
   // laufenden oder pausierten KI-Download anzeigen
   setTimeout(() => initKi().catch(() => {}), 1500);
   renderGeistFab();
+}
+
+/**
+ * Stunden, in denen die Kennzahl „Grundlast“ gemessen wird: die eigene Einstellung von der Seite „Sparen“,
+ * mit PV-Anlage (Einspeisezähler oder am Muster der Werte erkannt) die Nacht, sonst der ganze Zeitraum.
+ */
+function baseHoursNow() {
+  if (state.flow !== 'consumption') return null;
+  const own = validWindow(state.settings.baseHours);
+  if (own) return own;
+  if (state.settings.baseHours === 'all') return null;
+  return state.mps.some((m) => m.flows.feedin) || state.settings.baseSolar ? NIGHT : null;
 }
 
 /* ================================================================ Ratgeber */
@@ -1700,10 +1712,11 @@ function derive() {
   const combined = per.length === 1 ? per[0].cur : mergeSum(per.map((x) => x.cur));
   const combinedCmpRaw = v.comparePeriod && per.length && per.every((x) => x.cmp) ? (per.length === 1 ? per[0].cmp : mergeSum(per.map((x) => x.cmp))) : null;
   const res = v.fine ? 'original' : v.res === 'original' ? 'daily' : v.res;
-  const stats = computeStats(combined, res);
+  const baseWindow = baseHoursNow();
+  const stats = computeStats(combined, res, { baseWindow });
   const cut = combinedCmpRaw ? likeForLikeCut(v.period, v.comparePeriod, combined, v.fine) : null;
   const cmpForDelta = combinedCmpRaw ? (cut ? combinedCmpRaw.filter((p) => p.t < cut) : combinedCmpRaw) : null;
-  const cmpStats = cmpForDelta ? computeStats(cmpForDelta, res) : null;
+  const cmpStats = cmpForDelta ? computeStats(cmpForDelta, res, { baseWindow }) : null;
   const d = { v, per, combined, combinedCmpRaw, res, stats, cut, cmpStats };
   d.costs = periodCosts(d);
   return d;
@@ -2311,7 +2324,8 @@ function renderKpis(d) {
   el.append(kpi('Spitzenleistung', peak ? kw(peak.kw) : '–', over ? `${peakText}, über ${POWER_TARIFF.limitKw} kW` : peakText));
 
   if (v.fine) {
-    el.append(kpi('Grundlast', stats.baseLoad == null ? '–' : watt(stats.baseLoad), 'läuft fast immer (10-%-Wert)'));
+    const bw = stats.baseWindowed ? baseHoursNow() : null;
+    el.append(kpi('Grundlast', stats.baseLoad == null ? '–' : watt(stats.baseLoad), bw ? `${bw.from} bis ${bw.to === 24 ? 0 : bw.to} Uhr (10-%-Wert)` : 'läuft fast immer (10-%-Wert)'));
     el.append(kpi('Nachts 22–6 Uhr', stats.nightShare == null ? '–' : pct(stats.nightShare), 'Anteil am Verbrauch'));
   }
   const c = d.costs;

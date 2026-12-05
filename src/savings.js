@@ -2,7 +2,7 @@
 // Alles mit den Viertelstundenwerten der letzten 12 Monate eines Zählpunkts.
 import { h, icon, toast, row, fillIcons } from './ui.js';
 import * as charts from './charts.js';
-import { baseLoad, peakStats, simulate, paybackYears } from './analysis.js';
+import { baseLoad, baseWindow, validWindow, windowHours, NIGHT, peakStats, simulate, paybackYears } from './analysis.js';
 import { meterCost, powerCharge, tariffClassOf, firstYearEnd } from './costs.js';
 import { operatorById } from './netzbetreiber.js';
 import { GRID, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS } from './netzdaten.js';
@@ -125,7 +125,16 @@ export async function adviceFacts(ctx, mp) {
       await new Promise((r) => setTimeout(r, 0));
     }
   } catch { /* ohne Tarifliste keine Tarif-Hinweise */ }
-  const bl = baseLoad(data.points);
+  const cur = baseFor(ctx, data.points);
+  const bl = cur.b;
+  // Am Muster erkannte PV merken, damit auch die Kennzahl Grundlast in der Übersicht nachts misst
+  if (cur.why === 'pattern' || cur.why === 'auto') {
+    const st = ctx.state.settings;
+    if (!!st.baseSolar !== (cur.why === 'pattern')) {
+      if (cur.why === 'pattern') st.baseSolar = true; else delete st.baseSolar;
+      ctx.saveSettings();
+    }
+  }
   const ps = peakStats(data.points, POWER_TARIFF.limitKw);
   const maxKw = ps.top && ps.top.length ? ps.top[0].kw : null;
   const op = operatorById(operator);
@@ -137,6 +146,7 @@ export async function adviceFacts(ctx, mp) {
     isDynamic: !!(o.supplier && o.supplier.kind === 'dynamic'),
     firstYearEnd: end, firstYearAp: end ? Number(all.ap1) : null, regularAp: end ? Number(all.ap) : null,
     baseW: bl ? bl.kw * 1000 : null,
+    baseGridKwh: bl && fromGridOnly(bl) ? bl.gridYearKwh : null,
     priceCt: pricePerKwh(ctx, mp, data).ct,
     peak: maxKw != null ? { maxKw, over: ps.over, limitKw: POWER_TARIFF.limitKw, powerSince: op && op.powerSince ? new Date(op.powerSince) : null } : null,
     hasPv: ctx.state.mps.some((m) => m.flows.feedin),
@@ -192,12 +202,75 @@ export function renderSavings(body, ctx) {
 }
 
 /* ---- Grundlast */
+const hasPv = (ctx) => ctx.state.mps.some((m) => m.flows.feedin);
+/** Grundlast mit dem Stundenfenster aus den Einstellungen (oder selbst erkannt) → {b, why, window} */
+function baseFor(ctx, points) {
+  const w = baseWindow(points, ctx.state.settings.baseHours, { hasPv: hasPv(ctx) });
+  return { b: baseLoad(points, { window: w.window }), ...w };
+}
+/** Deckt tagsüber etwas anderes einen merklichen Teil der Grundlast (PV)? Dann zählt für die Kosten nur, was aus dem Netz kommt. */
+const fromGridOnly = (b) => b.gridYearKwh != null && b.gridYearKwh < b.yearKwh * 0.9;
+const hoursText = (w) => `zwischen ${w.from} und ${w.to === 24 ? 0 : w.to} Uhr`;
+const BASE_WHY = {
+  pv: () => `Gemessen wird die ruhigste Stunde nachts ${hoursText(NIGHT)}. Tagsüber deckt deine PV-Anlage den Verbrauch, dann käme hier fast nichts heraus.`,
+  pattern: () => `Gemessen wird die ruhigste Stunde nachts ${hoursText(NIGHT)}. Tagsüber fällt dein Netzbezug oft auf fast null, wie mit einer PV-Anlage oder einem Balkonkraftwerk.`,
+  custom: (w) => `Gemessen wird ${windowHours(w) > 1 ? 'die ruhigste Stunde ' : ''}${hoursText(w)}, wie von dir eingestellt.`,
+  all: () => 'Gemessen wird die ruhigste Stunde jedes Tages, wie von dir eingestellt.',
+  auto: () => 'Gemessen wird die ruhigste Stunde jedes Tages.',
+};
+let baseEditOpen = false;
+
+/** Zeile „Gemessen wird …“ mit der Auswahl der Stunden */
+function baseHoursControl(ctx, cur) {
+  const s = ctx.state.settings;
+  const own = validWindow(s.baseHours);
+  const mode = own ? 'custom' : s.baseHours === 'all' ? 'all' : 'auto';
+  const set = (v) => {
+    if (v && typeof v === 'object' && !validWindow(v)) v = 'all'; // 0 bis 0 Uhr ist der ganze Tag
+    if (v == null) delete s.baseHours; else s.baseHours = v;
+    ctx.state.facts = null; // Ratgeber und Helfer rechnen mit der neuen Grundlast
+    delete s.ratgeberCache;
+    ctx.saveSettings();
+    ctx.renderPage();
+  };
+  const wrap = h('div', { class: 'base-hours' });
+  const line = h('p', { class: 'note base-hours-line' }, h('span', { text: `${BASE_WHY[cur.why](cur.window)} ` }),
+    h('button', { class: 'link-btn link-btn--inline', type: 'button', 'aria-expanded': baseEditOpen ? 'true' : 'false', onclick: () => { baseEditOpen = !baseEditOpen; ctx.renderPage(); } }, baseEditOpen ? 'Fertig' : 'Zeit ändern'));
+  wrap.append(line);
+  if (!baseEditOpen) return wrap;
+  const modes = [['auto', 'Automatisch'], ['all', 'Ganzer Tag'], ['custom', 'Eigene Zeit']];
+  const start = own || cur.window || NIGHT;
+  wrap.append(h('div', { class: 'seg seg--small', role: 'group', 'aria-label': 'Stunden für die Grundlast' }, ...modes.map(([id, label]) => h('button', {
+    type: 'button', class: id === mode ? 'on' : '', 'aria-pressed': id === mode ? 'true' : 'false',
+    onclick: () => set(id === 'auto' ? null : id === 'all' ? 'all' : { from: start.from, to: start.to }),
+  }, label))));
+  if (mode === 'custom') {
+    const sel = (val, list, label, onChange) => h('select', { class: 'select', 'aria-label': label, onchange: (e) => onChange(Number(e.target.value)) },
+      ...list.map((x) => h('option', { value: String(x), selected: x === val ? true : null, text: `${x === 24 ? 0 : x} Uhr` })));
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    wrap.append(h('div', { class: 'base-hours-pick' },
+      h('span', { text: 'von' }), sel(own.from, hours, 'von', (v) => set({ from: v, to: v === own.to ? (v + 1) : own.to })),
+      h('span', { text: 'bis' }), sel(own.to, hours.map((x) => x + 1), 'bis', (v) => set({ from: own.from === v ? (v + 23) % 24 : own.from, to: v }))),
+      h('p', { class: 'hint', text: 'Nimm Stunden, in denen bei dir nichts Besonderes läuft, also kein Warmwasser, kein Laden, keine Waschmaschine. Über Mitternacht geht auch, etwa von 23 bis 4 Uhr.' }));
+  } else if (mode === 'auto') {
+    wrap.append(h('p', { class: 'hint', text: 'Netzblick nimmt die ruhigste Stunde jedes Tages. Mit einer PV-Anlage nur die Nachtstunden von 0 bis 5 Uhr, weil tagsüber die Sonne den Verbrauch deckt.' }));
+  }
+  return wrap;
+}
+
 function baseSection(ctx, mp, data, post) {
-  const b = baseLoad(data.points);
-  if (!b || b.kw == null) return section('Grundlast', null, h('p', { class: 'empty', text: 'Zu wenige vollständige Tage, um die Grundlast zu bestimmen.' }));
+  const cur = baseFor(ctx, data.points);
+  const b = cur.b;
+  if (!b || b.kw == null) {
+    return section('Grundlast', null,
+      h('p', { class: 'empty', text: cur.window ? `Für die Stunden ${hoursText(cur.window)} gibt es zu wenige vollständige Tage.` : 'Zu wenige vollständige Tage, um die Grundlast zu bestimmen.' }),
+      baseHoursControl(ctx, cur));
+  }
   const price = pricePerKwh(ctx, mp, data);
-  const perYearEuro = price.ct != null ? (b.yearKwh * price.ct) / 100 : null;
-  const perWatt = price.ct != null ? (8.76 * price.ct) / 100 : null;
+  const grid = fromGridOnly(b);
+  const paidKwh = grid ? b.gridYearKwh : b.yearKwh;
+  const perYearEuro = price.ct != null ? (paidKwh * price.ct) / 100 : null;
+  const perWatt = price.ct != null ? (8.76 * price.ct * (paidKwh / b.yearKwh)) / 100 : null;
   const chart = h('div', { class: 'chart chart--small', role: 'img', 'aria-label': 'Grundlast je Monat in Watt' });
   post.push(() => {
     const T = charts.tokens();
@@ -215,11 +288,15 @@ function baseSection(ctx, mp, data, post) {
     const ch = first > 0 ? (last - first) / first : 0;
     trend = Math.abs(ch) < 0.1 ? 'Über das Jahr etwa gleich.' : ch > 0 ? `Zuletzt ${pct(ch)} höher als vor einem Jahr. Ist ein Gerät dazugekommen?` : `Zuletzt ${pct(-ch)} niedriger als vor einem Jahr.`;
   }
+  const cost = perYearEuro != null ? `, ${price.full ? 'ca.' : 'nur Netz und Abgaben ca.'} ${euro(perYearEuro)}` : '';
+  const solar = cur.why === 'pv' || cur.why === 'pattern';
   return section('Grundlast', 'Was dein Haushalt ständig braucht, Tag und Nacht: Kühlschrank, Router, Pumpen, Geräte im Standby.',
-    big(watt(b.kw), null, 'dauernd, Mittel der letzten 4 Wochen (niedrigste Stunde je Tag)'),
+    big(watt(b.kw), null, 'dauernd, Mittel der letzten 4 Wochen'),
+    baseHoursControl(ctx, cur),
+    solar && b.kw < 0.02 ? h('p', { class: 'note', text: 'Auch nachts kommt bei dir fast nichts aus dem Netz. Mit einem Speicher lässt sich die Grundlast aus den Zählerwerten nicht bestimmen.' }) : null,
     dl(
-      row('Im Jahr', perYearEuro != null ? `${kwh(Math.round(b.yearKwh))}, ${price.full ? 'ca.' : 'nur Netz und Abgaben ca.'} ${euro(perYearEuro)}` : kwh(Math.round(b.yearKwh))),
-      row('Anteil an deinem Verbrauch', b.shareOfTotal != null ? pct(b.shareOfTotal) : null),
+      row('Im Jahr', grid ? `${kwh(Math.round(b.yearKwh))}, davon ${kwh(Math.round(b.gridYearKwh))} aus dem Netz${cost}` : `${kwh(Math.round(b.yearKwh))}${cost}`),
+      row(grid ? 'Anteil an deinem Netzbezug' : 'Anteil an deinem Verbrauch', grid ? (b.gridShare != null ? pct(b.gridShare) : null) : (b.shareOfTotal != null ? pct(b.shareOfTotal) : null)),
       row('Jedes Watt weniger spart', perWatt != null ? `${euro(perWatt)} im Jahr` : null),
       row('Verlauf', trend),
     ),
@@ -709,13 +786,14 @@ function catalogBox(ctx, mp, data, base, mine) {
       mine ? h('td', { class: `num ${r.cost.total < mine.total ? 'is-better' : 'is-worse'}`, text: signedEuro(r.cost.total - mine.total) }) : null);
     const tbody = h('tbody', {}, ...rows.slice(0, shown).map(row));
     const more = rows.length > shown ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: (e) => { tbody.append(...rows.slice(shown).map(row)); e.currentTarget.remove(); } }, `Alle ${rows.length} Tarife zeigen`) : null;
-    box.append(
+    box.append(...[
       h('h3', { class: 'sub-head', text: `Neukundentarife in deinem Netz (${rows.length})` }),
       h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--tariffs' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Lieferant und Tarif' }), h('th', { scope: 'col', class: 'num', text: '1. Jahr' }), mine ? h('th', { scope: 'col', class: 'num', text: 'zu deinem' }) : null)),
         tbody)),
       more,
-      h('p', { class: 'note', text: `Preise der Lieferanten, Stand ${catalog.updated ? dateNum(new Date(catalog.updated)) : '–'}, gelesen von deren Seiten und Preisblättern (Netzblick-Tarifcrawler), ohne Gewähr. Neukundenrabatte und Gratistage sind fürs erste Jahr eingerechnet, Bindungen nicht.` }));
+      h('p', { class: 'note', text: `Preise der Lieferanten, Stand ${catalog.updated ? dateNum(new Date(catalog.updated)) : '–'}, gelesen von deren Seiten und Preisblättern (Netzblick-Tarifcrawler), ohne Gewähr. Neukundenrabatte und Gratistage sind fürs erste Jahr eingerechnet, Bindungen nicht.` }),
+    ].filter(Boolean)); // ohne „Alle zeigen“ bei wenigen Tarifen kein leerer Eintrag
   })().catch((e) => {
     box.textContent = '';
     box.append(h('p', { class: 'empty', text: e && e.message ? e.message : 'Die Tarifliste ist gerade nicht erreichbar.' }));

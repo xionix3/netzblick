@@ -5,6 +5,18 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.17.0] – 2026-12-05
+
+### Neu
+- **Grundlast mit PV-Anlage:** Netzblick misst die Grundlast dann nachts zwischen 0 und 5 Uhr. Bisher zählte die niedrigste Stunde des ganzen Tages, und die liegt mit PV mittags, wenn die Sonne den Verbrauch deckt: heraus kamen ein paar Watt. Erkannt wird das am Einspeisezähler oder am Muster in den Werten (tagsüber fast null, nachts deutlich mehr), also auch bei einem Balkonkraftwerk.
+- **Stunden selbst wählen:** unter „Zeit ändern“ bei der Grundlast auf der Seite Sparen: Automatisch, Ganzer Tag oder eigene Stunden, zum Beispiel 2 bis 3 Uhr, auch über Mitternacht. Ratgeber, Geist und die Kennzahl Grundlast in der Übersicht rechnen damit.
+- Mit PV steht bei der Grundlast, wie viel davon im Jahr aus dem Netz kommt. Kosten und „Jedes Watt weniger spart“ rechnen nur mit diesem Teil.
+- Kommt auch nachts fast nichts aus dem Netz (Speicher), sagt Netzblick dazu, dass sich die Grundlast aus den Zählerwerten nicht bestimmen lässt.
+
+### Behoben
+- Im Tarifvergleich stand unter der Tabelle „null“, wenn es im Netz höchstens acht Tarife gab.
+- Wurde eine Seite neu aufgebaut, während ein Diagramm mit vielen Werten noch zeichnete, meldete das Diagramm im Hintergrund einen Fehler. Der ausstehende Zeichenschritt wird jetzt vorher abgebrochen.
+
 ## [1.16.1] – 2026-12-04
 
 ### Behoben

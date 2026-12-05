@@ -52,10 +52,10 @@ export function buildTips(f, now = new Date()) {
   // Grundlast
   if (f.baseW != null && f.baseW >= 150 && f.priceCt) {
     const kwhYear = (f.baseW / 1000) * 8760;
-    const cost = (kwhYear * f.priceCt) / 100;
+    const cost = ((f.baseGridKwh != null ? f.baseGridKwh : kwhYear) * f.priceCt) / 100; // mit PV kostet nur, was aus dem Netz kommt
     tips.push({ id: 'grundlast', key: `grundlast:${Math.round(f.baseW / 25) * 25}`, prio: f.baseW >= 300 ? 2 : 1, page: 'savings', euro: cost,
       title: `${num(f.baseW, 0)} W laufen rund um die Uhr`,
-      text: `Das sind etwa ${num(kwhYear, 0)} kWh und ${euro(cost)} im Jahr. Üblich sind 50 bis 150 W. Alte Kühl- und Gefriergeräte, Pumpen, Server und Geräte im Bereitschaftsbetrieb sind häufige Ursachen.` });
+      text: `Das sind etwa ${num(kwhYear, 0)} kWh${f.baseGridKwh != null ? `, davon ${num(f.baseGridKwh, 0)} kWh aus dem Netz,` : ''} und ${euro(cost)} im Jahr. Üblich sind 50 bis 150 W. Alte Kühl- und Gefriergeräte, Pumpen, Server und Geräte im Bereitschaftsbetrieb sind häufige Ursachen.` });
   }
   // Leistungsspitzen vor dem Leistungspreis
   if (f.peak && f.peak.powerSince && f.peak.maxKw > f.peak.limitKw) {

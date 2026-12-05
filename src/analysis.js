@@ -11,11 +11,33 @@ const median = (arr) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
+/** Nachtstunden, in denen keine PV-Anlage liefert und im Haus am wenigsten läuft */
+export const NIGHT = { from: 0, to: 5 };
+
+/**
+ * Stundenfenster {from, to}: volle Stunden von `from` bis vor `to`, auch über Mitternacht (22 bis 5).
+ * Ungültig oder der ganze Tag → null.
+ */
+export function validWindow(w) {
+  if (!w || typeof w !== 'object') return null;
+  const from = Number(w.from), to = Number(w.to);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > 23 || to < 1 || to > 24) return null;
+  if (from === to || (from === 0 && to === 24)) return null;
+  return { from, to };
+}
+const inWindow = (t, w) => {
+  const hr = t.getHours();
+  return w.from < w.to ? hr >= w.from && hr < w.to : hr >= w.from || hr < w.to;
+};
+/** Stunden im Fenster (22 bis 5 → 7) */
+export const windowHours = (w) => (w.from < w.to ? w.to - w.from : 24 - w.from + w.to);
+
 /**
  * Niedrigste Stunde je Tag in kW: kleinstes Mittel aus vier aufeinanderfolgenden Viertelstunden.
+ * Mit `window` zählen nur Stunden, die ganz im Fenster liegen.
  * Tage mit weniger als 80 Werten (Lücken, Zeitumstellung zählt mit 92/100) bleiben weg. → [{day: Date, kw, t}]
  */
-export function dailyMinimum(points) {
+export function dailyMinimum(points, { window = null } = {}) {
   const days = new Map();
   for (const p of points) {
     if (p.v == null) continue;
@@ -29,6 +51,7 @@ export function dailyMinimum(points) {
     let best = null;
     for (let i = 0; i + 4 <= list.length; i++) {
       if (list[i + 3].t - list[i].t !== 3 * Q) continue; // nur zusammenhängende Stunden
+      if (window && !(inWindow(list[i].t, window) && inWindow(list[i + 3].t, window))) continue;
       const kw = list[i].v + list[i + 1].v + list[i + 2].v + list[i + 3].v; // kWh je Stunde = mittlere kW
       if (!best || kw < best.kw) best = { kw, t: list[i].t };
     }
@@ -38,12 +61,42 @@ export function dailyMinimum(points) {
 }
 
 /**
- * Grundlast: was das Haus ständig braucht (Kühlschrank, Router, Standby, Pumpen).
- * Median der niedrigsten Stunde je Tag, für die letzten `recentDays` Tage und je Monat.
- * → {kw, days, perMonth: [{key, start, kw, days}], shareOfTotal, totalKwh, yearKwh}
+ * An wie vielen Tagen fällt der Netzbezug tagsüber auf fast null, während nachts deutlich mehr läuft?
+ * Das Muster einer PV-Anlage oder eines Balkonkraftwerks: mittags deckt sie den Verbrauch, und die niedrigste
+ * Stunde des Tages sagt dann nichts über die Grundlast.
  */
-export function baseLoad(points, { recentDays = 28 } = {}) {
-  const mins = dailyMinimum(points);
+export function solarDays(points) {
+  const noon = new Map(dailyMinimum(points, { window: { from: 9, to: 16 } }).map((m) => [+m.day, m.kw]));
+  let n = 0;
+  for (const m of dailyMinimum(points, { window: NIGHT })) {
+    const d = noon.get(+m.day);
+    if (d != null && d < 0.03 && m.kw >= 0.03 && d < m.kw * 0.25) n++;
+  }
+  return n;
+}
+
+/**
+ * In welchen Stunden wird die Grundlast gemessen?
+ * setting: nichts oder 'auto' (selbst erkennen), 'all' (ganzer Tag) oder {from, to}. hasPv: es gibt einen Einspeisezähler.
+ * → {window: {from, to} | null, why: 'custom' | 'all' | 'pv' | 'pattern' | 'auto'}
+ */
+export function baseWindow(points, setting, { hasPv = false } = {}) {
+  const own = validWindow(setting);
+  if (own) return { window: own, why: 'custom' };
+  if (setting === 'all') return { window: null, why: 'all' };
+  if (hasPv) return { window: NIGHT, why: 'pv' };
+  if (solarDays(points) >= 10) return { window: NIGHT, why: 'pattern' };
+  return { window: null, why: 'auto' };
+}
+
+/**
+ * Grundlast: was das Haus ständig braucht (Kühlschrank, Router, Standby, Pumpen).
+ * Median der niedrigsten Stunde je Tag (mit `window` nur in diesen Stunden), für die letzten `recentDays` Tage und je Monat.
+ * gridYearKwh: was davon im Jahr aus dem Netz kommt. Ohne PV fast alles, mit PV deutlich weniger.
+ * → {kw, days, perMonth: [{key, start, kw, days}], shareOfTotal, totalKwh, yearKwh, gridYearKwh, gridShare, window}
+ */
+export function baseLoad(points, { recentDays = 28, window = null } = {}) {
+  const mins = dailyMinimum(points, { window });
   if (!mins.length) return null;
   const last = mins[mins.length - 1].day;
   const cut = new Date(last.getFullYear(), last.getMonth(), last.getDate() - recentDays + 1);
@@ -56,8 +109,8 @@ export function baseLoad(points, { recentDays = 28 } = {}) {
   }
   const perMonth = [...byMonth.values()].map((x) => ({ key: x.key, start: x.start, kw: median(x.vals), days: x.vals.length }));
   const kw = median(recent.map((m) => m.kw));
-  let totalKwh = 0, n = 0;
-  for (const p of points) if (p.v != null) { totalKwh += p.v; n++; }
+  let totalKwh = 0, n = 0, gridKwh = 0;
+  for (const p of points) if (p.v != null) { totalKwh += p.v; n++; gridKwh += Math.min(p.v, kw / 4); }
   const coveredHours = n / 4;
   const baseKwh = kw * coveredHours;
   return {
@@ -66,7 +119,10 @@ export function baseLoad(points, { recentDays = 28 } = {}) {
     perMonth,
     totalKwh,
     yearKwh: kw * 8760,
+    gridYearKwh: coveredHours > 0 ? (gridKwh / coveredHours) * 8760 : null,
     shareOfTotal: totalKwh > 0 ? Math.min(1, baseKwh / totalKwh) : null,
+    gridShare: totalKwh > 0 ? gridKwh / totalKwh : null,
+    window,
   };
 }
 

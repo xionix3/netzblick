@@ -447,13 +447,15 @@ function coveredDays(points, res, n) {
  * Kennzahlen eines (gefilterten) Zeitraums.
  * res: Auflösung der Punkte ('original' = kWh je Viertelstunde, 'daily', 'monthly')
  */
-export function computeStats(points, res) {
+export function computeStats(points, res, { baseWindow = null } = {}) {
   const fine = res === 'original' || res === true;
   if (res === true) res = 'original';
   if (res === false || res == null) res = 'daily';
   let total = 0, n = 0, night = 0, peak = null;
   const status = {};
   const powers = [];
+  const inBase = []; // Leistungen in den Stunden, in denen die Grundlast gemessen wird (mit PV: nachts)
+  const baseHour = (hr) => (baseWindow.from < baseWindow.to ? hr >= baseWindow.from && hr < baseWindow.to : hr >= baseWindow.from || hr < baseWindow.to);
   const lastPt = lastDataPoint(points);
   for (const p of points) {
     // fehlende Werte nur bis zum letzten vorhandenen Wert zählen (Zukunft ist nicht „fehlend“)
@@ -467,9 +469,12 @@ export function computeStats(points, res) {
       if (!peak || kwv > peak.kw) peak = { kw: kwv, t: p.t };
       const h = p.t.getHours();
       if (h >= 22 || h < 6) night += p.v;
+      if (baseWindow && baseHour(h)) inBase.push(kwv);
     }
   }
   powers.sort((a, b) => a - b);
+  inBase.sort((a, b) => a - b);
+  const windowed = inBase.length >= 4;
   const last = lastPt;
   const days = coveredDays(points, res, n);
   return {
@@ -478,7 +483,8 @@ export function computeStats(points, res) {
     days,
     avgPerDay: days > 0 ? total / days : null,
     peak,
-    baseLoad: fine ? percentile(powers, 0.1) : null, // kW, 10%-Perzentil
+    baseLoad: fine ? percentile(windowed ? inBase : powers, 0.1) : null, // kW, 10%-Perzentil
+    baseWindowed: fine && windowed,
     avgPower: fine && n ? (total * 4) / n : null,
     nightShare: fine && total > 0 ? night / total : null,
     status,

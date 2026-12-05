@@ -86,7 +86,7 @@ async function scenario(name, { query = '', theme = 'light', viewport, sat, acti
     if (errors.length) problems.push('Konsolenfehler: ' + errors.join(' | '));
     if (!state.hero || state.hero === '–') problems.push('keine Summe angezeigt');
     if (state.banner) problems.push('Fehlermeldung: ' + state.banner);
-    if (/\bnull\b|undefined|NaN/.test(state.text)) problems.push('„null/undefined/NaN“ im sichtbaren Text');
+    if (/\bnull\b|undefined|NaN/.test(state.text)) { const m = /\bnull\b|undefined|NaN/.exec(state.text); problems.push(`„null/undefined/NaN“ im sichtbaren Text: …${state.text.slice(Math.max(0, m.index - 80), m.index + 40).replace(/\n+/g, ' / ')}…`); }
     if (checks) problems.push(...(await checks(state, page)).filter(Boolean));
     if (takeShots && shot) {
       await mkdir(shotDir, { recursive: true });
@@ -1026,6 +1026,7 @@ await scenario('Sparen: Grundlast, Spitzen, Tarifvergleich, Nachzahlung', {
     const after = await page.evaluate(() => document.querySelectorAll('#pageBody .tbl--tariffs tbody tr').length);
     return [
       expect(/Grundlast/.test(r.text) && /\d+ W/.test(r.text) && /Jedes Watt weniger spart/.test(r.text), `Grundlast fehlt: ${r.text.slice(0, 300)}`),
+      expect(/Gemessen wird die ruhigste Stunde jedes Tages\. Zeit ändern/.test(r.text.replace(/\s+/g, ' ')), 'Grundlast ohne PV: Hinweis auf die Stunden fehlt'),
       expect(/Spitzen über 10 kW/.test(r.text) && r.cells === 168, `Spitzen/Heatmap fehlen (${r.cells} Zellen)`),
       expect(r.rows >= 5 && /Dein Tarif/.test(r.text) && /aWATTar/.test(r.text), `Tarifvergleich unvollständig (${r.rows} Zeilen)`),
       expect(r.banner && /Nachzahlung ca\.|Guthaben ca\./.test(r.text), 'Jahresabrechnung voraussichtlich fehlt'),
@@ -1033,6 +1034,56 @@ await scenario('Sparen: Grundlast, Spitzen, Tarifvergleich, Nachzahlung', {
       expect(/Energiegemeinschaft in der Nähe/.test(r.text) && /Gemeinschaften (bei \d{4} )?suchen/.test(r.text), 'Hinweis auf Energiegemeinschaften fehlt'),
       expect(r.charts >= 1, 'Diagramm Grundlast fehlt'),
       expect(after === r.rows + 1, `Eigenes Angebot nicht in der Liste (${after})`),
+    ];
+  },
+});
+
+await scenario('Grundlast: mit PV nachts gemessen, Stunden selbst wählen, ganzer Tag', {
+  query: '&pv=1&page=savings&price=19.9',
+  checks: async (s, page) => {
+    const body = () => page.evaluate(() => document.getElementById('pageBody').innerText);
+    const click = (re) => page.evaluate((src) => {
+      const b = [...document.querySelectorAll('#pageBody .base-hours button')].find((x) => new RegExp(src).test(x.textContent));
+      if (b) b.click();
+      return !!b;
+    }, re.source);
+    const wait = async (re) => {
+      try { await page.waitForFunction((src) => new RegExp(src).test(document.getElementById('pageBody').innerText), { timeout: 15000 }, re.source); }
+      catch { const t = await body(); throw new Error(`„${re.source}“ kommt nicht: ${t.slice(Math.max(0, t.indexOf('Grundlast')), t.indexOf('Grundlast') + 700).replace(/\n+/g, ' / ')}`); }
+    };
+    await wait(/Tagsüber deckt deine PV-Anlage/); // erst mit den frischen Zählpunkten, nicht mit denen aus dem Zwischenspeicher
+    const auto = await body();
+    await click(/Zeit ändern/);
+    await wait(/Eigene Zeit/);
+    await click(/Eigene Zeit/);
+    await wait(/wie von dir eingestellt/);
+    // von 2 bis 3 Uhr
+    const pick = (i, v) => page.evaluate((idx, val) => {
+      const sel = document.querySelectorAll('#pageBody .base-hours-pick select')[idx];
+      sel.value = String(val);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }, i, v);
+    await pick(0, 2);
+    await wait(/ruhigste Stunde zwischen 2 und 5 Uhr/);
+    await pick(1, 3);
+    await wait(/Gemessen wird zwischen 2 und 3 Uhr/);
+    const own = await body();
+    const stored = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)); if (v && v.includes('"baseHours"')) return JSON.parse(v).baseHours; } return null; });
+    await click(/Ganzer Tag/);
+    await wait(/ruhigste Stunde jedes Tages, wie von dir eingestellt/);
+    const all = await body();
+    await click(/Automatisch/);
+    await wait(/ruhigste Stunde nachts zwischen 0 und 5 Uhr/);
+    const back = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)); if (v && v.includes('"baseHours"')) return true; } return false; });
+    await click(/Fertig/);
+    const w = (t) => { const m = /(\d+)\sW\n/.exec(t.slice(t.indexOf('Grundlast'))); return m ? Number(m[1]) : null; };
+    return [
+      expect(/Gemessen wird die ruhigste Stunde nachts zwischen 0 und 5 Uhr\. Tagsüber deckt deine PV-Anlage/.test(auto), `Automatik mit PV fehlt: ${JSON.stringify(auto.slice(auto.indexOf('dauernd'), auto.indexOf('dauernd') + 330))}`),
+      expect(/Gemessen wird zwischen 2 und 3 Uhr, wie von dir eingestellt/.test(own), `Eigene Zeit fehlt: ${own.slice(0, 400)}`),
+      expect(stored && stored.from === 2 && stored.to === 3, `Einstellung nicht gespeichert: ${JSON.stringify(stored)}`),
+      expect(/ruhigste Stunde jedes Tages, wie von dir eingestellt/.test(all), `Ganzer Tag fehlt: ${all.slice(0, 300)}`),
+      expect(w(auto) > 0 && w(own) > 0 && w(all) > 0, `Grundlast fehlt (${w(auto)}, ${w(own)}, ${w(all)})`),
+      expect(back === false, 'Automatisch räumt die Einstellung nicht weg'),
     ];
   },
 });
