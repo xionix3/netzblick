@@ -1,7 +1,7 @@
 {
- "date": "2026-12-06",
- "ok": 63,
- "failed": 0,
+ "date": "2026-12-07",
+ "ok": 62,
+ "failed": 1,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -44,9 +44,8 @@
    "problems": []
   },
   "energie-ried": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
+   "ok": false,
+   "error": "keine Tarife erkannt"
   },
   "energie-steiermark": {
    "ok": true,
