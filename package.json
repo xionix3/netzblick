@@ -24,22 +24,22 @@
     "check": "npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
+    "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/filesystem": "^8.1.5",
-    "@capacitor/ios": "^8.6.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.6.3",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.3",
     "@fontsource/barlow": "^5.3.0",
     "@fontsource/barlow-semi-condensed": "^5.3.0",
-    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/api": "^2.13.0",
     "echarts": "^6.1.0",
     "netzblick-secure-store": "file:native/secure-store"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
-    "@tauri-apps/cli": "^2.12.6",
+    "@capacitor/cli": "^8.6.3",
+    "@tauri-apps/cli": "^2.13.0",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^25.18.1"
   },
