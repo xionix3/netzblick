@@ -1,34 +1,34 @@
 {
  "version": 1,
- "updated": "2026-12-07T15:58:21.581Z",
+ "updated": "2026-12-08T15:51:37.391Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
    "name": "Burgenland Energie",
    "web": "https://www.burgenlandenergie.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "gruenwelt": {
    "id": "gruenwelt",
    "name": "Grünwelt Energie",
    "web": "https://www.gruenwelt.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "gutmann": {
    "id": "gutmann",
    "name": "Gutmann",
    "web": "https://www.gutmann.cc",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-klagenfurt": {
    "id": "stw-klagenfurt",
    "name": "Energie Klagenfurt",
    "web": "https://www.stw.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stadtwerke-woergl": {
    "id": "stadtwerke-woergl",
@@ -39,56 +39,56 @@
     "tirol",
     "innsbruck"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "awattar": {
    "id": "awattar",
    "name": "aWATTar",
    "web": "https://www.awattar.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "disk": {
    "id": "disk",
    "name": "disk.energy",
    "web": "https://www.disk.energy",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "oekostrom": {
    "id": "oekostrom",
    "name": "oekostrom AG",
    "web": "https://oekostrom.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "post": {
    "id": "post",
    "name": "Post ENERGIE",
    "web": "https://www.post.at/p/postenergie",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "voltino": {
    "id": "voltino",
    "name": "VOLTINO",
    "web": "https://www.voltino-gastino.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "energie-steiermark": {
    "id": "energie-steiermark",
    "name": "Energie Steiermark",
    "web": "https://www.e-steiermark.com",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "energieag": {
    "id": "energieag",
    "name": "Energie AG",
    "web": "https://www.energieag.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "evn": {
    "id": "evn",
@@ -97,7 +97,7 @@
    "areas": [
     "noe"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "ikb": {
    "id": "ikb",
@@ -106,21 +106,21 @@
    "areas": [
     "innsbruck"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "kelag": {
    "id": "kelag",
    "name": "Kelag",
    "web": "https://www.kelag.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "naturkraft": {
    "id": "naturkraft",
    "name": "Naturkraft",
    "web": "https://www.naturkraft.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "salzburgag": {
    "id": "salzburgag",
@@ -130,14 +130,14 @@
     "land:salzburg",
     "salzburg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "switch": {
    "id": "switch",
    "name": "switch",
    "web": "https://www.switch.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "tiwag": {
    "id": "tiwag",
@@ -148,14 +148,14 @@
     "tirol",
     "innsbruck"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "verbund": {
    "id": "verbund",
    "name": "VERBUND",
    "web": "https://www.verbund.com/de/privat/strom/verbund-strom",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "vkw": {
    "id": "vkw",
@@ -165,28 +165,28 @@
     "land:vorarlberg",
     "vorarlberg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "web": {
    "id": "web",
    "name": "W.E.B Grünstrom",
    "web": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "aae": {
    "id": "aae",
    "name": "AAE Naturstrom",
    "web": "https://aae.at/stromprodukte/stromprodukte-privat/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "auri": {
    "id": "auri",
    "name": "Auri",
    "web": "https://www.auri.at/de/privat/strom/stromtarif.html",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "linzag": {
    "id": "linzag",
@@ -197,35 +197,35 @@
     "linz",
     "ooe"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "maxenergy": {
    "id": "maxenergy",
    "name": "MAXENERGY",
    "web": "https://www.maxenergy.at/tarifuebersicht.html?tariff_type=electricity",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "myelectric": {
    "id": "myelectric",
    "name": "MyElectric",
    "web": "https://myelectric.at/de-at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "wasserkraft": {
    "id": "wasserkraft",
    "name": "Unsere Wasserkraft",
    "web": "https://www.wasserkraft.at",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "sturm": {
    "id": "sturm",
    "name": "STURM ENERGIE",
    "web": "https://www.sturmenergie.at/gruenstrom",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "wienenergie": {
    "id": "wienenergie",
@@ -239,42 +239,42 @@
     "noe",
     "burgenland"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "hofer": {
    "id": "hofer",
    "name": "HOFER GRÜNSTROM",
    "web": "https://www.hofer-grünstrom.at/tarife-zum-geld-sparen",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "smartenergy": {
    "id": "smartenergy",
    "name": "smartENERGY",
    "web": "https://www.smartenergy.at/smartcontrol",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "spotty": {
    "id": "spotty",
    "name": "spotty.app",
    "web": "https://spotty.app/at/haushalte",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "drei": {
    "id": "drei",
    "name": "Drei Energie",
    "web": "https://www.drei-energie.at/strom.html",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "efriends": {
    "id": "efriends",
    "name": "eFriends",
    "web": "https://www.efriends.at/new/prices/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "ewerk-perg": {
    "id": "ewerk-perg",
@@ -283,14 +283,14 @@
    "areas": [
     "ew-perg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "ewg-franz": {
    "id": "ewg-franz",
    "name": "E-Werk Gösting (Franz)",
    "web": "https://www.ewg.at/service/downloads/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "ewr-reutte": {
    "id": "ewr-reutte",
@@ -299,42 +299,42 @@
    "areas": [
     "ew-reutte"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "flexenergy": {
    "id": "flexenergy",
    "name": "FLEXENERGY",
    "web": "https://www.flexenergy.at/preise",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "gogreenenergy": {
    "id": "gogreenenergy",
    "name": "go green energy",
    "web": "https://www.gogreenenergy.at/strom.html",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "goldgas": {
    "id": "goldgas",
    "name": "goldgas",
    "web": "https://goldgas.at/strom/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "greens": {
    "id": "greens",
    "name": "greens",
    "web": "https://pwc.greens.one/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "kittelmuehle": {
    "id": "kittelmuehle",
    "name": "Kittel Mühle",
    "web": "https://kittelmuehle.at/oekostrom/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "kwg": {
    "id": "kwg",
@@ -343,28 +343,28 @@
    "areas": [
     "kraftwerk-glatzing-ruestorf-kwg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "lidl": {
    "id": "lidl",
    "name": "Lidl Energie",
    "web": "https://www.lidl-energie.at/strom.html",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "m4energy": {
    "id": "m4energy",
    "name": "M4Energy",
    "web": "https://m4energy.at/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "montana": {
    "id": "montana",
    "name": "MONTANA",
    "web": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "murau": {
    "id": "murau",
@@ -373,7 +373,7 @@
    "areas": [
     "murauer-stadtwerke"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-amstetten": {
    "id": "stw-amstetten",
@@ -382,14 +382,14 @@
    "areas": [
     "stw-amstetten"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-bruck": {
    "id": "stw-bruck",
    "name": "Stadtwerke Bruck an der Mur",
    "web": "https://www.stadtwerke-bruck.at/downloads/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-feldkirch": {
    "id": "stw-feldkirch",
@@ -398,14 +398,14 @@
    "areas": [
     "stw-feldkirch"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-judenburg": {
    "id": "stw-judenburg",
    "name": "Stadtwerke Judenburg",
    "web": "https://stadtwerke.co.at/service-fuer-mich/mein-strom/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-kapfenberg": {
    "id": "stw-kapfenberg",
@@ -414,7 +414,7 @@
    "areas": [
     "stw-kapfenberg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-kitzbuehel": {
    "id": "stw-kitzbuehel",
@@ -423,35 +423,35 @@
    "areas": [
     "stw-kitzbuehel"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-muerzzuschlag": {
    "id": "stw-muerzzuschlag",
    "name": "Stadtwerke Mürzzuschlag",
    "web": "https://stadtwerke-mz.at/mein-kundencenter/mein-strom/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "wuesterstrom": {
    "id": "wuesterstrom",
    "name": "wüsterstrom",
    "web": "https://www.wuesterstrom.at/tarifuebersicht/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "evu-mureck": {
    "id": "evu-mureck",
    "name": "EVU Mureck",
    "web": "https://evu-mureck.at/strombelieferung/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "energie-graz": {
    "id": "energie-graz",
    "name": "Energie Graz",
    "web": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "energie-ried": {
    "id": "energie-ried",
@@ -465,14 +465,14 @@
    "name": "E1 Erste Energie",
    "web": "https://www.erste-energie.at/tarife/strom",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "rz-oekostrom": {
    "id": "rz-oekostrom",
    "name": "RZ Ökostrom",
    "web": "https://www.rz-pellets.at/oekostrom/unser-angebot/",
    "areas": null,
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "stw-hartberg": {
    "id": "stw-hartberg",
@@ -481,7 +481,7 @@
    "areas": [
     "stw-hartberg"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   },
   "wels-strom": {
    "id": "wels-strom",
@@ -490,7 +490,7 @@
    "areas": [
     "eww-wels"
    ],
-   "lastOk": "2026-12-07"
+   "lastOk": "2026-12-08"
   }
  },
  "tariffs": {
@@ -722,7 +722,7 @@
      "gp": 6.228,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://assets.burgenlandenergie.at/Informations_und_Preisblatt_Strom_Privat_Optima12_Unabhaengig_5_0_57b9fb5bb7.pdf",
@@ -730,7 +730,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gruenwelt/gruenstrom-12": {
    "id": "gruenwelt/gruenstrom-12",
@@ -743,7 +743,7 @@
      "gp": 7.2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-02",
      "src": "https://www.gruenwelt.at/docs/Preisblaetter/Preisblatt_gruenstrom12.pdf",
@@ -752,7 +752,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gruenwelt/gruenstrom-24": {
    "id": "gruenwelt/gruenstrom-24",
@@ -765,7 +765,7 @@
      "gp": 10.8,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-31",
      "src": "https://www.gruenwelt.at/docs/Preisblaetter/Preisblatt_gruenstrom24.pdf",
@@ -774,7 +774,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-klagenfurt/waerme-loyal": {
    "id": "stw-klagenfurt/waerme-loyal",
@@ -787,7 +787,7 @@
      "gp": 5.99,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-03-01",
      "src": "https://www.stw.at/wp-content/uploads/2026/06/260519_preisblatt_heizung-und-waermepumpe-loyal_o-netz.pdf",
@@ -796,7 +796,7 @@
     }
    ],
    "note": "für Heizung und Wärmepumpe",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stadtwerke-woergl/stromfix28": {
    "id": "stadtwerke-woergl/stromfix28",
@@ -809,7 +809,7 @@
      "gp": 7.2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-07-01",
      "src": "https://www.stww.at/wp-content/uploads/2026/06/260608_Produktblatt_stromFIX28_web.pdf",
@@ -818,7 +818,7 @@
     }
    ],
    "note": "günstigerer Arbeitspreis im Sommer",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stadtwerke-woergl/stromregional": {
    "id": "stadtwerke-woergl/stromregional",
@@ -831,7 +831,7 @@
      "gp": 6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-06-01",
      "src": "https://www.stww.at/wp-content/uploads/2026/10/261019_Produktblatt_stromREGIONAL_web.pdf",
@@ -839,7 +839,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stadtwerke-woergl/stromgrundversorgung": {
    "id": "stadtwerke-woergl/stromgrundversorgung",
@@ -852,7 +852,7 @@
      "gp": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-04-01",
      "src": "https://www.stww.at/wp-content/uploads/2026/03/260326_Produktblatt_stromGRUNDVERSORGUNG_neuesLabeling.pdf",
@@ -860,7 +860,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "awattar/hourly": {
    "id": "awattar/hourly",
@@ -876,7 +876,7 @@
      "gpOnce": true,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.awattar.at/tariffs/hourly",
      "from": "2026-12-02",
@@ -884,7 +884,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gutmann/oekostrom-floater": {
    "id": "gutmann/oekostrom-floater",
@@ -897,7 +897,7 @@
      "gp": 2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://wechseln.gutmann.cc/downloads/informationsblatt-floater-oekostrom",
@@ -907,7 +907,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX-Terminmarkt",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gutmann/oekostrom-spot": {
    "id": "gutmann/oekostrom-spot",
@@ -922,7 +922,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-06-01",
      "src": "https://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-spot",
@@ -931,7 +931,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "oekostrom/oeko-fair": {
    "id": "oekostrom/oeko-fair",
@@ -944,7 +944,7 @@
      "gp": 4.5,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://oekostrom.at/strom/",
      "from": "2026-12-02",
@@ -952,7 +952,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "oekostrom/oeko-fix": {
    "id": "oekostrom/oeko-fix",
@@ -965,7 +965,7 @@
      "gp": 6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://oekostrom.at/strom/",
      "from": "2026-12-02",
@@ -973,7 +973,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "oekostrom/oeko-flow-1-0": {
    "id": "oekostrom/oeko-flow-1-0",
@@ -997,7 +997,7 @@
      "gp": 3,
      "seen": [
       "2026-12-07",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://oekostrom.at/strom/",
      "from": "2026-12-07",
@@ -1005,7 +1005,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "oekostrom/oeko-spot": {
    "id": "oekostrom/oeko-spot",
@@ -1020,7 +1020,7 @@
      "interval": 60,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://oekostrom.at/strom/",
      "from": "2026-12-02",
@@ -1029,7 +1029,7 @@
    ],
    "eco": true,
    "note": "Aufschlag laut Preisblatt 1,50 ct netto",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "post/strom-bonus": {
    "id": "post/strom-bonus",
@@ -1054,7 +1054,7 @@
      "rabatt1": 31.51,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.post.at/p/postenergie",
      "from": "2026-12-03",
@@ -1063,7 +1063,7 @@
    ],
    "eco": true,
    "note": "im ersten Jahr 31,51 % Rabatt auf den Energiepreis",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "voltino/voltino-fix-waerme-26-02": {
    "id": "voltino/voltino-fix-waerme-26-02",
@@ -1181,7 +1181,7 @@
      "gp": 6.24,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.e-steiermark.com/privat/produkte/strom",
      "from": "2026-12-02",
@@ -1191,7 +1191,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31. Dezember 2027",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-steiermark/steirerstrom-flex": {
    "id": "energie-steiermark/steirerstrom-flex",
@@ -1503,7 +1503,7 @@
      "gp": 4.2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.e-steiermark.com/privat/produkte/strom",
      "from": "2026-12-02",
@@ -1513,7 +1513,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX-Terminmarkt",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-steiermark/steirerstrom-spot": {
    "id": "energie-steiermark/steirerstrom-spot",
@@ -1528,7 +1528,7 @@
      "interval": 60,
      "seen": [
       "2024-09-17",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.e-steiermark.com/privat/produkte/strom/spottarif",
      "from": "2024-09-17",
@@ -1536,7 +1536,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energieag/oekostrom-spot": {
    "id": "energieag/oekostrom-spot",
@@ -1551,7 +1551,7 @@
      "interval": 15,
      "seen": [
       "2026-10-20",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.energieag.at/privat/strom/flexible-tarife/spot",
      "from": "2026-10-20",
@@ -1560,7 +1560,7 @@
    ],
    "eco": true,
    "note": "im 1. Jahr 1 ct Feel-Good-Bonus",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energieag/feel-good-one": {
    "id": "energieag/feel-good-one",
@@ -1587,7 +1587,7 @@
      "gratisTage": 40,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.energieag.at/privat/strom/standard-tarife/feelgoodone",
      "from": "2026-12-03",
@@ -1596,7 +1596,7 @@
    ],
    "eco": true,
    "note": "40 Gratistage für Neukunden",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evn/optima-garant": {
    "id": "evn/optima-garant",
@@ -1622,7 +1622,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.evn.at/home/strom/optimagarantstrom",
      "from": "2026-12-02",
@@ -1632,7 +1632,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evn/optima-aktiv": {
    "id": "evn/optima-aktiv",
@@ -1668,7 +1668,7 @@
      "gp": 6.6242,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.evn.at/home/strom/optimaaktivstrom",
      "from": "2026-12-02",
@@ -1678,7 +1678,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach ÖSPI",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evn/optima-garant-sonne": {
    "id": "evn/optima-garant-sonne",
@@ -1692,7 +1692,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.evn.at/home/strom/optimagarantsonnestrom",
      "from": "2026-12-02",
@@ -1701,7 +1701,7 @@
    ],
    "eco": true,
    "note": "Sonnenzeit April bis September 10 bis 16 Uhr 8,28 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ikb/ikb-dual-fix": {
    "id": "ikb/ikb-dual-fix",
@@ -1725,7 +1725,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.ikb.at/energie/stromtarife-privat",
      "from": "2026-12-02",
@@ -1734,7 +1734,7 @@
     }
    ],
    "note": "April bis September 10 bis 16 Uhr 7,68 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ikb/ikb-comfort": {
    "id": "ikb/ikb-comfort",
@@ -1758,7 +1758,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.ikb.at/energie/stromtarife-privat",
      "from": "2026-12-02",
@@ -1766,7 +1766,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ikb/ikb-flex": {
    "id": "ikb/ikb-flex",
@@ -1794,7 +1794,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.ikb.at/energie/stromtarife-privat",
      "from": "2026-12-02",
@@ -1802,7 +1802,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kelag/strom-klassik": {
    "id": "kelag/strom-klassik",
@@ -1816,7 +1816,7 @@
      "bindung": 12,
      "seen": [
       "2026-01-24",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-10-01",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1825,7 +1825,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kelag/strom-energiezukunft": {
    "id": "kelag/strom-energiezukunft",
@@ -1839,7 +1839,7 @@
      "bindung": 12,
      "seen": [
       "2026-01-24",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-10-01",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1849,7 +1849,7 @@
    ],
    "eco": true,
    "note": "nur mit Wärmepumpe oder E-Auto; ab 3.501 kWh 11,40 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kelag/strom-pro": {
    "id": "kelag/strom-pro",
@@ -1864,7 +1864,7 @@
      "interval": 15,
      "seen": [
       "2026-01-24",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-02-20",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1873,7 +1873,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "naturkraft/oekostrom-garant": {
    "id": "naturkraft/oekostrom-garant",
@@ -1887,7 +1887,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-02",
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
@@ -1897,7 +1897,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "naturkraft/oekostrom-aktiv": {
    "id": "naturkraft/oekostrom-aktiv",
@@ -1911,7 +1911,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
@@ -1920,7 +1920,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach ÖSPI",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "naturkraft/naturstrom-garant": {
    "id": "naturkraft/naturstrom-garant",
@@ -1934,7 +1934,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
@@ -1943,7 +1943,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "naturkraft/naturstrom-aktiv": {
    "id": "naturkraft/naturstrom-aktiv",
@@ -1957,7 +1957,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
@@ -1966,7 +1966,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach ÖSPI",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "naturkraft/oekostrom-voll-aktiv": {
    "id": "naturkraft/oekostrom-voll-aktiv",
@@ -1981,7 +1981,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
@@ -1989,7 +1989,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "salzburgag/strom-index-privat": {
    "id": "salzburgag/strom-index-privat",
@@ -2181,7 +2181,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Preisblatt_Strom_Index_Privat.pdf",
@@ -2191,7 +2191,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach ÖSPI",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "salzburgag/strom-privat-24": {
    "id": "salzburgag/strom-privat-24",
@@ -2204,7 +2204,7 @@
      "gp": 3,
      "seen": [
       "2025-01-17",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-01-01",
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_StromPrivat24.pdf",
@@ -2213,7 +2213,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "salzburgag/strom-preisfix-privat": {
    "id": "salzburgag/strom-preisfix-privat",
@@ -2226,7 +2226,7 @@
      "gp": 6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_Preisfix_Privat.pdf",
      "from": "2026-12-02",
@@ -2235,7 +2235,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 30. Juni 2028",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "salzburgag/strom-flexspot": {
    "id": "salzburgag/strom-flexspot",
@@ -2250,7 +2250,7 @@
      "interval": 60,
      "seen": [
       "2025-11-29",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.salzburg-ag.at/content/dam/web18/dokumente/strom/Produktblaetter/Produktblatt_Strom_FlexSpot.pdf",
      "from": "2025-11-29",
@@ -2259,7 +2259,7 @@
    ],
    "eco": true,
    "note": "Börse EXAA, Stundenpreis",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "switch/nur-sicher": {
    "id": "switch/nur-sicher",
@@ -2285,7 +2285,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.switch.at/strom",
      "from": "2026-12-02",
@@ -2295,7 +2295,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "switch/nur-flexibel": {
    "id": "switch/nur-flexibel",
@@ -2321,7 +2321,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.switch.at/strom",
      "from": "2026-12-02",
@@ -2331,7 +2331,7 @@
    ],
    "eco": true,
    "note": "Monatspreis",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "switch/nur-dynamisch": {
    "id": "switch/nur-dynamisch",
@@ -2346,7 +2346,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.switch.at/strom",
      "from": "2026-12-02",
@@ -2354,7 +2354,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "tiwag/dual-fix-privat": {
    "id": "tiwag/dual-fix-privat",
@@ -2378,7 +2378,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2388,7 +2388,7 @@
    ],
    "eco": true,
    "note": "April bis September 10 bis 16 Uhr 7,68 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "tiwag/comfort-privat": {
    "id": "tiwag/comfort-privat",
@@ -2436,7 +2436,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2445,7 +2445,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "tiwag/flex-privat": {
    "id": "tiwag/flex-privat",
@@ -2473,7 +2473,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2482,7 +2482,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "verbund/v-strom-oesterreich": {
    "id": "verbund/v-strom-oesterreich",
@@ -2509,7 +2509,7 @@
      "ap1": 12,
      "seen": [
       "2026-11-01",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
      "from": "2026-11-01",
@@ -2519,7 +2519,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "vkw/strom-duo": {
    "id": "vkw/strom-duo",
@@ -2532,7 +2532,7 @@
      "gp": 3.6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.vkw.at/produkte/strom/strom-duo",
      "from": "2026-12-02",
@@ -2540,7 +2540,7 @@
     }
    ],
    "note": "Sommertarif 10,08 ct; Preisgarantie bis 31.03.2027",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "vkw/strom-flex": {
    "id": "vkw/strom-flex",
@@ -2553,7 +2553,7 @@
      "gp": 3.72,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.vkw.at/produkte/strom/strom-flex",
      "from": "2026-12-02",
@@ -2561,7 +2561,7 @@
     }
    ],
    "note": "Monatspreis nach EEX-Terminmarkt",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "vkw/strom-dynamisch": {
    "id": "vkw/strom-dynamisch",
@@ -2576,14 +2576,14 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.vkw.at/produkte/strom/strom-dynamisch",
      "from": "2026-12-02",
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "web/floater-q": {
    "id": "web/floater-q",
@@ -2596,7 +2596,7 @@
      "gp": 7.2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
      "from": "2026-12-02",
@@ -2605,7 +2605,7 @@
    ],
    "eco": true,
    "note": "Preis je Quartal",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "web/basic": {
    "id": "web/basic",
@@ -2618,7 +2618,7 @@
      "gp": 7.2,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.web.energy/at-de/privatkunde/gruenstrom-privat",
      "from": "2026-12-02",
@@ -2626,7 +2626,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "aae/natur-spot": {
    "id": "aae/natur-spot",
@@ -2641,7 +2641,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://aae.at/stromprodukte/stromprodukte-privat/",
      "from": "2026-12-02",
@@ -2650,7 +2650,7 @@
    ],
    "eco": true,
    "note": "negative Börsenpreise zählen als 0; Grundgebühr reduziert bis Ende August 2027",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "aae/naturstrom-float": {
    "id": "aae/naturstrom-float",
@@ -2900,7 +2900,7 @@
      "gp": 4.8,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://aae.at/stromprodukte/stromprodukte-privat/",
      "from": "2026-12-02",
@@ -2910,7 +2910,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach Börse (Vormonat)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "auri/auri-one": {
    "id": "auri/auri-one",
@@ -3001,7 +3001,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.auri.at/de/privat/strom/stromtarif.html",
      "from": "2026-12-02",
@@ -3011,7 +3011,7 @@
    ],
    "eco": true,
    "note": "14 % Wechselrabatt nach 12 Monaten",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evn/optima-voll-aktiv": {
    "id": "evn/optima-voll-aktiv",
@@ -3026,7 +3026,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.evn.at/home/strom/optima-voll-aktiv-strom",
      "from": "2026-12-02",
@@ -3034,7 +3034,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "linzag/mein-strom-regional": {
    "id": "linzag/mein-strom-regional",
@@ -3047,14 +3047,14 @@
      "gp": 4.69,
      "seen": [
       "2024-05-16",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2024-05-16",
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "linzag/mein-strom-stabil": {
    "id": "linzag/mein-strom-stabil",
@@ -3068,7 +3068,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2026-12-02",
@@ -3076,7 +3076,7 @@
     }
    ],
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "linzag/mein-smartstrom-spot": {
    "id": "linzag/mein-smartstrom-spot",
@@ -3091,14 +3091,14 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2026-12-02",
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "linzag/mein-naturstrom-regional": {
    "id": "linzag/mein-naturstrom-regional",
@@ -3111,7 +3111,7 @@
      "gp": 5.2167,
      "seen": [
       "2024-05-16",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2024-05-16",
@@ -3119,7 +3119,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "maxenergy/max-heroes": {
    "id": "maxenergy/max-heroes",
@@ -3171,7 +3171,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.maxenergy.at/Download/MAX_Heroes_Strom.pdf",
      "from": "2026-12-02",
@@ -3181,7 +3181,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie, 1 € im Monat an eine Hilfsorganisation",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "myelectric/strom-privat-relax": {
    "id": "myelectric/strom-privat-relax",
@@ -3209,7 +3209,7 @@
      "gratisTage": 155,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-09",
      "src": "https://a.storyblok.com/f/288716040987838/x/1e042b86e4/20261109_myelectric_strom_privat_relax_produktblatt_neukundenaktion_155-gt_vollversion.pdf",
@@ -3219,7 +3219,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2027; 155 Gratistage für Neukunden",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wasserkraft/aqua-strom": {
    "id": "wasserkraft/aqua-strom",
@@ -3233,7 +3233,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.wasserkraft.at/dam/jcr:420333cb-f8c0-49d6-a6e3-0281c6cde43b/20260601_Preisblatt_UWK.pdf",
      "from": "2026-12-02",
@@ -3242,7 +3242,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; mit Online-Bonus 1,20 ct weniger",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wasserkraft/aqua-strom-plus": {
    "id": "wasserkraft/aqua-strom-plus",
@@ -3256,7 +3256,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.wasserkraft.at/dam/jcr:420333cb-f8c0-49d6-a6e3-0281c6cde43b/20260601_Preisblatt_UWK.pdf",
      "from": "2026-12-02",
@@ -3265,7 +3265,7 @@
    ],
    "eco": true,
    "note": "Gesamtrechnung mit Netz; Preisgarantie bis 31.12.2028; mit Online-Bonus 1,20 ct weniger",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wasserkraft/aqua-strom-flex": {
    "id": "wasserkraft/aqua-strom-flex",
@@ -3278,7 +3278,7 @@
      "gp": 6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.wasserkraft.at/dam/jcr:420333cb-f8c0-49d6-a6e3-0281c6cde43b/20260601_Preisblatt_UWK.pdf",
      "from": "2026-12-02",
@@ -3287,7 +3287,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wasserkraft/aqua-strom-plus-flex": {
    "id": "wasserkraft/aqua-strom-plus-flex",
@@ -3300,7 +3300,7 @@
      "gp": 6,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.wasserkraft.at/dam/jcr:420333cb-f8c0-49d6-a6e3-0281c6cde43b/20260601_Preisblatt_UWK.pdf",
      "from": "2026-12-02",
@@ -3309,7 +3309,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX; Gesamtrechnung mit Netz",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "disk/disk-strom": {
    "id": "disk/disk-strom",
@@ -3322,7 +3322,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-27",
      "src": "https://www.disk.energy/downloads/preisblatt-strom",
@@ -3331,7 +3331,7 @@
     }
    ],
    "note": "Festpreis 12 Monate, danach Monatspreis (Floater)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-klagenfurt/strom-loyal": {
    "id": "stw-klagenfurt/strom-loyal",
@@ -3344,14 +3344,14 @@
      "gp": 5.99,
      "seen": [
       "2026-04-17",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.stw.at/wp-content/uploads/2026/06/260519_preisblatt_strom-loyal_o-netz.pdf",
      "from": "2026-04-17",
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "sturm/einfach-klassisch": {
    "id": "sturm/einfach-klassisch",
@@ -3376,7 +3376,7 @@
      "gp": 6.58,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.sturmenergie.at/Files/pdf/Produktblatt_EK.pdf",
@@ -3386,7 +3386,7 @@
    ],
    "eco": true,
    "note": "Preis wird jährlich nach Index angepasst",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "sturm/einfach-smart": {
    "id": "sturm/einfach-smart",
@@ -3415,7 +3415,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.sturmenergie.at/Files/pdf/Produktblatt_ES.pdf",
@@ -3424,7 +3424,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wienenergie/optima-entspannt-plus-wien": {
    "id": "wienenergie/optima-entspannt-plus-wien",
@@ -3437,7 +3437,7 @@
      "gp": 6.4378,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://dokumente.wienenergie.at/link/soptb_0002-w/",
      "from": "2026-12-02",
@@ -3450,7 +3450,7 @@
     "land:wien",
     "wien"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wienenergie/optima-entspannt-plus-noe-bgld": {
    "id": "wienenergie/optima-entspannt-plus-noe-bgld",
@@ -3463,7 +3463,7 @@
      "gp": 6.0166,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://dokumente.wienenergie.at/link/soptb_0002-noe/",
      "from": "2026-12-02",
@@ -3478,7 +3478,7 @@
     "noe",
     "burgenland"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wienenergie/optima-voll-aktiv-wien": {
    "id": "wienenergie/optima-voll-aktiv-wien",
@@ -3493,7 +3493,7 @@
      "interval": 60,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-w/",
      "from": "2026-12-02",
@@ -3506,7 +3506,7 @@
     "land:wien",
     "wien"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wienenergie/optima-voll-aktiv-noe-bgld": {
    "id": "wienenergie/optima-voll-aktiv-noe-bgld",
@@ -3521,7 +3521,7 @@
      "interval": 60,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://dokumente.wienenergie.at/link/sopts_0001-noe/",
      "from": "2026-12-02",
@@ -3535,7 +3535,7 @@
     "noe",
     "burgenland"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ikb/ikb-dual-fix-plus": {
    "id": "ikb/ikb-dual-fix-plus",
@@ -3681,7 +3681,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-06",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-west",
@@ -3697,7 +3697,7 @@
     "innsbruck",
     "vorarlberg"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gutmann/oekostrom-ost": {
    "id": "gutmann/oekostrom-ost",
@@ -3710,7 +3710,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-06",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-ost",
@@ -3738,7 +3738,7 @@
     "kaernten",
     "klagenfurt"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "hofer/fix": {
    "id": "hofer/fix",
@@ -3830,7 +3830,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-01",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fix2612.pdf",
@@ -3840,7 +3840,7 @@
    ],
    "eco": true,
    "note": "12 Monate Festpreis, danach FAIR",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "hofer/fair": {
    "id": "hofer/fair",
@@ -3854,7 +3854,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-09-01",
      "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-fair2.pdf",
@@ -3864,7 +3864,7 @@
    ],
    "eco": true,
    "note": "jährlich 20 € HOFER-Gutschein",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "hofer/spot": {
    "id": "hofer/spot",
@@ -3879,7 +3879,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-02-01",
      "src": "https://www.xn--hofer-grnstrom-nsb.at/preisinformation-spot3.pdf",
@@ -3888,7 +3888,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "smartenergy/smartcontrol": {
    "id": "smartenergy/smartcontrol",
@@ -3916,7 +3916,7 @@
      "interval": 60,
      "seen": [
       "2023-09-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.smartenergy.at/smartcontrol",
      "from": "2023-09-02",
@@ -3925,7 +3925,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "spotty/smart-active": {
    "id": "spotty/smart-active",
@@ -3940,7 +3940,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-07-01",
      "src": "https://cdn.prod.website-files.com/6a5e4144f0a44968203f1114/6af5736b63f3473395ffa600_Tarifblatt_Smart%20Active_01.07.2026.pdf",
@@ -3948,7 +3948,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "spotty/smart-active-pro": {
    "id": "spotty/smart-active-pro",
@@ -3963,7 +3963,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-07-01",
      "src": "https://cdn.prod.website-files.com/6a5e4144f0a44968203f1114/6af5731fd85a421e725ead8a_Tarifblatt_Smart%20Active%20Pro_01.07.2026.pdf",
@@ -3972,7 +3972,7 @@
     }
    ],
    "note": "zusätzlich monatlicher Ausgleichsenergiebeitrag",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "voltino/voltino-fix-26-02": {
    "id": "voltino/voltino-fix-26-02",
@@ -3997,7 +3997,7 @@
      "gratisTage": 30,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/Preisblatt_VOLTINO_Fix_26_02_und_Fix_Waerme_26_02_01.10.2026_V2.pdf",
      "from": "2026-12-03",
@@ -4005,7 +4005,7 @@
     }
    ],
    "note": "12 Monate Preisgarantie; 30 Gratis-Energietage für Neukunden",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "voltino/voltino-flexi-26-02": {
    "id": "voltino/voltino-flexi-26-02",
@@ -4018,7 +4018,7 @@
      "gp": 5.88,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/VOLTINO_Flexi_26_02_und_Flexi_Waerme_26_02_4.Quartal.pdf",
      "from": "2026-12-02",
@@ -4026,7 +4026,7 @@
     }
    ],
    "note": "Preis je Quartal nach EEX",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "voltino/voltino-flexi-26": {
    "id": "voltino/voltino-flexi-26",
@@ -4039,7 +4039,7 @@
      "gp": 5.88,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.voltino-gastino.at/fileadmin/voltino/dokumente/produkte/strom/privat/VOLTINO_Flexi_26_und_Flexi_Waerme_26_4.Quartal.pdf",
      "from": "2026-12-02",
@@ -4048,7 +4048,7 @@
    ],
    "note": "Preis je Quartal nach EEX",
    "newCustomers": false,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "drei/strom-fix": {
    "id": "drei/strom-fix",
@@ -4062,7 +4062,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-25",
      "src": "https://www.drei-energie.at/dam/jcr:d719de96-0be9-4e52-92c1-3cb44abb4792/20261125_Preisblatt_Drei_Strom_fix.pdf",
@@ -4072,7 +4072,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewerk-perg/heimatstrom": {
    "id": "ewerk-perg/heimatstrom",
@@ -4086,7 +4086,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.ewerk-perg.at/wp-content/uploads/2026/12/Tarifblatt_Heimatstrom_final.pdf",
@@ -4094,7 +4094,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewerk-perg/heimatstrom-fix": {
    "id": "ewerk-perg/heimatstrom-fix",
@@ -4108,7 +4108,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.ewerk-perg.at/wp-content/uploads/2026/12/Tarifblatt_Heimatstrom_Fix_2027_final.pdf",
@@ -4117,7 +4117,7 @@
     }
    ],
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewg-franz/franz-regional": {
    "id": "ewg-franz/franz-regional",
@@ -4131,7 +4131,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-09-15",
      "src": "https://www.ewg.at/wp-content/uploads/2025/09/EWG-Preisblatt-Franz-Regional-2.5_ab-20250915.pdf",
@@ -4143,7 +4143,7 @@
    "areas": [
     "ew-goesting"
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewg-franz/franz-ueberregional": {
    "id": "ewg-franz/franz-ueberregional",
@@ -4157,7 +4157,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-09-15",
      "src": "https://www.ewg.at/wp-content/uploads/2025/09/EWG-Preisblatt-Franz-Ueberregional-2.5_ab-20250915.pdf",
@@ -4166,7 +4166,7 @@
     }
    ],
    "note": "Preisgarantie bis 31.12.2026, ohne Bindung",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gogreenenergy/strom-fix": {
    "id": "gogreenenergy/strom-fix",
@@ -4180,7 +4180,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-25",
      "src": "https://www.gogreenenergy.at/dam/jcr:225cb472-c30c-4680-b118-214eb572d9f3/20261125_Preisblatt_GGE_Strom_fix.pdf",
@@ -4190,7 +4190,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gogreenenergy/strom-future-fix": {
    "id": "gogreenenergy/strom-future-fix",
@@ -4204,7 +4204,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-25",
      "src": "https://www.gogreenenergy.at/dam/jcr:225cb472-c30c-4680-b118-214eb572d9f3/20261125_Preisblatt_GGE_Strom_fix.pdf",
@@ -4214,7 +4214,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung); Umweltzeichen UZ 46",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gogreenenergy/strom-flex": {
    "id": "gogreenenergy/strom-flex",
@@ -4228,7 +4228,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.gogreenenergy.at/dam/jcr:bb29397c-4827-4589-bb09-9aff297af3c5/20261201__Preisblatt_GGE_Strom_flex.pdf",
@@ -4238,7 +4238,7 @@
    ],
    "eco": true,
    "note": "Arbeitspreis wird monatlich nach der Börse angepasst, ohne Bindung; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "gogreenenergy/strom-future-flex": {
    "id": "gogreenenergy/strom-future-flex",
@@ -4252,7 +4252,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.gogreenenergy.at/dam/jcr:bb29397c-4827-4589-bb09-9aff297af3c5/20261201__Preisblatt_GGE_Strom_flex.pdf",
@@ -4262,7 +4262,7 @@
    ],
    "eco": true,
    "note": "Arbeitspreis wird monatlich nach der Börse angepasst, ohne Bindung; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung); Umweltzeichen UZ 46",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "goldgas/strom-fix": {
    "id": "goldgas/strom-fix",
@@ -4276,7 +4276,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://goldgas.at/strom/",
      "from": "2026-12-02",
@@ -4285,7 +4285,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "greens/greens": {
    "id": "greens/greens",
@@ -4304,12 +4304,25 @@
      "validFrom": "2026-11-27",
      "src": "https://www.maxenergy.at/Download/greens_:).pdf",
      "from": "2026-11-27",
+     "to": "2026-12-07"
+    },
+    {
+     "ap": 25.68,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-08",
+      "2026-12-08"
+     ],
+     "validFrom": "2026-12-08",
+     "src": "https://www.maxenergy.at/Download/greens_:).pdf",
+     "from": "2026-12-08",
      "to": null
     }
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kittelmuehle/fix": {
    "id": "kittelmuehle/fix",
@@ -4323,7 +4336,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-01",
      "src": "https://kittelmuehle.at/wordpress/wp-content/uploads/2026/11/Preisblatt_Fixtarif_Verbrauch_01112026.pdf",
@@ -4333,7 +4346,7 @@
    ],
    "eco": true,
    "note": "12 Monate keine Preiserhöhung",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kittelmuehle/flex": {
    "id": "kittelmuehle/flex",
@@ -4349,7 +4362,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-01",
      "src": "https://kittelmuehle.at/wordpress/wp-content/uploads/2026/05/Preisblatt_Flextarif-Verbrauch-2.pdf",
@@ -4358,7 +4371,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "kwg/strom-einfach": {
    "id": "kwg/strom-einfach",
@@ -4372,7 +4385,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.kwg.at/wp-content/uploads/Strom-EINFACH-2026.pdf",
      "from": "2026-12-02",
@@ -4381,7 +4394,7 @@
    ],
    "eco": true,
    "note": "außerhalb des Regionalgebiets auf Empfehlung eines Genossenschaftsmitglieds",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "lidl/strom-fix": {
    "id": "lidl/strom-fix",
@@ -4395,7 +4408,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-25",
      "src": "https://www.lidl-energie.at/dam/jcr:063eca7d-87e8-4b5b-bf8c-c50dbd7a6d05/20261125_Preisblatt_Lidl_Strom_fix.pdf",
@@ -4405,7 +4418,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 31.12.2028; 1 € im Monat weniger mit Online-Bonus (SEPA und E-Rechnung)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "m4energy/spot": {
    "id": "m4energy/spot",
@@ -4421,7 +4434,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://m4energy.at/wp-content/uploads/2026/09/M4E-AUT-Formulare-Tarifblatt-Spot-B-Kd-OVP-2_5.pdf",
      "from": "2026-12-02",
@@ -4429,7 +4442,7 @@
     }
    ],
    "note": "Grundpreis mit SEPA-Lastschrift 6,21 € im Monat",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "m4energy/strom-fair": {
    "id": "m4energy/strom-fair",
@@ -4443,7 +4456,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-05-01",
      "src": "https://m4energy.at/wp-content/uploads/2026/06/M4E-Formulare-Tarifblatt-Strom-Fair.pdf",
@@ -4452,7 +4465,7 @@
     }
    ],
    "note": "Preis fix bis Jahresende, dann nach EEX-Jahrespreis",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "m4energy/strom-fix": {
    "id": "m4energy/strom-fix",
@@ -4466,7 +4479,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-11-01",
      "src": "https://m4energy.at/wp-content/uploads/2025/11/M4E-Formulare-Tarifblatt-Strom-fix.pdf",
@@ -4475,7 +4488,7 @@
     }
    ],
    "note": "Preisgarantie bis 31.12.2027",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "montana/oekostrom-direkt": {
    "id": "montana/oekostrom-direkt",
@@ -4517,7 +4530,7 @@
      "rabattKwh": 3749,
      "seen": [
       "2026-12-05",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
      "from": "2026-12-05",
@@ -4526,7 +4539,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie; Neukunden 12 Monate 50 % Rabatt auf den Arbeitspreis (bis 3.749 kWh)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "montana/oekostrom-basic": {
    "id": "montana/oekostrom-basic",
@@ -4540,7 +4553,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.montana-energie.at/privatkunden/ihre-strom-und-gastarife-bei-montana",
      "from": "2026-12-02",
@@ -4549,7 +4562,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "murau/naturstrom": {
    "id": "murau/naturstrom",
@@ -4563,7 +4576,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.murauer-stadtwerke.at/leistungsbereiche/murauer-naturstrom",
      "from": "2026-12-02",
@@ -4572,7 +4585,7 @@
    ],
    "eco": true,
    "note": "jederzeit kündbar",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-amstetten/wohnen-fix": {
    "id": "stw-amstetten/wohnen-fix",
@@ -4586,7 +4599,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://a.storyblok.com/f/193171/x/221622c2dd/wohnen-fix-tarif.pdf",
      "from": "2026-12-02",
@@ -4594,7 +4607,7 @@
     }
    ],
    "note": "Preisgarantie bis 31.12.2026; gratis Stromtage mit Stadtwerke-Bonus (SEPA, E-Mail-Rechnung, 12 Monate Bindung)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-amstetten/wohnen-flex": {
    "id": "stw-amstetten/wohnen-flex",
@@ -4610,7 +4623,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://a.storyblok.com/f/193171/x/7cb1c65d03/wohnen-flex-tarif.pdf",
      "from": "2026-12-02",
@@ -4618,7 +4631,7 @@
     }
    ],
    "note": "0,60 € im Monat weniger je für SEPA und E-Mail-Rechnung",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-bruck/privat": {
    "id": "stw-bruck/privat",
@@ -4632,7 +4645,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-01-01",
      "src": "https://www.stadtwerke-bruck.at/wp-content/uploads/2026/02/202601_Energiepreise-Privat-Gewerbe_inkl.Labeling.pdf",
@@ -4642,7 +4655,7 @@
    ],
    "eco": true,
    "note": "bis 31.12.2026 mit Tarifbonus 17,96 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-feldkirch/einfach": {
    "id": "stw-feldkirch/einfach",
@@ -4656,7 +4669,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-01",
      "src": "https://www.stadtwerke-feldkirch.at/fileadmin/user_upload/document/Stadtwerke_Feldkirch/Energie/Produktblaetter_Strom_und_OEkostrom/SWF_Produktblatt_neue_Preise_ab_1.4.2026_final_01.pdf",
@@ -4666,7 +4679,7 @@
    ],
    "note": "bis 31.03.2027 6,30 ct netto Stadtwerke-Rabatt",
    "newCustomers": false,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-judenburg/privat-fix": {
    "id": "stw-judenburg/privat-fix",
@@ -4680,7 +4693,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-11-01",
      "src": "https://stadtwerke.co.at/wp-content/uploads/2025/10/PrivatFIX-ab-01112025.pdf",
@@ -4688,7 +4701,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-kapfenberg/haushalt": {
    "id": "stw-kapfenberg/haushalt",
@@ -4702,7 +4715,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-15",
      "src": "https://www.stadtwerke-kapfenberg.at/files/SWK_Layout/PDFs/Strom/Energiepreisblatt%20g%C3%BCltig%20ab%2015.10.2026_TK_Lab%202025.pdf",
@@ -4710,7 +4723,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-kapfenberg/energy-vip": {
    "id": "stw-kapfenberg/energy-vip",
@@ -4724,7 +4737,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-01-01",
      "src": "https://www.stadtwerke-kapfenberg.at/files/SWK_Layout/PDFs/Strom/Energiepreisblatt%20g%C3%BCltig%20ab%2001.01.2026_EVP.pdf",
@@ -4733,7 +4746,7 @@
     }
    ],
    "note": "Energiepreis garantiert bis 31.12.2026",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-kitzbuehel/kitzaktuell": {
    "id": "stw-kitzbuehel/kitzaktuell",
@@ -4747,7 +4760,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-01-01",
      "src": "https://www.stadtwerke-kitzbuehel.at/media/strom/KitzAktuell-07-23-Produkt-und-Preisblatt-2026.pdf",
@@ -4756,7 +4769,7 @@
     }
    ],
    "note": "bis 31.12.2026 7 ct netto Bonusabschlag; zuzüglich Gebrauchsabgabe der Gemeinde",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-kitzbuehel/kitzdynamisch": {
    "id": "stw-kitzbuehel/kitzdynamisch",
@@ -4772,7 +4785,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2025-03-01",
      "src": "https://www.stadtwerke-kitzbuehel.at/media/strom/KitzDynamisch-Produkt-und-Preisblatt.pdf",
@@ -4781,7 +4794,7 @@
     }
    ],
    "note": "zuzüglich Gebrauchsabgabe der Gemeinde",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-muerzzuschlag/muerzenergie-2027-mit-bindung": {
    "id": "stw-muerzzuschlag/muerzenergie-2027-mit-bindung",
@@ -4808,7 +4821,7 @@
      "ap1": 17.99,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZemB_2027_Neukunden.pdf",
      "from": "2026-12-03",
@@ -4816,7 +4829,7 @@
     }
    ],
    "note": "Neukunden bis 31.12.2027 17,99 ct (Wechselrabatt 25,01 %)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-muerzzuschlag/muerzenergie-2027": {
    "id": "stw-muerzzuschlag/muerzenergie-2027",
@@ -4843,7 +4856,7 @@
      "ap1": 20.39,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://stadtwerke-mz.at/wp-content/uploads/2026/11/Preisblatt_MZeoB_2027_Neukunden-1.pdf",
      "from": "2026-12-03",
@@ -4851,7 +4864,7 @@
     }
    ],
    "note": "Neukunden bis 31.12.2027 20,39 ct (Wechselrabatt 15 %)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "flexenergy/flexpower-neo": {
    "id": "flexenergy/flexpower-neo",
@@ -4867,14 +4880,14 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.flexenergy.at/api/download/tarifblatt-flexpower-neo.pdf",
      "from": "2026-12-02",
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "efriends/der-bessere-tarif": {
    "id": "efriends/der-bessere-tarif",
@@ -4888,7 +4901,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-01",
      "src": "https://www.efriends.at/cms/wp-content/uploads/2026/03/eFRIENDS_derbessereTarif_01042026.pdf",
@@ -4898,7 +4911,7 @@
    ],
    "eco": true,
    "note": "Grundgebühr inkl. Plattform-Nutzungsentgelt (Tarif 5,99 €); Strom auch direkt aus der eFriends-Community",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evu-mureck/privat": {
    "id": "evu-mureck/privat",
@@ -4912,7 +4925,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-22",
      "src": "https://evu-mureck.at/wp-content/uploads/2026/06/Preisliste-Tarife-privat-ht2026-20260422.pdf",
@@ -4920,7 +4933,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "evu-mureck/oekostyria-privat": {
    "id": "evu-mureck/oekostyria-privat",
@@ -4934,7 +4947,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2027-01-01",
      "src": "https://evu-mureck.at/wp-content/uploads/2026/11/Produkt-_und_Informationsblatt_OekoStyria_Privat_2027.pdf",
@@ -4943,7 +4956,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewr-reutte/strom-plus": {
    "id": "ewr-reutte/strom-plus",
@@ -4957,7 +4970,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-01",
      "src": "https://www.ewr-energie.com/fileadmin/user_data/energie/Strom/Rechtliche_Dokumente/AGB/neue_ALBS/Produkt-_und_Preisblatt_strom.PLUS_2026.pdf",
@@ -4966,7 +4979,7 @@
     }
    ],
    "note": "gilt bis 10.000 kWh im Jahr",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "ewr-reutte/strom-dynamix": {
    "id": "ewr-reutte/strom-dynamix",
@@ -4982,7 +4995,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-04-01",
      "src": "https://www.ewr-energie.com/fileadmin/user_data/energie/Strom/Rechtliche_Dokumente/AGB/neue_ALBS/Produkt-_und_Preisblatt_strom.DYNAMIX_2026.pdf",
@@ -4990,7 +5003,7 @@
      "to": null
     }
    ],
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wuesterstrom/one": {
    "id": "wuesterstrom/one",
@@ -5004,7 +5017,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5013,7 +5026,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wuesterstrom/one-12": {
    "id": "wuesterstrom/one-12",
@@ -5027,7 +5040,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5036,7 +5049,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wuesterstrom/spot": {
    "id": "wuesterstrom/spot",
@@ -5052,7 +5065,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/07/wuesterstrom_Spot_privat_072026.pdf",
      "from": "2026-12-02",
@@ -5060,7 +5073,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "burgenlandenergie/optima-waerme": {
    "id": "burgenlandenergie/optima-waerme",
@@ -5110,7 +5123,7 @@
      "ap1": 17.28,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
      "from": "2026-12-03",
@@ -5118,7 +5131,7 @@
     }
    ],
    "note": "Fixpreis, im ersten Jahr mit Rabatt für Neukunden",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-graz/strom-flex": {
    "id": "energie-graz/strom-flex",
@@ -5132,7 +5145,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
@@ -5141,7 +5154,7 @@
     }
    ],
    "note": "Indexpreis, monatliche Anpassung (Preis für Dezember 2026)",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-graz/naturstrom": {
    "id": "energie-graz/naturstrom",
@@ -5168,7 +5181,7 @@
      "ap1": 18.66,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.energie-graz.at/egg/strom/produkte-preismodelle",
      "from": "2026-12-03",
@@ -5177,7 +5190,7 @@
    ],
    "eco": true,
    "note": "Fixpreis, im ersten Jahr mit Rabatt für Neukunden",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-ried/inn4tler-power-spot": {
    "id": "energie-ried/inn4tler-power-spot",
@@ -5216,7 +5229,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.rz-pellets.at/wp-content/uploads/2026/10/Preisblatt_FIXTARIF_20261001.pdf",
@@ -5226,7 +5239,7 @@
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "stw-hartberg/home": {
    "id": "stw-hartberg/home",
@@ -5240,7 +5253,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-11-01",
      "src": "https://www.stadtwerke-hartberg.at/energie/unsere-tarife/privatkunden-3/",
@@ -5249,7 +5262,7 @@
     }
    ],
    "note": "für Haushalte bis 50.000 kWh im Jahr",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wels-strom/oekostrom-fix": {
    "id": "wels-strom/oekostrom-fix",
@@ -5263,7 +5276,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-06-01",
      "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Preisblatt-OEkostrom-Fix-26-und-OEkostrom-Fix-Waerme-26.pdf",
@@ -5273,7 +5286,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 30.12.2027",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wels-strom/oekostrom-sunshine": {
    "id": "wels-strom/oekostrom-sunshine",
@@ -5287,7 +5300,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-06-01",
      "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Preisblatt-Oekostrom-Sunshine-26.pdf",
@@ -5297,7 +5310,7 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 30.12.2027; April bis September 10 bis 16 Uhr 7,20 ct",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "wels-strom/spot": {
    "id": "wels-strom/spot",
@@ -5313,7 +5326,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2023-10-01",
      "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Wels-Strom-Preisblatt-Spot-Privat-Profi.pdf",
@@ -5322,7 +5335,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "energie-ried/power-plus": {
    "id": "energie-ried/power-plus",
@@ -5374,7 +5387,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "src": "https://www.erste-energie.at/api/pdfs/780be8b3-3dc4-4911-b398-9c3b558b3841.pdf",
      "from": "2026-12-02",
@@ -5383,7 +5396,7 @@
    ],
    "eco": true,
    "note": "14 Tage Kündigungsfrist",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "smartenergy/smarttimes": {
    "id": "smartenergy/smarttimes",
@@ -6372,7 +6385,7 @@
      "map": "110011222100000012222211",
      "seen": [
       "2026-12-04",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.smartenergy.at/smarttimes",
@@ -6382,7 +6395,7 @@
    ],
    "eco": true,
    "note": "Drei Preiszonen nach Uhrzeit, Preise jeden Monat neu",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   },
   "smartenergy/smartnight": {
    "id": "smartenergy/smartnight",
@@ -7219,7 +7232,7 @@
      "map": "000000011111111111111110",
      "seen": [
       "2026-12-04",
-      "2026-12-07"
+      "2026-12-08"
      ],
      "validFrom": "2026-12-01",
      "src": "https://www.smartenergy.at/smartnight",
@@ -7229,7 +7242,7 @@
    ],
    "eco": true,
    "note": "Tag-/Nachttarif, Preise jeden Monat neu",
-   "lastObs": "2026-12-07"
+   "lastObs": "2026-12-08"
   }
  },
  "feedin": {
@@ -7252,7 +7265,7 @@
      "2026-10": 14.874,
      "2026-11": 14.874
     },
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "rmw": {
     "values": {
@@ -7283,7 +7296,7 @@
      "2026-10": 17.71,
      "2026-11": 25.23
     },
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "oespi": {
     "values": {
@@ -7372,7 +7385,7 @@
      "2020-02": 41.81,
      "2020-01": 47.31
     },
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "oespiQPeak": {
     "values": {
@@ -7405,16 +7418,16 @@
      "2020-Q2": 38.25,
      "2020-Q1": 62.67
     },
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    }
   },
   "offers": {
    "oemag/marktpreis": {},
    "burgenlandenergie/set1-2-0": {
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "wienenergie/sonnenstrom-monatsfloater": {
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "evn/sonnenstrom-monat-optima": {},
    "energieag/team-sonne-float": {},
@@ -7428,10 +7441,10 @@
      "2026-09": 11.8,
      "2026-12": 23.781
     },
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "salzburgag/solar-einspeisetarif": {
-    "lastOk": "2026-12-07"
+    "lastOk": "2026-12-08"
    },
    "linzag/mein-sonnenstrom-float": {},
    "burgenlandenergie/set1-2-0-gewerbe": {},
@@ -7472,6 +7485,6 @@
    "wasserkraft/sonne": {},
    "stw-amstetten/solar-fix": {}
   },
-  "updated": "2026-12-07T15:58:21.581Z"
+  "updated": "2026-12-08T15:51:37.391Z"
  }
 }
