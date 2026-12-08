@@ -346,7 +346,7 @@ flowchart LR
 | `npm run check` | Tests, Build und Oberflächentest zusammen |
 | `npm run apk` | Debug-APK über die Kommandozeile |
 
-**Im Browser:** `npm run build`, dann `www/` mit einem lokalen Webserver ausliefern (z. B. `npx serve www`) und `?demo=1` anhängen. Die echte Anmeldung geht nur in der App; der Browser blockiert die Portal-APIs (CORS).
+**Im Browser:** `npm run build`, dann `www/` mit einem lokalen Webserver ausliefern (z. B. `npx serve www`) und `?demo=1` anhängen (mit `&erststart=1` zeigt die Demo die Ersteinrichtung). Die echte Anmeldung geht nur in der App; der Browser blockiert die Portal-APIs (CORS).
 
 ## Tests
 

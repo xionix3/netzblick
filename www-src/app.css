@@ -1153,3 +1153,7 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .base-hours-line { margin-top: 0; }
 .base-hours-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; max-width: 360px; font-size: 15px; color: var(--ink-2); }
 .base-hours-pick .select { width: 100%; margin: 0; }
+
+/* Ersteinrichtung: Rundgang mit dem Geist an- oder abwählen */
+.mode-intro { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); align-items: center; }
+.mode-intro .with-geist { display: flex; align-items: center; gap: 8px; }

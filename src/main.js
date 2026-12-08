@@ -1,10 +1,3 @@
-  const items = [
-    ['piggy', 'Neu: „Sparen“. Deine Grundlast und was sie kostet, wann deine Spitzen über 10 kW auftreten, und welcher Tarif mit deinem Verbrauch günstiger wäre.'],
-    ['list', 'Tarifliste: Tarife fast aller Lieferanten in deinem Netz, mit Preisverlauf. Deinen Tarif, auch einen früheren, wählst du unter Strompreis aus der Liste.'],
-    ['sun', 'PV-Rechner: Lohnt sich eine PV-Anlage oder ein Speicher? Mit deinem echten Verbrauch und den Sonnendaten der EU durchgerechnet.'],
-    ['receipt', 'Jahresabrechnung voraussichtlich: Nachzahlung oder Guthaben, gleich auf der Startseite.'],
-    ['bell', 'Erinnerung an günstige Stunden mit dynamischem Tarif, und ein Widget für den Startbildschirm.'],
-  ];
 // Netzblick – App-Steuerung: Start, Anmeldung, Menü, Verbrauchsansicht
 import { PortalApi, ApiError } from './api.js';
 import { KundenportalApi, extractTokens } from './kundenportal.js';
@@ -48,6 +41,7 @@ const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '
 const PARAMS = new URLSearchParams(location.search);
 
 /* ================================================================ Zustand */
+let tourPage = null; // Rundgang mit dem Geist: Seite, deren Erklärung gerade zum ersten Mal zu sehen ist
 const state = {
   api: null,
   store: null,
@@ -434,7 +428,7 @@ function modeSeg(after = null) {
 }
 
 /** Auswahl der Ansicht (erster Start, Neuigkeiten) */
-function openModeChoice(title = 'Wie viel möchtest du sehen?') {
+function openModeChoice(title = 'Wie viel möchtest du sehen?', { intro = false } = {}) {
   const card = (id, head, text) => h('button', {
     type: 'button', class: `mode-card${(isSimple() ? 'simple' : 'expert') === id ? ' is-on' : ''}`,
     onclick: () => { closeSheet(); setMode(id); },
@@ -442,7 +436,11 @@ function openModeChoice(title = 'Wie viel möchtest du sehen?') {
   openSheet(title, h('div', { class: 'mode-choice' },
     card('simple', 'Einfach', 'Verbrauch, Kosten und die 10-kW-Grenze für Tag, Woche, Monat und Jahr. Dazu Strompreis, Abrechnung, Störung und Kontakt, mit PV-Anlage auch die Einspeisung.'),
     card('expert', 'Ausführlich', 'Alles: Vergleiche und Filter, Leistungsverlauf und Leistungspreis, Börsenpreis, Kennzahlen, Tabellen, Anlagen und Energiegemeinschaft.'),
-    h('p', { class: 'hint', text: 'Umstellen kannst du jederzeit im Menü unten oder in den Einstellungen.' })));
+    h('p', { class: 'hint', text: 'Umstellen kannst du jederzeit im Menü unten oder in den Einstellungen.' }),
+    // nur bei der Ersteinrichtung: Rundgang mit dem Geist, abwählbar
+    intro ? h('label', { class: 'check-row mode-intro' },
+      h('input', { type: 'checkbox', checked: state.settings.helferIntro === true ? true : null, onchange: (e) => { state.settings.helferIntro = e.target.checked; saveSettings(state.settings); } }),
+      h('span', { class: 'with-geist' }, geist({ size: 26 }), h('span', { text: 'Der Geist erklärt jede Seite kurz, wenn du sie zum ersten Mal öffnest' }))) : null));
 }
 
 function buildNav() {
@@ -507,6 +505,7 @@ function goto(page) {
   charts.hideTips();
   if (state.page === page && page !== 'usage') { renderPage(); return; }
   state.page = page;
+  tourPage = null; // Rundgang: die Erklärung der vorigen Seite war zu sehen
   syncNav();
   const usage = page === 'usage';
   $('pageUsage').hidden = !usage;
@@ -1117,7 +1116,7 @@ const GEIST_HELLO = 'Hallo, ich bin der Geist. Frag mich zu deinem Verbrauch, de
  * Chat-Ansicht mit dem Geist für das kleine Fenster, das Blatt am Handy und die Seite „Frag den Geist“.
  * Antworten kommen aus dem Daten-Chat; mit KI formuliert das Sprachmodell, die Zahlen rechnet weiter der Daten-Chat.
  */
-function chatView({ conv, compact = false, onNav = null, onChange = null } = {}) {
+function chatView({ conv, compact = false, onNav = null, onChange = null, here = null } = {}) {
   const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
   const input = h('input', { class: 'input', type: 'text', placeholder: 'Frag mich etwas, z. B. „Wie viel im Oktober?“', enterkeyhint: 'send', maxlength: '300', 'aria-label': 'Frage an den Geist' });
   const sendBtn = h('button', { class: 'btn btn--primary', type: 'button' }, 'Senden');
@@ -1141,7 +1140,8 @@ function chatView({ conv, compact = false, onNav = null, onChange = null } = {})
     return b;
   };
   const draw = () => {
-    log.replaceChildren(bubble('geist', GEIST_HELLO));
+    // Ohne Erklärung zur Seite (oder mit einem laufenden Gespräch) stellt sich der Geist kurz vor
+    log.replaceChildren(...(here && !conv.msgs.length ? [] : [bubble('geist', GEIST_HELLO)]));
     let lastQ = '';
     for (const m of conv.msgs) {
       if (m.who === 'du') { lastQ = m.text; log.append(bubble('du', m.text)); continue; }
@@ -1150,6 +1150,8 @@ function chatView({ conv, compact = false, onNav = null, onChange = null } = {})
       if (m.ki) el.querySelector('.chat-bubble').append(reportBtn(lastQ, m.text, el.querySelector('p'), btn));
       log.append(el);
     }
+    // Auf den Geist getippt: zuerst sagt er, was auf dieser Seite zu sehen ist (steht nicht im Gesprächsverlauf)
+    if (here) log.append(bubble('geist', here.text, pageBtn({ page: here.next[1], label: here.next[0] })));
     requestAnimationFrame(scroll);
   };
 
@@ -1247,17 +1249,21 @@ function closeGeistPanel() {
   p.remove();
   renderGeistFab();
 }
+/** Erklärung des Geists zur Seite, die gerade offen ist */
+const helpHere = () => helfer.PAGE_HELP[state.page] || null;
+
 function openGeistChat(first = null) {
   const conv = currentConv();
+  const here = first ? null : helpHere();
   if (!wideScreen()) {
-    const v = chatView({ conv, onNav: () => closeSheet() });
+    const v = chatView({ conv, here, onNav: () => closeSheet() });
     openSheet('Frag den Geist', h('div', { class: 'chat-sheet' }, v.el,
       h('button', { class: 'link-btn chat-all', type: 'button', onclick: () => { closeSheet(); goto('geist'); } }, 'Alle Gespräche')), () => v.stop());
     if (first) v.send(first);
     return;
   }
   closeGeistPanel();
-  const v = chatView({ conv, compact: true, onNav: () => closeGeistPanel() });
+  const v = chatView({ conv, compact: true, here, onNav: () => closeGeistPanel() });
   const panel = h('section', { id: 'geistPanel', class: 'geist-panel', role: 'dialog', 'aria-label': 'Frag den Geist' },
     h('header', { class: 'geist-panel-head' }, geist({ size: 30 }), h('b', { text: 'Frag den Geist' }),
       h('button', { class: 'link-btn', type: 'button', title: 'Neues Gespräch', onclick: () => { geistConv = newConv(); openGeistChat(); } }, 'Neu'),
@@ -1326,21 +1332,35 @@ function renderGeistPage(body) {
   open(currentConv());
 }
 
-/** Erster Start: Sparcheck einmal anbieten */
-
-/** Kleine Erklärung oben auf jeder Seite, mit dem nächsten Schritt; je Seite ausblendbar */
+/**
+ * Kleine Erklärung des Geists oben auf einer Seite. Von selbst kommt sie nur noch
+ *  – auf Wunsch (Einstellungen: „Erklärung vom Geist oben auf jeder Seite“), dann bis „Verstanden“, oder
+ *  – nach einer neuen Installation beim ersten Besuch jeder Seite, genau einmal.
+ * Sonst sagt der Geist dasselbe, wenn man unten auf ihn tippt.
+ */
 function pageHelper(page) {
   const help = helfer.PAGE_HELP[page];
   const st = state.settings;
-  if (!help || st.helferPages === false || (st.helferClosed || {})[page]) return null;
-  // Einfache Ansicht: jede Erklärung nur einmal, damit niemand überladen wird
-  if (isSimple()) { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); }
+  const always = st.helferPages === true;
+  const tour = !always && st.helferIntro === true;
+  const closed = !!(st.helferClosed || {})[page];
+  // Im Rundgang bleibt die Erklärung stehen, solange die Seite offen ist (sie wird beim Laden mehrmals gezeichnet)
+  if (tourPage !== page && !(tour && !closed)) tourPage = null;
+  if (!help || !(always || tour) || (closed && tourPage !== page)) return null;
+  const close = () => { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); };
+  if (tour && !closed) { tourPage = page; close(); } // beim nächsten Besuch ist die Seite frei
   const box = h('aside', { class: 'helper-box', 'aria-label': 'Geist' },
     h('div', { class: 'with-geist' }, geist({ size: 32 }), h('p', { text: help.text })),
     h('div', { class: 'tip-actions' },
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(help.next[1]) }, help.next[0]),
-      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openFragen() }, 'Frag den Geist'),
-      h('button', { class: 'link-btn', type: 'button', onclick: () => { st.helferClosed = { ...(st.helferClosed || {}), [page]: true }; saveSettings(st); box.remove(); } }, 'Verstanden')));
+      h('button', { class: 'link-btn', type: 'button', onclick: () => { tourPage = null; close(); box.remove(); } }, 'Verstanden'),
+      always ? null : h('button', { class: 'link-btn', type: 'button', onclick: () => {
+        tourPage = null;
+        st.helferIntro = false;
+        saveSettings(st);
+        box.remove();
+        toast(st.geistFab !== false ? 'In Ordnung. Tipp unten auf den Geist, wenn du eine Erklärung möchtest.' : 'In Ordnung. Erklärungen findest du im Menü unter „Frag den Geist“.');
+      } }, 'Keine Erklärungen mehr')));
   return box;
 }
 
@@ -1365,8 +1385,12 @@ function ratgeberSettings() {
       h('input', { type: 'checkbox', checked: prefs.notify ? true : null, onchange: (e) => save({ notify: e.target.checked }) }),
       h('span', { text: `Benachrichtigungen, höchstens ${prefs.level === 'wichtig' ? 'einmal im Monat' : prefs.level === 'alles' ? 'alle drei Tage' : 'einmal pro Woche'}` })) : null,
     h('label', { class: 'check-row' },
-      h('input', { type: 'checkbox', checked: state.settings.helferPages !== false ? true : null, onchange: (e) => { state.settings.helferPages = e.target.checked; if (e.target.checked) state.settings.helferClosed = {}; saveSettings(state.settings); } }),
-      h('span', { text: 'Helfer: kurze Erklärung oben auf jeder Seite' })),
+      h('input', { type: 'checkbox', checked: state.settings.helferPages === true ? true : null, onchange: (e) => {
+        state.settings.helferPages = e.target.checked;
+        if (e.target.checked) state.settings.helferClosed = {}; else state.settings.helferIntro = false;
+        saveSettings(state.settings);
+      } }),
+      h('span', { text: 'Erklärung vom Geist oben auf jeder Seite (sonst nur, wenn du unten auf den Geist tippst)' })),
     h('label', { class: 'check-row' },
       h('input', { type: 'checkbox', checked: state.settings.geistFab !== false ? true : null, onchange: (e) => { state.settings.geistFab = e.target.checked; saveSettings(state.settings); renderGeistFab(); } }),
       h('span', { text: 'Geist-Knopf unten rechts (sonst nur über das Menü „Frag den Geist“)' })),
@@ -1454,17 +1478,24 @@ async function checkForUpdate({ manual = false } = {}) {
 
 /** Einmal pro Version zeigen, was neu ist (nicht in Demo-Links und Web-Vorschau). Neue Installation: Ansicht wählen */
 function showWhatsNew() {
-  if (PREVIEW || PARAMS.has('demo') || APP_VERSION === 'dev') return false;
+  const fresh = PARAMS.has('demo') && PARAMS.get('erststart') === '1'; // Demo-Link: die Ersteinrichtung ansehen
+  if (!fresh && (PREVIEW || PARAMS.has('demo') || APP_VERSION === 'dev')) return false;
   const major = APP_VERSION.split('.').slice(0, 2).join('.');
   let prev = null;
-  try { prev = localStorage.getItem('nb.seenVersion'); if (prev === major) return false; localStorage.setItem('nb.seenVersion', major); } catch { return false; }
-  if (!prev && !state.settings.mode) { setTimeout(() => openModeChoice(), 700); return true; }
+  if (!fresh) try { prev = localStorage.getItem('nb.seenVersion'); if (prev === major) return false; localStorage.setItem('nb.seenVersion', major); } catch { return false; }
+  if (fresh || (!prev && !state.settings.mode)) {
+    // Ersteinrichtung: der Geist führt einmal durch die Seiten, wenn man das Häkchen lässt
+    if (fresh) state.settings.helferClosed = {};
+    if (fresh || state.settings.helferIntro == null) { state.settings.helferIntro = true; saveSettings(state.settings); }
+    setTimeout(() => openModeChoice(undefined, { intro: true }), 700);
+    return true;
+  }
   const items = [
-    ['eye', 'Einfache Ansicht: Verbrauch, Kosten und die 10-kW-Grenze, ohne Vergleiche, Filter und Fachbegriffe. Umschalten im Menü unten oder in den Einstellungen.'],
-    ['euro', 'Frühere Tarife: Preise mit Datum eintragen, auch bei einem Wechsel unter dem Jahr. Die Kosten stimmen dann auch rückwirkend.'],
-    ['sun', 'Einspeisung als eigener Menüpunkt: Einspeisetarif eintragen, Netzblick zeigt den Erlös. Bald auch, was du an deine Energiegemeinschaft abgibst.'],
-    ['gauge', 'Leistungspreis: Netz Burgenland stellt erst im Jänner 2028 um, 2027 bleibt es bei der Pauschale.'],
-    ['chart', 'Ältere Jahre mit lückenhaften Tageswerten werden jetzt aus den Viertelstundenwerten ergänzt.'],
+    ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
+    ['bars', 'Tarife mit Preiszonen nach Uhrzeit, etwa smartTIMES oder Tag-/Nachttarife. Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone.'],
+    ['sun', 'Einspeisetarife im Vergleich: OeMAG und über 30 Abnehmer, gerechnet mit deiner Einspeisung.'],
+    ['gauge', 'Grundlast mit PV-Anlage: nachts gemessen statt mittags, die Stunden kannst du unter „Sparen“ selbst wählen.'],
+    ['euro', 'Preise mit oder ohne Umsatzsteuer eingeben, und Hell, Dunkel oder Automatisch im Menü.'],
   ];
   const body = h('div', { class: 'whatsnew' },
     h('ul', { class: 'whatsnew-list', role: 'list' }, ...items.map(([ic, text]) => h('li', {}, icon(ic), h('span', { text })))),

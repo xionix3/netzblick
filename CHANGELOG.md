@@ -5,6 +5,20 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.18.0] – 2026-12-08
+
+### Geändert
+- **Der Geist hält sich zurück:** Die Erklärung oben auf jeder Seite kommt nicht mehr von selbst. Wer unten auf den Geist tippt, bekommt sie als erste Nachricht, mit dem nächsten Schritt als Knopf, und kann gleich weiterfragen.
+- Auf Wunsch gibt es die Erklärung weiter oben auf jeder Seite: Einstellungen, „Erklärung vom Geist oben auf jeder Seite“. Die Einstellung ist jetzt aus, solange man sie nicht einschaltet.
+- **Ersteinrichtung:** Bei einer neuen Installation bietet Netzblick mit der Wahl der Ansicht einen Rundgang an: Der Geist erklärt jede Seite einmal, beim ersten Öffnen. Das Häkchen lässt sich gleich wegnehmen, und in jeder Erklärung steht „Keine Erklärungen mehr“.
+- In der Erklärung steht nur noch der nächste Schritt und „Verstanden“; „Frag den Geist“ ist der Knopf unten.
+
+### Behoben
+- „Neu in Netzblick“ zeigte seit 1.11.0 bei jeder neuen Version eine veraltete Liste. Sie nennt jetzt, was seit 1.15 dazugekommen ist.
+
+### Intern
+- Demo-Link mit `&erststart=1` zeigt die Ersteinrichtung.
+
 ## [1.17.0] – 2026-12-05
 
 ### Neu

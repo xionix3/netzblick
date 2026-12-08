@@ -249,6 +249,126 @@ await scenario('Frag den Geist: Menüpunkt, Gespräch gespeichert, Knopf unten r
   checks: () => [],
 });
 
+await scenario('Geist hält sich zurück: keine Erklärung von selbst, auf Tippen unten, auf Wunsch oben, Rundgang einmal', {
+  query: '&page=savings&price=19.9',
+  checks: async (s, page) => {
+    const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}'));
+    const boxText = () => page.evaluate(() => document.querySelector('#pageBody .helper-box')?.innerText || null);
+    const ready = () => page.waitForFunction(() => /Grundlast/.test(document.getElementById('pageBody').innerText), { timeout: 30000 });
+    // Einstellungen vor dem Start der App ändern (die laufende App würde sie sonst mit ihrem Stand überschreiben)
+    const reloadWith = async (obj = {}) => {
+      const { identifier } = await page.evaluateOnNewDocument((o) => {
+        const st = JSON.parse(localStorage.getItem('nb.settings') || '{}');
+        for (const [k, v] of Object.entries(o)) { if (v === null) delete st[k]; else st[k] = v; }
+        localStorage.setItem('nb.settings', JSON.stringify(st));
+      }, obj);
+      await page.goto(`${base}?demo=1&page=savings&price=19.9`, { waitUntil: 'networkidle0' });
+      await page.removeScriptToEvaluateOnNewDocument(identifier);
+      await ready();
+    };
+    const clickIn = (sel, text) => page.evaluate((q, t) => { const b = [...document.querySelectorAll(q)].find((x) => x.textContent === t); if (b) b.click(); return !!b; }, sel, text);
+    // sauberer Anfang, falls ein früheres Szenario etwas hinterlassen hat
+    await reloadWith({ helferPages: null, helferIntro: null, helferClosed: null, geistFab: null });
+    const quiet = await boxText();
+
+    // unten auf den Geist tippen: er erklärt die Seite, mit dem nächsten Schritt
+    await page.waitForSelector('#geistFab', { timeout: 20000 });
+    await page.evaluate(() => document.getElementById('geistFab').click());
+    await page.waitForSelector('.sheet .chat-log .chat-msg--geist', { timeout: 8000 });
+    const said = await page.evaluate(() => document.querySelector('.sheet .chat-log').innerText);
+    if (process.env.SHOTS) { await sleep(500); await page.screenshot({ path: `${process.env.SHOTS}/geist-tipp.png` }); }
+    const last = await page.evaluate(() => [...document.querySelectorAll('.sheet .chat-log .chat-msg')].pop().innerText);
+    const hasNext = await clickIn('.sheet .chat-log button', 'Lohnt sich PV?');
+    if (hasNext) await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'PV-Rechner', { timeout: 8000 });
+    const pvQuiet = await boxText();
+    await page.waitForFunction(() => document.getElementById('scrim').hidden && !document.querySelector('.sheet:not([hidden]) .chat-log'), { timeout: 8000 });
+    await sleep(400);
+
+    // auf Wunsch: in den Einstellungen einschalten, dann steht die Erklärung oben, bis „Verstanden“
+    await openMenuItem(page, 'settings');
+    await page.waitForSelector('#pageBody .settings .check-row', { timeout: 8000 });
+    const toggled = await page.evaluate(() => {
+      const row = [...document.querySelectorAll('#pageBody .settings .check-row')].find((r) => /Erklärung vom Geist oben auf jeder Seite/.test(r.textContent));
+      if (!row) return null;
+      const before = row.querySelector('input').checked;
+      row.querySelector('input').click();
+      return { before, after: row.querySelector('input').checked };
+    });
+    await openMenuItem(page, 'savings');
+    await ready();
+    const wish = await boxText();
+    const okThere = await clickIn('#pageBody .helper-box button', 'Verstanden');
+    const afterOk = await boxText();
+    await openMenuItem(page, 'costs');
+    await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
+    const wishCosts = await boxText();
+    await openMenuItem(page, 'savings');
+    await ready();
+    const afterOkBack = await boxText();
+
+    // Rundgang nach neuer Installation: einmal je Seite, abwählbar
+    await reloadWith({ helferPages: null, helferIntro: true, helferClosed: null });
+    const tour = await boxText();
+    await reloadWith();
+    const tourAgain = await boxText();
+    await reloadWith({ helferClosed: null });
+    const offThere = await clickIn('#pageBody .helper-box button', 'Keine Erklärungen mehr');
+    const st = await settings();
+    await reloadWith({ helferClosed: null });
+    const off = await boxText();
+    await reloadWith({ helferIntro: null, helferClosed: null, helferPages: null });
+    return [
+      expect(quiet === null, `Erklärung erscheint von selbst: ${quiet}`),
+      expect(/Grundlast, Spitzen und der Vergleich mit allen Tarifen/.test(last), `Geist erklärt die Seite nicht, letzte Nachricht: ${last.slice(0, 200)}`),
+      expect(hasNext, `nächster Schritt fehlt: ${said.slice(0, 300)}`),
+      expect(pvQuiet === null, 'Erklärung auf der nächsten Seite von selbst'),
+      expect(toggled && toggled.before === false && toggled.after === true, `Einstellung fehlt oder ist nicht aus: ${JSON.stringify(toggled)}`),
+      expect(wish && /Grundlast, Spitzen/.test(wish) && okThere && !/Keine Erklärungen mehr/.test(wish), `auf Wunsch: Erklärung fehlt: ${wish}`),
+      expect(wishCosts && /Was dein Strom gekostet hat/.test(wishCosts), `auf Wunsch: Erklärung auf „Kosten“ fehlt: ${wishCosts}`),
+      expect(afterOk === null && afterOkBack === null, '„Verstanden“ blendet nicht dauerhaft aus'),
+      expect(tour && /Keine Erklärungen mehr/.test(tour), `Rundgang: Erklärung fehlt: ${tour}`),
+      expect(tourAgain === null, 'Rundgang zeigt die Erklärung ein zweites Mal'),
+      expect(offThere && st.helferIntro === false && off === null, `„Keine Erklärungen mehr“ wirkt nicht (${offThere}, ${st.helferIntro}, ${off})`),
+    ];
+  },
+});
+
+await scenario('Ersteinrichtung: Ansicht wählen, Rundgang mit dem Geist abwählbar', {
+  query: '&erststart=1&period=month',
+  checks: async (s, page) => {
+    const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings') || '{}'));
+    const boxText = () => page.evaluate(() => document.querySelector('#pageBody .helper-box')?.innerText || null);
+    const sheet = async () => { await page.waitForFunction(() => /Wie viel möchtest du sehen\?/.test(document.body.innerText) && document.querySelector('.mode-intro input'), { timeout: 20000 }); await sleep(300); };
+    await sheet();
+    const text = await page.evaluate(() => document.querySelector('.mode-choice').innerText);
+    const checked = await page.evaluate(() => document.querySelector('.mode-intro input').checked);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ersteinrichtung.png` });
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(500);
+    await openMenuItem(page, 'costs');
+    await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
+    const tour = await boxText();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rundgang.png` });
+    // zweiter Durchgang: Häkchen weg, dann erklärt der Geist nichts von selbst
+    await page.goto(`${base}?demo=1&erststart=1&period=month`, { waitUntil: 'networkidle0' });
+    await sheet();
+    await page.evaluate(() => document.querySelector('.mode-intro input').click());
+    const st = await settings();
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(500);
+    await openMenuItem(page, 'costs');
+    await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
+    const none = await boxText();
+    // aufräumen für die nächsten Szenarien
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.helferIntro; delete x.helferClosed; localStorage.setItem('nb.settings', JSON.stringify(x)); });
+    return [
+      expect(/Der Geist erklärt jede Seite kurz, wenn du sie zum ersten Mal öffnest/.test(text) && checked === true, `Rundgang wird nicht angeboten: ${text.slice(-200)}`),
+      expect(tour && /Was dein Strom gekostet hat/.test(tour) && /Keine Erklärungen mehr/.test(tour), `Rundgang: Erklärung fehlt: ${tour}`),
+      expect(st.helferIntro === false && none === null, `abgewählter Rundgang zeigt trotzdem Erklärungen (${st.helferIntro}): ${none}`),
+    ];
+  },
+});
+
 await scenario('Menü: Einstellungen und Zählpunktwahl öffnen', {
   query: '&period=month',
   actions: async (page) => {
