@@ -1,5 +1,5 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "ok": 62,
  "failed": 1,
  "suppliers": {
@@ -219,7 +219,7 @@
   },
   "stadtwerke-woergl": {
    "ok": true,
-   "tariffs": 3,
+   "tariffs": 2,
    "problems": []
   },
   "sturm": {
