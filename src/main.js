@@ -10,7 +10,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, scoutAvailable, scoutRun, scoutStop, sendReport, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -32,6 +32,7 @@ import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVI
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
+import { SCOUT_SCRIPT, buildScoutReport } from './erkundung.js';
 import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
 import { loadFeedinMarket } from './feedin-page.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
@@ -297,8 +298,8 @@ function showImportBox(o, message) {
   msg.replaceChildren();
   msg.hidden = true;
   if (message) { msg.append(h('p', { class: 'form-error', text: message })); msg.hidden = false; }
-  $('impJoin').textContent = `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
-  $('impJoin').onclick = () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
+  $('impJoin').textContent = canScout() ? `Hilf mit, dass sich Netzblick direkt bei ${o.name} anmelden kann: Portal erkunden` : `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
+  $('impJoin').onclick = () => canScout() ? openScout(o) : openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
   $('impPick').onclick = () => $('impFile').click();
   $('impFile').onchange = async () => {
     const files = [...$('impFile').files];
@@ -330,6 +331,81 @@ function showImportBox(o, message) {
   $('loginForm').hidden = true;
   $('loginFine').hidden = true;
   $('impBox').hidden = false;
+}
+
+/* ---- Portal erkunden: Testerinnen melden sich im Portal ihres Netzbetreibers an, Netzblick notiert den Aufbau */
+// Für Tests im Browser lässt sich das Fenster durch window.__nbTestScout ersetzen.
+const canScout = () => scoutAvailable || typeof window.__nbTestScout === 'function';
+
+function openScout(operator) {
+  const o = operator || chosenOperator(state.settings);
+  const url = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', value: o.portal || 'https://', 'aria-label': 'Adresse des Portals' });
+  const err = h('p', { class: 'form-error', role: 'alert', hidden: '' });
+  const start = async () => {
+    const target = url.value.trim();
+    if (!/^https:\/\/[^\s/]+\.[^\s/]+/.test(target)) { err.textContent = 'Gib die Adresse des Portals ein. Sie beginnt mit https://'; err.hidden = false; url.focus(); return; }
+    // Desktop: das Portal läuft in einem zweiten Fenster, hier bleibt der Knopf zum Fertigmachen
+    openSheet('Portal erkunden', h('div', { class: 'whatsnew scout' },
+      h('p', { text: isDesktop ? `Das Portal von ${o.name} ist in einem eigenen Fenster offen. Melde dich dort an und sieh dir deinen Verbrauch an. Zum Schluss dort unten rechts auf „Netzblick: Fertig“ klicken, oder hier:` : `Das Portal von ${o.name} wird geöffnet …` }),
+      isDesktop ? h('div', { class: 'sheet-actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => scoutStop() }, 'Fertig, Bericht erstellen')) : null));
+    let res;
+    try {
+      res = await (window.__nbTestScout || scoutRun)({ url: target, script: SCOUT_SCRIPT, title: `${o.name}: anmelden und Verbrauch ansehen`, done: 'Fertig' });
+    } catch (e) {
+      console.error(e);
+      closeSheet();
+      toast('Das Fenster für das Portal ließ sich nicht öffnen.');
+      return;
+    }
+    showScoutReport(o, target, res);
+  };
+  openSheet('Portal erkunden', h('div', { class: 'whatsnew scout' },
+    h('p', { text: `Netzblick kann sich bei ${o.name} noch nicht selbst anmelden. Dafür müssen wir wissen, wie das Portal seine Daten liefert. Mit deinem Zugang findest du das für uns heraus:` }),
+    h('ol', { class: 'imp-steps' },
+      h('li', { text: `Du meldest dich im nächsten Fenster auf der Seite von ${o.name} an. Die Anmeldung geht direkt an ${o.name}. Netzblick liest weder deine Eingaben noch dein Passwort.` }),
+      h('li', { text: 'Sieh dir dort deinen Verbrauch an: einen Tag mit Viertelstundenwerten, einen Monat, ein Jahr. Gibt es einen Export, lade eine Datei herunter.' }),
+      h('li', { text: 'Tippe auf „Fertig“. Du siehst den Bericht und entscheidest, ob du ihn sendest.' })),
+    h('p', { class: 'scout-note', text: 'Im Bericht steht, welche Adressen das Portal abruft und wie die Antworten aufgebaut sind: Feldnamen und Art der Werte. Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und sind nicht dabei. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.' }),
+    h('label', { class: 'settings-label', text: 'Adresse des Portals' }),
+    url,
+    err,
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Abbrechen'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: start }, 'Portal öffnen'))));
+}
+
+function showScoutReport(o, portal, res) {
+  const rep = buildScoutReport({ records: res.records, nav: res.nav, operator: o.name, portal, version: APP_VERSION, device: deviceInfo() });
+  const c = rep.counts;
+  const subject = `Netzblick: Aufbau des Portals (${o.name})`;
+  const filename = `netzblick-portal-${o.id || 'netz'}.txt`;
+  const send = async () => {
+    try {
+      const how = await sendReport({ to: PROJECT_MAIL, subject, body: 'Der Bericht hängt an. Er enthält den Aufbau des Portals, keine Messwerte und keine Zugangsdaten.', filename, text: rep.text });
+      if (how === 'saved') {
+        toast(`Gespeichert. Bitte die Datei per E-Mail an ${PROJECT_MAIL} schicken.`);
+        if (isDesktop) openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Im Anhang: ${filename} (bitte die gespeicherte Datei anhängen).`)}`);
+      }
+    } catch (e) {
+      console.error(e);
+      toast('Senden ging nicht. Nimm „Kopieren“ und füge den Text in eine E-Mail ein.');
+    }
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(rep.text); toast('Kopiert'); } catch { toast('Kopieren ging nicht.'); }
+  };
+  const body = h('div', { class: 'whatsnew scout' },
+    c.requests
+      ? h('p', { text: `Mitgeschrieben: ${c.requests} verschiedene Abrufe auf ${c.pages} Seiten${c.files ? `, ${c.files} ${c.files === 1 ? 'Datei' : 'Dateien'}` : ''}. Das ist alles, was gesendet wird. Sieh es dir an:` })
+      : h('p', { class: 'form-error', text: c.pages ? 'Es wurde kein Abruf von Daten mitgeschrieben, nur die Folge der Seiten. Auch das hilft. Noch besser: noch einmal öffnen und nach der Anmeldung den Verbrauch ansehen.' : 'Es wurde nichts mitgeschrieben.' }),
+    h('pre', { class: 'imp-report scout-report', tabindex: '0', text: rep.text }),
+    h('p', { class: 'scout-note', text: isDesktop ? `Der Bericht wird als Datei gespeichert. Schick sie bitte an ${PROJECT_MAIL}.` : 'Der Bericht geht als Anhang in dein E-Mail-Programm. Abgeschickt wird er erst, wenn du dort auf Senden tippst.' }),
+    c.requests || c.pages ? h('button', { class: 'btn btn--primary scout-send', type: 'button', onclick: send }, icon('mail'), isDesktop ? 'Speichern und senden' : 'Per E-Mail senden') : null,
+    h('div', { class: 'scout-more' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: copy }, 'Kopieren'),
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Verwerfen')));
+  fillIcons(body);
+  openSheet('Bericht zum Portal', body);
 }
 
 /** Sitzung mit den importierten Werten beginnen */
@@ -2983,7 +3059,10 @@ function renderSettingsPage(page) {
     panel('Kosten', 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung stehen auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.',
       h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => goto('tariff') }, icon('euro'), 'Strompreis öffnen'))),
     panel('Feedback', 'Etwas passt nicht, fehlt oder läuft falsch? Schreib es uns in deinen Worten.',
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openFeedback() }, icon('mail'), 'Feedback geben'))),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openFeedback() }, icon('mail'), 'Feedback geben'),
+        canScout() && !state.demo ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openScout() }, 'Portal erkunden') : null),
+      canScout() && !state.demo ? h('p', { class: 'settings-fact', text: `Portal erkunden: Du meldest dich im Portal von ${chosenOperator(state.settings).name} an, Netzblick notiert, wie es seine Daten liefert (ohne Inhalte), und du schickst uns den Bericht. So lernt Netzblick neue Netzbetreiber.` }) : null),
     h('p', { class: 'fineprint settings-fine', text: state.imported ? `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it. Importierte Werte bleiben auf diesem Gerät.` : `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
   page.append(body);
 }
@@ -3171,6 +3250,9 @@ async function boot() {
   startIntro();
   bindLogin();
   bindDashboard();
+
+  // nur für die Tests im Browser: der Text, der in ein Portal eingeschleust wird
+  if (PARAMS.has('demo')) window.__nbScoutScript = SCOUT_SCRIPT;
 
   if (PARAMS.has('demo') || PREVIEW) {
     if (PARAMS.get('period')) state.period = makePeriod(PARAMS.get('period'), PARAMS.get('date') ? new Date(PARAMS.get('date') + 'T00:00:00') : new Date());

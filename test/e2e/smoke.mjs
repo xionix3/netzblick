@@ -1430,6 +1430,117 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
   },
 });
 
+await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne Inhalte, erst ansehen, dann senden', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const script = await page.evaluate(() => window.__nbScoutScript);
+    check(typeof script === 'string' && script.length > 3000, 'der Text für das Portal fehlt');
+
+    // 1) Ein nachgebautes Portal mit Anmeldung über eine zweite Seite, Abrufen mit Token und einem CSV-Export
+    const portal = await browser.newPage();
+    const records = [];
+    const nav = [];
+    await portal.exposeFunction('nbRecord', (j) => { records.push(j); });
+    await portal.evaluateOnNewDocument(() => { window.NetzblickScout = { record: (j) => window.nbRecord(j) }; });
+    await portal.evaluateOnNewDocument(script);
+    portal.on('framenavigated', (f) => { if (f === portal.mainFrame()) nav.push(f.url()); });
+    const portalErrors = [];
+    portal.on('pageerror', (e) => portalErrors.push(e.message));
+    await portal.setRequestInterception(true);
+    const SECRET = 'GEHEIM';
+    const html = (body) => ({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><meta charset="utf-8"><body>${body}</body>` });
+    portal.on('request', (req) => {
+      const u = new URL(req.url());
+      if (u.host === 'portal.test' && u.pathname === '/') {
+        return req.respond(html(`<h1>Portal</h1><div id="out"></div><script>
+          window.done = (async () => {
+            if (!location.hash.includes('code=')) return 'login';
+            const h = { Authorization: 'Bearer ${SECRET}.token', 'X-Gateway-APIKey': '${SECRET}key' };
+            const zp = await (await fetch('/api/zaehlpunkte', { headers: h })).json();
+            const id = zp[0].zaehlpunkte[0].zaehlpunktnummer;
+            const w = await (await fetch('/api/zaehlpunkte/1234567/' + id + '/messwerte?datumVon=2026-12-01&datumBis=2026-12-02&wertetyp=QUARTER_HOUR', { headers: h })).json();
+            document.getElementById('out').textContent = w.zaehlwerke[0].messwerte.length + ' Werte für ' + zp[0].name;
+            await new Promise((res) => { const x = new XMLHttpRequest(); x.open('POST', '/api/profil'); x.setRequestHeader('Content-Type', 'application/json'); x.onloadend = res; x.send(JSON.stringify({ email: 'max@example.at', password: '${SECRET}pw' })); });
+            URL.createObjectURL(new Blob(['Kunde;Max Mustermann\\nDatum;Zeit von;Verbrauch [kWh]\\n01.12.2026;00:00;0,123\\n'], { type: 'text/csv' }));
+            await new Promise((r) => setTimeout(r, 150));
+            return 'ok';
+          })();
+        </script>`));
+      }
+      if (u.host === 'login.test') return req.respond(html('<form method="post" action="https://login.test/login-actions/authenticate?session_code=' + SECRET + 'sc&execution=' + SECRET + 'ex&client_id=portal"><input name="username"><input type="password" name="password"></form>'));
+      if (u.pathname === '/api/zaehlpunkte') return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify([{ geschaeftspartner: '1234567', name: 'Max Mustermann', zaehlpunkte: [{ zaehlpunktnummer: 'AT0010000000000000001000004711111', anlage: { typ: 'BEZUG' }, verbrauchsstelle: { strasse: 'Hauptstraße', ort: 'Wien' } }] }]) });
+      if (u.pathname.endsWith('/messwerte')) return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ zaehlwerke: [{ obisCode: '1-1:1.8.0', einheit: 'WH', messwerte: [1, 2, 3, 4].map((i) => ({ messwert: 100 + i, zeitVon: `2026-12-01T00:${String(i * 15 % 60).padStart(2, '0')}:00.000Z`, qualitaet: 'VAL' })) }] }) });
+      if (u.pathname === '/api/profil') return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ vorname: 'Max', iban: 'AT611904300234573201', access_token: SECRET + 'tok' }) });
+      return req.respond({ status: 404, contentType: 'text/plain', body: 'nicht da' });
+    });
+    await portal.goto('https://portal.test/', { waitUntil: 'load' });
+    const installed = await portal.evaluate(() => typeof window.__nbScoutFlush);
+    if (installed !== 'function') {
+      const why = await portal.evaluate((src) => { try { new Function(src)(); return `läuft erst beim zweiten Versuch (${typeof window.__nbScoutFlush})`; } catch (e) { return `${e.name}: ${e.message}`; } }, script);
+      await portal.close();
+      return [`der Mitschreiber läuft im Portal nicht: ${why} | Anfang: ${script.slice(0, 120)}`];
+    }
+    await portal.goto(`https://login.test/auth/realms/x/protocol/openid-connect/auth?client_id=portal&redirect_uri=${encodeURIComponent('https://portal.test/')}&response_type=code&scope=openid&state=${SECRET}st&nonce=${SECRET}no&code_challenge=${SECRET}cc&code_challenge_method=S256`, { waitUntil: 'load' });
+    await sleep(1000); // die Seite mit dem Anmeldeformular wird festgehalten
+    await portal.goto(`https://portal.test/#state=${SECRET}st&session_state=${SECRET}ss&code=${SECRET}code`, { waitUntil: 'load' });
+    const ran = await portal.evaluate(() => window.done);
+    const shown = await portal.$eval('#out', (el) => el.textContent);
+    check(ran === 'ok' && shown === '4 Werte für Max Mustermann', `das Portal wurde gestört: ${ran}, ${shown}, ${portalErrors.join(' | ')}`);
+    await portal.evaluate(() => window.__nbScoutFlush());
+    await sleep(200);
+    await portal.close();
+    const raw = records.join('\n');
+    check(records.length >= 5, `zu wenige Einträge: ${records.length}`);
+    check(!new RegExp(`${SECRET}|Mustermann|max@|4711|1234567|Hauptstra|AT6119|\\b10[1-4]\\b|0,123`).test(raw), `Inhalte im Mitschnitt: ${raw.slice(0, 600)}`);
+    check(/"obisCode":"1-1:1\.8\.0"/.test(raw) && /"einheit":"WH"/.test(raw) && /"qualitaet":"VAL"/.test(raw) && /"messwert":"int"/.test(raw) && /9999-99-99T99:99:99\.999Z/.test(raw), `Aufbau der Messwerte fehlt: ${raw.slice(0, 900)}`);
+    check(/wertetyp=QUARTER_HOUR/.test(raw) && /"authorization":"Bearer …"/.test(raw) && /"x-gateway-apikey":"…"/.test(raw), 'Abruf mit Kopfzeilen und Parametern fehlt');
+    check(/"file":\["Aaaaa;Aaa Aaaaaaaaaa","Datum;Zeit von;Verbrauch \[kWh\]","99\.99\.9999;99:99;9,999"\]/.test(raw), `Export-Datei fehlt oder ist nicht bereinigt: ${raw.slice(0, 300)}`);
+    check(/"fields":\["input:username","password:password"\]/.test(raw), 'Anmeldeformular (nur Feldnamen) fehlt');
+
+    // 2) In der App: erklären, öffnen, Bericht ansehen. Das Fenster des Portals ist hier durch den Mitschnitt von oben ersetzt.
+    await page.evaluate((recs, navs) => { window.__nbTestScout = async (opts) => { window.__nbScoutOpts = { url: opts.url, title: opts.title, script: opts.script.length }; return { records: recs, nav: navs }; }; }, records, nav);
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; localStorage.setItem('nb.settings', JSON.stringify(x)); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.evaluate((recs, navs) => { window.__nbTestScout = async (opts) => { window.__nbScoutOpts = { url: opts.url, title: opts.title, script: opts.script.length }; return { records: recs, nav: navs }; }; }, records, nav);
+    await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
+    check(/Portal erkunden/.test(await page.$eval('#impJoin', (el) => el.textContent)), 'Einstieg „Portal erkunden“ fehlt auf der Import-Seite');
+    await page.click('#impJoin');
+    await page.waitForFunction(() => !document.querySelector('#sheet').hidden && /Portal öffnen/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await sleep(400);
+    const intro = await page.$eval('#sheetBody', (el) => el.innerText);
+    check(/direkt an Wiener Netze/.test(intro) && /liest weder deine Eingaben noch dein Passwort/.test(intro) && /Messwerte, Zählpunktnummern, Namen/.test(intro), `Erklärung unvollständig: ${intro.slice(0, 300)}`);
+    check((await page.$eval('#sheetBody input[type=url]', (el) => el.value)) === 'https://smartmeter-web.wienernetze.at/', 'Adresse des Portals nicht vorausgefüllt');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-start.png` });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Portal öffnen/.test(b.textContent)).click());
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(m.text()); });
+    try {
+      await page.waitForFunction(() => /Mitgeschrieben/.test(document.querySelector('#sheetBody').innerText), { timeout: 8000 });
+    } catch {
+      return [...problems, `kein Bericht nach dem Schließen des Portals: ${(await page.$eval('#sheetBody', (el) => el.innerText)).slice(0, 300)} | ${pageErrors.join(' | ').slice(0, 400)}`];
+    }
+    await sleep(400);
+    const rep = await page.$eval('#sheetBody', (el) => el.innerText);
+    const opts = await page.evaluate(() => window.__nbScoutOpts);
+    check(opts && opts.url === 'https://smartmeter-web.wienernetze.at/' && opts.script > 3000, `Fenster nicht richtig geöffnet: ${JSON.stringify(opts)}`);
+    check(/Mitgeschrieben: 3 verschiedene Abrufe auf 3 Seiten, 1 Datei/.test(rep), `Zusammenfassung stimmt nicht: ${rep.slice(0, 200)}`);
+    check(!new RegExp(`${SECRET}|Mustermann|max@|4711|1234567`).test(rep), 'Inhalte im Bericht');
+    check(/client_id=portal/.test(rep) && /code_challenge_method=S256/.test(rep) && /state=…/.test(rep) && /"netzbetreiber": "Wiener Netze"/.test(rep), `Seitenfolge der Anmeldung fehlt: ${rep.slice(0, 500)}`);
+    check(/Per E-Mail senden/.test(rep) && /Kopieren/.test(rep) && /Verwerfen/.test(rep), 'Knöpfe zum Senden fehlen');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-bericht.png` });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Verwerfen/.test(b.textContent)).click());
+    await sleep(400);
+    await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
+});
+
 await browser.close();
 server.close();
 

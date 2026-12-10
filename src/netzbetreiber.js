@@ -16,7 +16,7 @@ export const LAND_NAMES = {
 
 /** Die Netzbereiche der E-Control mit ihrem Netzbetreiber (Netzentgelte, Umstellung auf den Leistungspreis) */
 export const OPERATORS = [
-  { id: 'burgenland', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
+  { id: 'burgenland', portal: 'https://smartmeter.netzburgenland.at/enview/enView.Portal/', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
   { id: 'wien', name: 'Wiener Netze', area: 'Wien', code: 'AT001000', land: 'wien', portal: 'https://smartmeter-web.wienernetze.at/', powerSince: '2028-01-01' },
   { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', portal: 'https://smartmeter.netz-noe.at/', powerSince: '2028-01-01' },
   { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', portal: 'https://eservice.netzooe.at/app/', powerSince: '2028-01-01' },

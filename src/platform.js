@@ -2,6 +2,7 @@
 // Android, iPhone: Capacitor. Windows, macOS, Linux: Tauri (src-tauri/src/main.rs). Sonst: Browser (nur Demo).
 import { Capacitor, CapacitorHttp, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { App } from '@capacitor/app';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -136,6 +137,56 @@ export async function shareFile(filename, text, mime, dialogTitle = 'Teilen') {
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ------------------------------------------------------------ Portal erkunden (Android und Desktop) */
+// Eigenes Fenster mit der Seite eines Netzbetreibers; ein eingeschleustes Skript notiert den Aufbau der Abrufe.
+// Android: PortalScoutPlugin.java. Desktop: scout_open und scout_finish in src-tauri/src/main.rs.
+const PortalScout = registerPlugin('PortalScout');
+export const scoutAvailable = (isNative && !isIOS) || isDesktop;
+let scoutEnd = null;
+
+/** Fenster öffnen und warten, bis die Testerin fertig ist → {records, nav} (records schon ohne Inhalte) */
+export async function scoutRun({ url, script, title, done }) {
+  if (isNative) {
+    const r = await PortalScout.open({ url, script, title, done });
+    return { records: r.records || [], nav: r.nav || [] };
+  }
+  await call('scout_open', { url, script });
+  return new Promise((resolve) => {
+    let over = false, unlisten = null;
+    const end = async () => {
+      if (over) return;
+      over = true;
+      scoutEnd = null;
+      if (unlisten) unlisten();
+      let r = { nav: [], data: null };
+      try { r = await call('scout_finish'); } catch { /* Fenster schon zu */ }
+      let records = [];
+      try {
+        if (r.data) records = JSON.parse(decodeURIComponent(escape(atob(r.data.replace(/-/g, '+').replace(/_/g, '/')))));
+      } catch { records = []; }
+      resolve({ records, nav: r.nav || [] });
+    };
+    scoutEnd = end;
+    // „Fertig“ im Fenster des Portals
+    listen('scout-done', end).then((u) => { unlisten = u; if (over) u(); });
+  });
+}
+
+/** Desktop: von Netzblick aus fertig machen (auch wenn das Fenster des Portals schon geschlossen wurde) */
+export function scoutStop() {
+  if (scoutEnd) scoutEnd();
+}
+
+/** Bericht übergeben. Android: E-Mail mit Anhang, Empfänger eingetragen. Sonst: Datei speichern oder teilen. → 'mail' | 'saved' */
+export async function sendReport({ to, subject, body, filename, text }) {
+  if (isNative && !isIOS) {
+    await PortalScout.sendMail({ to, subject, body, filename, text });
+    return 'mail';
+  }
+  await shareFile(filename, text, 'text/plain;charset=utf-8', subject);
+  return 'saved';
 }
 
 /* ------------------------------------------------------------ Startbildschirm-Widget (nur Android) */

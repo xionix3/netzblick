@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
@@ -192,12 +192,112 @@ fn is_internal(url: &tauri::Url) -> bool {
         || matches!(url.host_str(), Some("tauri.localhost") | Some("ipc.localhost"))
 }
 
+/* ------------------------------------------------------------------ Portal erkunden */
+// Eigenes Fenster mit der Seite eines Netzbetreibers. Die Testerin meldet sich dort selbst an. Ein eingeschleustes
+// Skript (src/erkundung.js) notiert den Aufbau der Abrufe und ersetzt alle Inhalte schon in der Seite. Am Ende
+// übergibt es seinen Stand über die Adresse netzblick-scout://done/<Daten>, die hier abgefangen wird.
+// Das Fenster hat keine Rechte in Netzblick (für fremde Seiten gibt es kein IPC) und läuft privat:
+// Cookies und Speicher sind nach dem Schließen weg.
+
+#[derive(Default)]
+struct Scout(Mutex<ScoutState>);
+
+#[derive(Default)]
+struct ScoutState {
+    nav: Vec<String>,
+    data: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ScoutResult {
+    nav: Vec<String>,
+    data: Option<String>,
+}
+
+fn scout_has_data(app: &tauri::AppHandle) -> bool {
+    let state = app.state::<Scout>();
+    let has = match state.0.lock() {
+        Ok(s) => s.data.is_some(),
+        Err(_) => true,
+    };
+    has
+}
+
+#[tauri::command]
+async fn scout_open(app: tauri::AppHandle, url: String, script: String) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url).map_err(|e| e.to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("Nur https-Adressen".into());
+    }
+    if let Some(old) = app.get_webview_window("scout") {
+        let _ = old.destroy();
+    }
+    {
+        let state = app.state::<Scout>();
+        let mut s = state.0.lock().map_err(|e| e.to_string())?;
+        s.nav.clear();
+        s.data = None;
+    }
+    let handle = app.clone();
+    WebviewWindowBuilder::new(&app, "scout", WebviewUrl::External(parsed))
+        .title("Netzblick: Portal erkunden")
+        .inner_size(1100.0, 820.0)
+        .incognito(true)
+        .initialization_script(script.as_str())
+        .on_navigation(move |u| {
+            let state = handle.state::<Scout>();
+            let done = {
+                let Ok(mut s) = state.0.lock() else {
+                    return true;
+                };
+                if u.scheme() == "netzblick-scout" {
+                    s.data = Some(u.path().trim_start_matches('/').to_string());
+                    true
+                } else {
+                    if s.nav.len() < 200 {
+                        s.nav.push(u.to_string());
+                    }
+                    false
+                }
+            };
+            if done {
+                let _ = handle.emit("scout-done", ());
+            }
+            !done
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn scout_finish(app: tauri::AppHandle) -> Result<ScoutResult, String> {
+    if let Some(w) = app.get_webview_window("scout") {
+        if !scout_has_data(&app) {
+            // die Seite bitten, ihren Stand zu übergeben, und kurz darauf warten
+            let _ = w.eval("try{window.__nbScoutFlush&&window.__nbScoutFlush()}catch(e){}");
+            for _ in 0..30 {
+                if scout_has_data(&app) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        let _ = w.destroy();
+    }
+    let state = app.state::<Scout>();
+    let mut s = state.0.lock().map_err(|e| e.to_string())?;
+    let result = ScoutResult { nav: std::mem::take(&mut s.nav), data: s.data.take() };
+    Ok(result)
+}
+
 fn main() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(PendingUpdate::default())
+        .manage(Scout::default())
         .manage(ki::Ki::default());
     if let Some(key) = UPDATER_PUBKEY.filter(|k| !k.trim().is_empty()) {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
@@ -285,6 +385,8 @@ fn main() {
             secret_remove,
             save_text_file,
             open_external,
+            scout_open,
+            scout_finish,
             update_check,
             update_install,
             ki::ki_status,

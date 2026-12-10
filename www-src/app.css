@@ -1173,3 +1173,10 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .mode-intro { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); align-items: center; }
 .mode-intro .with-geist { display: flex; align-items: center; gap: 8px; }
 .feedback .imp-report { white-space: pre-wrap; }
+.scout { display: grid; gap: 12px; }
+.scout-note { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.scout-report { max-height: 260px; }
+.scout > * { min-width: 0; }
+.scout .imp-report { max-width: 100%; }
+.scout-send { width: 100%; justify-content: center; }
+.scout-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

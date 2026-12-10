@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(KiPlugin.class);
+        registerPlugin(PortalScoutPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
