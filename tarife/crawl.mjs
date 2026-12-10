@@ -47,6 +47,7 @@ async function toPage(r, url, extra = {}) {
  * Quellen eines Lesers laden → [{url, text, html|null, pdf, label?, from?}]
  * Eine Quelle kann Links entdecken: {url, links: RegExp (auf Adresse oder Linktext), max} – dann kommen die
  * gefundenen Seiten (meist Preisblätter) dazu, mit label und from (Adresse der Übersicht).
+ * Mit then: {links, max, …} geht es eine Stufe weiter: Übersicht → Produktseiten → Preisblätter (via = Produktseite).
  */
 export async function loadPages(adapter, fetcher = null) {
   // Manche Lieferanten sperren in robots.txt alle Crawler, veröffentlichen ihre Preise aber für alle.
@@ -66,6 +67,12 @@ export async function loadPages(adapter, fetcher = null) {
       const re = s.links instanceof RegExp ? s.links : new RegExp(s.links, 'i');
       const found = linksOf(r.text, r.url).filter((l) => re.test(l.href) || re.test(l.label)).slice(0, s.max || 12);
       for (const l of found) {
+        // Zwei Stufen: die gefundene Seite ist selbst eine Übersicht (Produktseite), ihre Links sind die Preisblätter
+        if (s.then) {
+          const sub = { ...s.then, url: l.href, render: s.then.render ?? s.render, optional: true };
+          pages.push(...(await loadPages({ ...adapter, sources: [sub] }, custom ? fetcher : null)).map((x) => ({ ...x, via: l.href })));
+          continue;
+        }
         const x = await fetcher(l.href).catch((e) => ({ ok: false, status: e.message }));
         if (x.ok) pages.push(await toPage(x, l.href, { label: l.label, from: s.url }));
         else console.log(`  · nicht geladen (${x.status}): ${l.href}`);

@@ -20,7 +20,7 @@ export function parseDate(s) {
 export function validFrom(text) {
   // „Vertragsabschluss von Juli bis September 2026“ → Juli 2026
   text = String(text).replace(/von\s+([a-zäöü]+)\s+bis\s+[a-zäöü]+\s+(\d{4})/gi, '$1 $2');
-  const re = /(?:gültig|gilt|preise)\s+(?:österreichweit\s+|für\s+neukund\w*\s+)?(?:ab|seit|von|für\s+(?:kunden|verträge)?[^.\n]{0,40}?(?:vertragsabschluss|vertragsbeginn|abschluss|beginn)\s+(?:ab|im|von|vom|am)?)\s*(?:dem\s+)?([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*(?:[0-9]{4}|[0-9]{2}\b)|[0-9]{1,2}\.\s*[a-zäöü]+\.?\s+[0-9]{4}|[a-zäöü]+\.?\s+[0-9]{4})/i;
+  const re = /(?:gültig|gilt|preise)\s+(?:österreichweit\s+|für\s+neukund\w*\s+)?(?:ab|seit|von|für\s+(?:kunden|verträge)?[^.\n]{0,40}?(?:vertragsabschl(?:uss|üsse)|vertragsbeginn|abschluss|beginn)\s+(?:ab|im|von|vom|am)?)\s*(?:dem\s+)?([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*(?:[0-9]{4}|[0-9]{2}\b)|[0-9]{1,2}\.\s*[a-zäöü]+\.?\s+[0-9]{4}|[a-zäöü]+\.?\s+[0-9]{4})/i;
   const m = re.exec(text);
   return m ? parseDate(m[1]) : null;
 }

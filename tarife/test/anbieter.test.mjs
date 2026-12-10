@@ -108,3 +108,50 @@ test('Kitzbühel: Gebrauchsabgabe nicht im Preis; Feldkirch: Bestandskundenblatt
   const [f] = feldkirch.parse([{ url: 'f.pdf', pdf: true, text: fk }]);
   assert.deepEqual([f.ap, f.gp, f.newCustomers, f.validFrom], [12, 2, false, '2026-04-01']);
 });
+
+test('Energie Ried: Power+ ohne Rabatte, Spot mit Aufschlag vor dem Wort, gültig ab für Vertragsabschlüsse', async () => {
+  const { default: ried } = await import('../anbieter/energie-ried.mjs');
+  const power = 'INN4TLER Power+\nINN4TLER Power+ Zusatz\nGültig für Vertragsabschlüsse ab 01.01.2027\nProdukt: INN4TLER Power+ & INN4TLER Power+ Zusatz\n'
+    + 'Ihr Strompreis Energiepreis netto Energiepreis brutto\nArbeitspreis 10,00 Cent/kWh 12,00 Cent/kWh\n10 Gratisstromtage bei E-Mail Rechnung\nRabatte\n10 Gratisstromtage bei SEPA-Lastschrift\n'
+    + 'Rabattierter Arbeitspreis 9,45 Cent/kWh 11,34 Cent/kWh\nGrundpreis pro Zählpunkt 3,00 €/Monat 3,60 €/Monat\n3\nGrundpreis pro Zählpunkt Zusatztarif 1,50 €/Monat 1,80 €/Monat\n'
+    + 'Preisgarantie\nDauer der Preisgarantie: bis 31.12.2027\nVertragsdauer: unbefristet; Bindungsfrist: bis 31.12.2027\nMahngebühren\nErste Mahnung 4,50';
+  const spot = 'SPOTPREISMODELL\nINN4TLER POWER SPOT\nGültig für Vertragsabschlüsse ab 01.12.2026\nder sich aufgrund der Spotmarktpreise viertelstündlich ändert.\n2\nnetto brutto\n'
+    + '+ 1,50 Cent/kWh + 1,80 Cent/kWh\nAufschlag\nGrundpreis pro Zählpunkt 5,00 €/Monat 6,00 €/Monat\nBei E-Mail Rechnung -1,00 €/Monat -1,20 €/Monat\nRabatte\nBei SEPA-Lastschrift -1,00 €/Monat -1,20 €/Monat\nBindungsfrist: keine';
+  const r = ried.parse([
+    { url: 'p.pdf', pdf: true, text: power },
+    { url: 'tipps.pdf', pdf: true, text: 'Energiespartipps\nStandby vermeiden' },
+    { url: 's.pdf', pdf: true, text: spot },
+    { url: 'seite', pdf: false, text: power },
+  ]);
+  assert.deepEqual(r.map((t) => [t.id, t.kind, t.ap ?? t.ct, t.gp, t.validFrom, t.bindung]), [
+    ['power-plus', 'fixed', 12, 3.6, '2027-01-01', 12],
+    ['inn4tler-power-spot', 'dynamic', 1.8, 6, '2026-12-01', 0],
+  ]);
+  assert.equal(r[0].ap1, undefined); // der Rabatt hängt an E-Mail-Rechnung und SEPA, nicht am ersten Jahr
+  assert.match(r[0].note, /Preisgarantie und Bindung bis 31\.12\.2027; mit E-Mail-Rechnung und SEPA 11,34 ct \(20 Gratisstromtage\)/);
+  assert.equal(r[1].interval, 15);
+  assert.match(r[1].note, /1,20 € im Monat weniger/);
+  // altes Blatt: Aufschlag nach dem Wort, Grundpreis in eigenen Zeilen
+  const old = ried.parse([{ url: 'alt.pdf', pdf: true, text: 'INN4TLER POWER SPOT\nAufschlag\n+ 1,50 + 1,80\nGrundpreis\n5,00\n6,00\nstündlich' }]);
+  assert.deepEqual([old[0].ct, old[0].gp, old[0].interval], [1.8, 6, 60]);
+});
+
+test('Quellen in zwei Stufen: Übersicht → Produktseiten → Preisblätter', async () => {
+  const { loadPages } = await import('../crawl.mjs');
+  const site = {
+    'https://x.test/preise': '<a href="/produkt/power-27">A</a><a href="/produkt/sonne-27">B</a><a href="/produkt/power-spot"></a>',
+    'https://x.test/produkt/power-27': '<a href="/media/power.pdf">Preisblatt</a><a href="/media/tipps.pdf">Tipps</a>',
+    'https://x.test/produkt/power-spot': '<a href="/media/weg.pdf">Preisblatt Spot</a>',
+    'https://x.test/media/power.pdf': 'PDF',
+  };
+  const asked = [];
+  const fetcher = async (u) => { asked.push(u); return site[u] != null ? { ok: true, status: 200, url: u, pdf: false, text: site[u] } : { ok: false, status: 404, url: u }; };
+  const pages = await loadPages({ id: 't', sources: [{ url: 'https://x.test/preise', links: /power/i, linksOnly: true, then: { links: /preisblatt/i, linksOnly: true } }] }, fetcher);
+  assert.deepEqual(pages.map((p) => [p.url, p.via, p.label]), [['https://x.test/media/power.pdf', 'https://x.test/produkt/power-27', 'Preisblatt']]);
+  assert.ok(!asked.includes('https://x.test/produkt/sonne-27') && !asked.includes('https://x.test/media/tipps.pdf'));
+});
+
+test('gültig ab: „für Vertragsabschlüsse ab“', () => {
+  assert.equal(validFrom('Kleinunternehmen bis maximal 100.000 kWh;\nGültig für Vertragsabschlüsse ab 01.01.2027\nKontaktdaten'), '2027-01-01');
+  assert.equal(validFrom('gültig für Verträge mit Vertragsabschluss ab 1.7.2026'), '2026-07-01');
+});

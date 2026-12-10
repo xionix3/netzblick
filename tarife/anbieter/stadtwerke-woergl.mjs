@@ -1,4 +1,6 @@
-// Stadtwerke Wörgl: stromFIX28 (mit günstigerem Sommerpreis) und stromREGIONAL.
+// Stadtwerke Wörgl: alle Produktblätter „strom…“ aus dem Downloadcenter, derzeit stromREGIONAL und stromGRUNDVERSORGUNG.
+// stromFIX28 (mit günstigerem Sommerpreis) steht seit 9. 12. 2026 nicht mehr dort; ein Nachfolger käme von selbst dazu.
+// stromSONNE ist ein Einspeisetarif und hat keine Arbeitspreis-Zeile.
 import { findPrices } from '../lib/text.mjs';
 import { validFrom } from '../lib/sheet.mjs';
 
