@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-09T18:16:12.055Z",
+ "updated": "2026-12-10T08:27:21.329Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -458,7 +458,7 @@
    "name": "Energie Ried",
    "web": "https://www.energie-ried.at/index.php/start/strom-privat/strompreise-privat",
    "areas": null,
-   "lastOk": "2026-12-06"
+   "lastOk": "2026-12-10"
   },
   "erste-energie": {
    "id": "erste-energie",
@@ -5223,12 +5223,27 @@
      ],
      "src": "https://www.energie-ried.at/media/attachments/2026/07/01/tarifblatt_inn4tler_power_spot1.pdf",
      "from": "2026-12-02",
+     "to": "2026-12-09"
+    },
+    {
+     "gp": 6,
+     "ct": 1.79,
+     "pct": 0,
+     "interval": 15,
+     "bindung": 0,
+     "seen": [
+      "2026-12-10",
+      "2026-12-10"
+     ],
+     "validFrom": "2026-12-01",
+     "src": "https://www.energie-ried.at/media/attachments/2026/12/07/inn4tler-power-spot.pdf",
+     "from": "2026-12-10",
      "to": null
     }
    ],
    "eco": true,
    "note": "1,20 € im Monat weniger je für E-Mail-Rechnung und SEPA",
-   "lastObs": "2026-12-06"
+   "lastObs": "2026-12-10"
   },
   "rz-oekostrom/fixtarif": {
    "id": "rz-oekostrom/fixtarif",
@@ -5353,7 +5368,7 @@
   "energie-ried/power-plus": {
    "id": "energie-ried/power-plus",
    "supplier": "energie-ried",
-   "name": "Power+26",
+   "name": "INN4TLER Power+",
    "kind": "fixed",
    "periods": [
     {
@@ -5379,12 +5394,25 @@
      ],
      "src": "https://www.energie-ried.at/media/attachments/2026/10/29/preisblatt_power26.pdf",
      "from": "2026-12-03",
+     "to": "2026-12-31"
+    },
+    {
+     "ap": 17.76,
+     "gp": 4.2,
+     "bindung": 12,
+     "seen": [
+      "2026-12-10",
+      "2026-12-10"
+     ],
+     "validFrom": "2027-01-01",
+     "src": "https://www.energie-ried.at/media/attachments/2026/12/07/inn4tler-power.pdf",
+     "from": "2027-01-01",
      "to": null
     }
    ],
    "eco": true,
-   "note": "Preisgarantie und Bindung bis 31.01.2027; mit bis zu 150 Gratistagen (E-Mail-Rechnung, SEPA, Bindung) 13,19 ct",
-   "lastObs": "2026-12-06"
+   "note": "Preisgarantie und Bindung bis 31.12.2027; mit E-Mail-Rechnung und SEPA 16,79 ct (20 Gratisstromtage)",
+   "lastObs": "2026-12-10"
   },
   "erste-energie/e1-spotter-flexible": {
    "id": "erste-energie/e1-spotter-flexible",

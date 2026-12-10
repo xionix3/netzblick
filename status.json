@@ -1,7 +1,7 @@
 {
- "date": "2026-12-09",
- "ok": 62,
- "failed": 1,
+ "date": "2026-12-10",
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -42,10 +42,6 @@
    "ok": true,
    "tariffs": 3,
    "problems": []
-  },
-  "energie-ried": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
   },
   "energie-steiermark": {
    "ok": true,
@@ -315,6 +311,11 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
+   "problems": []
+  },
+  "energie-ried": {
+   "ok": true,
+   "tariffs": 2,
    "problems": []
   }
  },
