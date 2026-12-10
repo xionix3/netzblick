@@ -43,6 +43,11 @@
    "tariffs": 3,
    "problems": []
   },
+  "energie-ried": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "energie-steiermark": {
    "ok": true,
    "tariffs": 3,
@@ -311,11 +316,6 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
-   "problems": []
-  },
-  "energie-ried": {
-   "ok": true,
-   "tariffs": 2,
    "problems": []
   }
  },
