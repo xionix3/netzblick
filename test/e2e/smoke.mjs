@@ -953,7 +953,7 @@ await scenario('Darstellung: Hell, Dunkel, wie System über die Symbole im Menü
   },
 });
 
-await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), nur Netz Burgenland verfügbar', {
+await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), Netz Burgenland direkt, die anderen mit Datei', {
   query: '&period=month',
   actions: async (page) => {
     if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
@@ -986,7 +986,18 @@ await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), nur Netz Burgenl
       inp.dispatchEvent(new Event('input'));
       return { all, hits };
     });
-    await page.evaluate(() => document.querySelector('#opList .op--soon').click());
+    // ein kleiner Netzbetreiber führt zum Datei-Import, „Ändern“ zurück zur Auswahl
+    const file = await page.evaluate(async () => {
+      const count = document.querySelectorAll('#opList .op--file').length;
+      [...document.querySelectorAll('#opSmall .op--file')].find((b) => /Wels/.test(b.textContent)).click();
+      await new Promise((r) => setTimeout(r, 200));
+      const res = { count, shown: !document.getElementById('impBox').hidden, name: document.getElementById('impName').textContent, form: !document.getElementById('loginForm').hidden };
+      document.getElementById('impChange').click();
+      await new Promise((r) => setTimeout(r, 200));
+      return { ...res, back: !document.getElementById('opPick').hidden && document.getElementById('impBox').hidden };
+    });
+    // was gar nicht geht (EDA), bleibt grau und sagt warum
+    await page.evaluate(() => document.querySelector('#opPick .op--soon').click());
     await sleep(200);
     const msg = await page.evaluate(() => (document.getElementById('opMsg').hidden ? '' : document.getElementById('opMsg').textContent));
     await page.evaluate(() => document.querySelector('#opList .op--ready').click());
@@ -996,7 +1007,8 @@ await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), nur Netz Burgenl
       expect(again.total >= 13, `zu wenige Netzbetreiber: ${again.total}`),
       expect(small.all > 100 && small.hits.length === 1 && /Wels/.test(small.hits[0]), `kleine Netzbetreiber: ${small.all}, Suche: ${small.hits.join(', ')}`),
       expect(again.ready.length === 1 && again.ready[0] === 'Netz Burgenland', `verfügbar: ${again.ready.join(', ')}`),
-      expect(/noch nicht angebunden/.test(msg), `kein Hinweis beim grauen Netzbetreiber: ${msg}`),
+      expect(file.count >= 12 && file.shown && /Wels/.test(file.name) && !file.form && file.back, `Datei-Import beim kleinen Netzbetreiber: ${JSON.stringify(file)}`),
+      expect(msg.length > 20, `kein Hinweis beim grauen Eintrag: ${msg}`),
       expect(form.shown && form.op === 'Netz Burgenland', 'Anmeldeformular nach der Wahl fehlt'),
     ];
   },
@@ -1276,6 +1288,146 @@ await scenario('Anmeldeseite nach „Demo beenden“', {
     await page.evaluate(() => { document.querySelector('#heroValue').textContent = 'x'; }); // Summen-Prüfung gilt hier nicht
   },
   checks: async (s, page) => [expect(await page.$eval('#login', (el) => !el.hidden), 'Anmeldeseite nicht sichtbar'), expect(/von geister-it/.test(s.text), 'Marke auf der Anmeldeseite fehlt')],
+});
+
+await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten, beenden', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const dir = await mkdtemp(resolve(tmpdir(), 'netzblick-import-'));
+    const p2 = (n) => String(n).padStart(2, '0');
+    // 30 Tage Viertelstundenwerte im November 2026, wie ein Export „Datum; Zeit von; Zeit bis; Verbrauch“
+    let csv = 'Datum;Zeit von;Zeit bis;Verbrauch [kWh]\n';
+    for (let d = 1; d <= 30; d++) for (let q = 0; q < 96; q++) {
+      const h = Math.floor(q / 4), m = (q % 4) * 15, e = (q + 1) % 96;
+      const v = 0.05 + (h >= 18 && h < 21 ? 0.4 : h >= 7 && h < 9 ? 0.2 : 0) + (d % 7) * 0.003;
+      csv += `${p2(d)}.11.2026;${p2(h)}:${p2(m)}:00;${p2(Math.floor(e / 4))}:${p2((e % 4) * 15)}:00;${v.toFixed(3).replace('.', ',')}\n`;
+    }
+    const good = resolve(dir, 'Verbrauch_2026-11.csv');
+    const bad = resolve(dir, 'Rechnung_4711.csv');
+    const more = resolve(dir, 'Verbrauch_2026-12.csv');
+    await writeFile(good, csv);
+    await writeFile(bad, 'Kunde;Max Mustermann\nRechnung;4711\nBetrag;123,45\nOrt;Wien\n');
+    await writeFile(more, 'Messzeitpunkt;Verbrauch (kWh)\n' + Array.from({ length: 96 * 2 }, (_, i) => { const t = new Date(2026, 11, 1, 0, (i + 1) * 15); return `${p2(t.getDate())}.${p2(t.getMonth() + 1)}.${t.getFullYear()} ${p2(t.getHours())}:${p2(t.getMinutes())};0,100`; }).join('\n'));
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    const text = () => page.evaluate(() => document.body.innerText);
+    const visible = (sel) => page.evaluate((x) => { const el = document.querySelector(x); return !!el && !el.hidden && el.offsetParent !== null; }, sel);
+    const waitDash = () => page.waitForFunction(() => !document.querySelector('#dash').hidden && document.querySelector('#heroValue')?.textContent.trim().length > 1 && !document.body.classList.contains('is-loading'), { timeout: 20000 });
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    // Fehler im Programm zählen auch während dieser Schritte
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) problems.push(`Konsolenfehler: ${m.text()}`); });
+    // Datei wählen wie ein Mensch: auf den Knopf tippen, im Dateidialog die Datei nehmen
+    const upload = async (label, file) => {
+      const [chooser] = await Promise.all([
+        page.waitForFileChooser({ timeout: 8000 }),
+        page.evaluate((t) => [...document.querySelectorAll('button')].find((b) => b.offsetParent !== null && b.textContent.trim() === t).click(), label),
+      ]);
+      await chooser.accept([file]);
+    };
+
+    // ohne gewählten Netzbetreiber starten: Auswahl, Wiener Netze führt zum Datei-Import
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    const pick = await text();
+    check(/Netz Burgenland\s+Burgenland\s+Anmelden/.test(pick) && /Wiener Netze\s+Wien\s+Mit Datei/.test(pick), `Auswahl zeigt nicht „Anmelden“ und „Mit Datei“: ${pick.slice(0, 300)}`);
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
+    const box = await page.$eval('#impBox', (el) => el.innerText);
+    check(/Mit einer Datei aus dem Portal starten/.test(box) && /Im Portal von Wiener Netze anmelden/.test(box) && /bleibt auf deinem Gerät/.test(box), `Import-Seite unvollständig: ${box.slice(0, 300)}`);
+    check(!(await visible('#loginForm')) && !(await visible('#user')), 'Anmeldefelder sind beim Datei-Import sichtbar');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-start.png`, fullPage: true });
+
+    // eine Datei ohne Messwerte: Erklärung und der Aufbau ohne Inhalte, nichts wird gesendet
+    await upload('Datei auswählen', bad);
+    await page.waitForFunction(() => !document.querySelector('#impMsg').hidden, { timeout: 8000 });
+    const fail = await page.$eval('#impMsg', (el) => el.innerText);
+    check(/keine Verbrauchswerte erkannt/.test(fail) && /Per E-Mail senden/.test(fail), `Hinweis bei unlesbarer Datei fehlt: ${fail.slice(0, 200)}`);
+    check(!/Mustermann|4711|123,45/.test(fail) && /aaaaa;aaa aaaaaaaaaa/.test(fail), `Bericht zeigt Inhalte der Datei: ${fail.slice(0, 400)}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-fehler.png`, fullPage: true });
+
+    // die richtige Datei: die App öffnet sich im letzten Monat mit Werten
+    await upload('Datei auswählen', good);
+    await waitDash();
+    // wie bei jeder Ersteinrichtung fragt Netzblick nach der Ansicht
+    await page.waitForFunction(() => document.querySelector('.mode-card') && !document.querySelector('#sheet').hidden, { timeout: 8000 });
+    await sleep(400);
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(700);
+    const dash = await page.evaluate(() => ({ title: document.querySelector('#periodTitle').textContent, hero: document.querySelector('#heroValue').textContent, text: document.body.innerText, nav: [...document.querySelectorAll('.nav-item[data-nav]')].map((b) => b.dataset.nav) }));
+    check(/November 2026/.test(dash.title), `nicht im Monat der Datei: ${dash.title}`);
+    check(/\d/.test(dash.hero) && !/^0\b/.test(dash.hero.trim()), `keine Summe aus der Datei: ${dash.hero}`);
+    check(!dash.nav.includes('billing') && !dash.nav.includes('account') && dash.nav.includes('costs') && dash.nav.includes('settings'), `Menü passt nicht zum Import: ${dash.nav.join(',')}`);
+    check(/Werte aus deinen importierten Dateien/.test(dash.text) && /nicht von Wiener Netze/.test(dash.text), 'Fußzeile nennt den Import nicht');
+    check(!/\bnull\b|undefined|NaN/.test(dash.text), 'null/undefined/NaN auf der Startseite nach dem Import');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-verbrauch.png` });
+
+    // Kosten: Hinweis, dass die Netzentgelte noch von Netz Burgenland stammen
+    await openMenuItem(page, 'costs');
+    await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
+    await sleep(500);
+    const costs = await page.$eval('#pageBody', (el) => el.innerText);
+    check(/Netzkosten noch nicht für Wiener Netze/.test(costs), `Hinweis zu den Netzkosten fehlt: ${costs.slice(0, 200)}`);
+    check(!/\bnull\b|undefined|NaN/.test(costs), 'null/undefined/NaN auf der Kostenseite');
+    // die übrigen Auswertungen laufen mit den importierten Werten, ohne Kundenportal
+    for (const [id, title] of [['savings', 'Sparen'], ['power', 'Leistung'], ['tariff', 'Strompreis'], ['spot', 'Börsenpreis'], ['geist', 'Frag den Geist'], ['info', 'Info']]) {
+      await openMenuItem(page, id);
+      await page.waitForFunction((t) => document.querySelector('#pageTitle').textContent === t, { timeout: 8000 }, title);
+      await sleep(1500);
+      const body = await page.$eval('#pageBody', (el) => el.innerText);
+      check(body.trim().length > 80, `Seite ${title} ist leer`);
+      const m = /\bnull\b|undefined|NaN/.exec(body);
+      check(!m, `null/undefined/NaN auf der Seite ${title}: …${body.slice(Math.max(0, (m || {}).index - 60), ((m || {}).index || 0) + 40)}…`);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-${id}.png`, fullPage: true });
+    }
+
+    // Einstellungen: weitere Datei (Zeitpunkt am Ende des Intervalls) ergänzt die Werte
+    await openMenuItem(page, 'settings');
+    await page.waitForFunction(() => /Importierte Dateien/.test(document.querySelector('#pageBody').innerText), { timeout: 8000 });
+    const before = await page.$eval('#pageBody', (el) => el.innerText);
+    check(/2\.880 Werte, die neuesten vom 30\.11\.2026/.test(before), `Stand des Imports fehlt: ${before.slice(0, 300)}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-einstellungen.png` });
+    await upload('Weitere Datei importieren', more);
+    await page.waitForFunction(() => /3\.072 Werte, die neuesten vom 02\.12\.2026/.test(document.querySelector('#pageBody')?.innerText || ''), { timeout: 15000 });
+
+    // Feedback: eigener Text, darunter Version und Art des Geräts, sonst nichts
+    await page.evaluate(() => [...document.querySelectorAll('.nav-item')].find((b) => /Feedback geben/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#sheet').hidden && document.querySelector('.feedback-text'), { timeout: 5000 });
+    await sleep(400);
+    const fb = await page.$eval('#sheetBody', (el) => el.innerText);
+    check(/Netzblick \S+, Web/.test(fb) && /Netzbetreiber: Wiener Netze, Datenquelle: Datei-Import/.test(fb) && /Seite: Einstellungen/.test(fb), `Angaben zum Feedback fehlen: ${fb.slice(0, 400)}`);
+    check(!/Mozilla|AppleWebKit|AT00\d/.test(fb), `Feedback enthält die Kennung des Browsers oder einen Zählpunkt: ${fb.slice(0, 400)}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/feedback.png` });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Per E-Mail senden/.test(b.textContent)).click());
+    await sleep(200);
+    check(/Schreib zuerst ein paar Worte/.test(await page.$eval('#sheetBody', (el) => el.innerText)), 'leeres Feedback wird nicht abgefangen');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+
+    // neu laden: die importierten Werte sind noch da
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await waitDash();
+    check(/Dezember 2026/.test(await page.$eval('#periodTitle', (el) => el.textContent)), 'nach dem Neustart nicht beim neuesten Monat');
+
+    // Import beenden: nachfragen, löschen, zurück zur Auswahl
+    if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
+    await page.evaluate(() => [...document.querySelectorAll('.nav-item')].find((b) => /Import beenden/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#sheet').hidden && /Löschen und beenden/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await sleep(350);
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Löschen und beenden/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#login').hidden && !document.querySelector('#opPick').hidden, { timeout: 8000 });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    check(await visible('#opPick'), 'nach dem Beenden startet die App nicht mit der Auswahl');
+    const left = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('netzblick-import', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').count(); q.onsuccess = () => res(q.result); }; r.onerror = () => res(-1); }));
+    check(left === 0, `importierte Werte nicht gelöscht: ${left} Einträge`);
+
+    // aufräumen für die nächsten Szenarien
+    await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
 });
 
 await browser.close();

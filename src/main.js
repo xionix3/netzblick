@@ -10,7 +10,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -29,7 +29,9 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
-import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen } from './netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
+import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
+import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
 import { loadFeedinMarket } from './feedin-page.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
@@ -139,7 +141,9 @@ function showLogin(message) {
   const err = $('loginError');
   if (message) { err.textContent = message; err.hidden = false; } else err.hidden = true;
   // Wer noch keinen Netzbetreiber gewählt hat, sieht zuerst die Auswahl
+  const chosen = operatorById(state.settings.operator);
   if (!message && !operatorChosen(state.settings)) showOperatorPicker();
+  else if (chosen && !chosen.ready && !PREVIEW) showImportBox(chosen, message);
   else showLoginForm();
 }
 
@@ -147,16 +151,18 @@ function showLogin(message) {
 function showOperatorPicker() {
   const msg = $('opMsg');
   msg.hidden = true;
+  // ready: direkte Anmeldung. Alle anderen Netzbetreiber: vorerst über eine Datei aus ihrem Portal. why: gar nicht möglich.
   const item = (o, why) => {
     const ready = !!o.ready;
+    const file = !ready && !why && !PREVIEW;
     const btn = h('button', {
       type: 'button',
-      class: `op ${ready ? 'op--ready' : 'op--soon'}${ready && state.settings.operator === o.id ? ' is-on' : ''}`,
-      'aria-disabled': ready ? null : 'true',
-      'aria-describedby': ready ? null : 'opMsg',
-    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Auswählen' : 'kommt später' }));
+      class: `op ${ready ? 'op--ready' : file ? 'op--file' : 'op--soon'}${ready && state.settings.operator === o.id ? ' is-on' : ''}`,
+      'aria-disabled': ready || file ? null : 'true',
+      'aria-describedby': ready || file ? null : 'opMsg',
+    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Anmelden' : file ? 'Mit Datei' : 'kommt später' }));
     btn.addEventListener('click', () => {
-      if (!ready) {
+      if (!ready && !file) {
         msg.textContent = why || `${o.name} ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`;
         msg.hidden = false;
         btn.closest('li').append(msg); // direkt unter dem angetippten Eintrag
@@ -164,6 +170,7 @@ function showOperatorPicker() {
       }
       state.settings.operator = o.id;
       saveSettings(state.settings);
+      if (file) { showImportBox(o); return; }
       showLoginForm();
       $('user').focus();
     });
@@ -171,7 +178,7 @@ function showOperatorPicker() {
   };
   $('opList').replaceChildren(...OPERATORS.map((o) => item(o)));
   // rund 110 kleine Netzbetreiber: aufklappbar, mit Suche nach Name oder Bundesland
-  const small = SMALL_OPERATORS.map((o) => ({ o, key: `${o.name} ${o.area}`.toLowerCase(), li: item(o, `${o.name} (${o.area}) ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`) }));
+  const small = SMALL_OPERATORS.map((o) => ({ o, key: `${o.name} ${o.area}`.toLowerCase(), li: item(o) }));
   const filter = () => {
     const q = $('opSearch').value.trim().toLowerCase();
     $('opSmall').replaceChildren(...small.filter((x) => !q || x.key.includes(q)).map((x) => x.li));
@@ -182,6 +189,8 @@ function showOperatorPicker() {
   $('opFuture').replaceChildren(...FUTURE_SOURCES.map((x) => item(x, `${x.name}: ${x.why}. Netzblick bekommt dafür später eine eigene Anbindung.`)));
   $('opPick').hidden = false;
   $('loginForm').hidden = true;
+  $('impBox').hidden = true;
+  $('loginFine').hidden = false;
   $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
 }
 
@@ -191,20 +200,165 @@ function showLoginForm() {
   $('loginLead').textContent = `Deine Smart-Meter-Daten von ${o.name}, übersichtlich auf Handy, Tablet und Computer.`;
   $('loginFine').textContent = `Inoffizielle App von geister-it, nicht von ${o.name} und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von ${o.name}.`;
   $('opPick').hidden = true;
+  $('impBox').hidden = true;
+  $('loginFine').hidden = false;
   $('loginForm').hidden = false;
 }
 
-async function doLogin(username, password, { remember, demo = false, silent = false, kp = null } = {}) {
+/* ---- Datei-Import: für Netzbetreiber, bei denen sich Netzblick noch nicht selbst anmelden kann */
+const PROJECT_MAIL = 'patrick-schloegl@gmx.at';
+let importStore = null;
+let importLeftover = null;
+async function getImportStore() {
+  if (!importStore) importStore = await new ImportStore(deviceBackend()).open();
+  return importStore;
+}
+
+const IMPORT_WHY = {
+  xlsx: 'Das ist eine Excel-Datei. Netzblick liest CSV-Dateien: Wähle im Portal beim Herunterladen „CSV“. Gibt es das nicht, öffne die Datei in Excel und speichere sie als „CSV (Trennzeichen-getrennt)“.',
+  xls: 'Das ist eine Excel-Datei. Netzblick liest CSV-Dateien: Wähle im Portal beim Herunterladen „CSV“. Gibt es das nicht, öffne die Datei in Excel und speichere sie als „CSV (Trennzeichen-getrennt)“.',
+  pdf: 'Das ist ein PDF. Netzblick braucht die Verbrauchswerte als CSV-Datei. Im Portal heißt das meist „Export“ oder „Download“.',
+  'too-coarse': 'Die Datei enthält Monats- oder Jahreswerte. Wähle beim Herunterladen Viertelstundenwerte oder Tageswerte.',
+};
+
+/** Dateien lesen und auswerten → [{name, ok, reason, text, result}] */
+async function readImportFiles(files) {
+  const out = [];
+  for (const f of files) {
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      const kind = binaryKind(buf);
+      if (kind) { out.push({ name: f.name, ok: false, reason: kind }); continue; }
+      const text = decodeBytes(buf);
+      const result = analyse(text);
+      out.push({ name: f.name, ok: result.ok, reason: result.reason, text, result });
+    } catch {
+      out.push({ name: f.name, ok: false, reason: 'unreadable' });
+    }
+  }
+  return out;
+}
+
+/** Kurz, was in einer Datei gefunden wurde */
+function importSummary(result) {
+  const i = result.info;
+  const grid = i.interval === 900 ? 'Viertelstundenwerte' : i.interval === 1800 ? 'Halbstundenwerte' : i.interval === 3600 ? 'Stundenwerte' : 'Tageswerte';
+  const feed = result.meters.some((m) => m.flows.feedin);
+  const use = result.meters.some((m) => m.flows.consumption);
+  const what = use && feed ? 'Verbrauch und Einspeisung' : feed ? 'Einspeisung' : 'Verbrauch';
+  return `${num(i.count, 0)} ${grid} (${what}) von ${dateNum(new Date(i.from))} bis ${dateNum(new Date(i.to - 1))}`;
+}
+
+/** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
+function importReportBox(file, operator) {
+  const report = formatReport(file.text || '', file.result || { ok: false, reason: file.reason }, { name: file.name, lines: 10 });
+  const full = `Netzbetreiber: ${operator ? operator.name : 'unbekannt'}\nNetzblick ${APP_VERSION}\n${report}`;
+  const pre = h('pre', { class: 'imp-report', tabindex: '0', text: full });
+  const box = h('div', { class: 'imp-help' },
+    h('p', { text: 'Hilf mit, dass Netzblick diese Datei lesen lernt: Schick uns ihren Aufbau. Das ist alles, was gesendet wird. Buchstaben und Ziffern sind ersetzt, es sind keine Messwerte, keine Zählpunktnummer und kein Name dabei.' }),
+    pre,
+    h('div', { class: 'btn-row' },
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Aufbau einer Exportdatei (${operator ? operator.name : 'Netzbetreiber unbekannt'})`)}&body=${encodeURIComponent(full.slice(0, 1800))}`) }, icon('mail'), 'Per E-Mail senden'),
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(full); toast('Kopiert'); } catch { toast('Kopieren ging nicht. Markiere den Text und kopiere ihn von Hand.'); } } }, 'Kopieren')));
+  fillIcons(box);
+  return box;
+}
+
+/**
+ * Gewählte Dateien übernehmen. meterId: Zähler für Dateien ohne Zählpunktnummer (null = neuer Zähler)
+ * → {added, files: [gelesene], failed: [nicht gelesene]}
+ */
+async function takeImportFiles(files, operator, { meterId } = {}) {
+  const store = await getImportStore();
+  const read = await readImportFiles(files);
+  let added = 0;
+  let target = meterId !== undefined ? meterId : (store.meta.meters[0] || {}).id || null;
+  for (const f of read.filter((x) => x.ok)) {
+    const r = await store.add(f.result, { meterId: target, operator: operator ? operator.id : null });
+    added += r.added;
+    if (!target) target = r.meters[0]; // mehrere Dateien ohne Zählpunktnummer gehören zum selben Zähler
+  }
+  return { added, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
+}
+
+function importFailText(f) {
+  return IMPORT_WHY[f.reason] || 'In dieser Datei hat Netzblick keine Verbrauchswerte erkannt.';
+}
+
+function showImportBox(o, message) {
+  $('impName').textContent = o.name;
+  $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
+  $('impLead').textContent = `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
+  $('impSteps').replaceChildren(
+    h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
+    h('li', { text: 'Dort die Verbrauchswerte als CSV-Datei herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte über einen möglichst langen Zeitraum.' }),
+    h('li', { text: 'Die Datei hier auswählen.' }));
+  const msg = $('impMsg');
+  msg.replaceChildren();
+  msg.hidden = true;
+  if (message) { msg.append(h('p', { class: 'form-error', text: message })); msg.hidden = false; }
+  $('impJoin').textContent = `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
+  $('impJoin').onclick = () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
+  $('impPick').onclick = () => $('impFile').click();
+  $('impFile').onchange = async () => {
+    const files = [...$('impFile').files];
+    $('impFile').value = '';
+    if (!files.length) return;
+    const btn = $('impPick');
+    btn.disabled = true;
+    btn.textContent = 'Datei wird gelesen …';
+    msg.replaceChildren();
+    msg.hidden = true;
+    try {
+      const res = await takeImportFiles(files, o);
+      if (res.files.length) { await startImport(); return; }
+      for (const f of res.failed) {
+        msg.append(h('p', { class: 'form-error', text: `${res.failed.length > 1 ? `${f.name}: ` : ''}${importFailText(f)}` }));
+        if (f.text) msg.append(importReportBox(f, o));
+      }
+      msg.hidden = false;
+    } catch (e) {
+      console.error(e);
+      msg.append(h('p', { class: 'form-error', text: 'Die Datei konnte nicht gelesen werden. Versuch es noch einmal.' }));
+      msg.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Datei auswählen';
+    }
+  };
+  $('opPick').hidden = true;
+  $('loginForm').hidden = true;
+  $('loginFine').hidden = true;
+  $('impBox').hidden = false;
+}
+
+/** Sitzung mit den importierten Werten beginnen */
+async function startImport() {
+  const store = await getImportStore();
+  state.facts = null; // Hinweise des Ratgebers gehören zu den alten Werten
+  await doLogin('import', 'import', { imp: store });
+}
+
+async function doLogin(username, password, { remember, demo = false, silent = false, kp = null, imp = null } = {}) {
   state.demo = demo;
+  state.imported = !!imp;
   useDemoCatalog(demo);
-  state.api = new PortalApi(demo ? demoHttp : http);
+  // imp: Speicher mit importierten Dateien. Er beantwortet dieselben Anfragen wie das Portal.
+  state.api = new PortalApi(demo ? demoHttp : imp ? importHttp(imp, { displayName: `Datei-Import (${chosenOperator(state.settings).name})` }) : http);
   const accounts = await state.api.login(username, password);
   state.accounts = accounts;
-  state.store = new DataStore(state.api);
+  state.store = new DataStore(state.api, { cache: !imp });
   state.spot = new SpotStore(demo ? demoHttp : http);
   state.zoneStores = {};
-  if (!demo) {
-    if (!state.settings.operator) { state.settings.operator = currentOperator(state.settings).id; saveSettings(state.settings); }
+  if (imp) {
+    state.settings.source = 'import';
+    saveSettings(state.settings);
+    // Exportdateien enden oft vor Wochen: beim letzten Monat mit Werten beginnen
+    if (imp.lastData) state.period = makePeriod('month', new Date(imp.lastData - 1));
+  } else if (!demo) {
+    if (state.settings.source) { delete state.settings.source; saveSettings(state.settings); }
+    // nach einem Datei-Import für ein anderes Netz: die Anmeldung gehört zu einem angebundenen Netzbetreiber
+    if (state.settings.operator !== currentOperator(state.settings).id) { state.settings.operator = currentOperator(state.settings).id; saveSettings(state.settings); }
     if (remember) {
       await secure.set('username', username).catch(() => {});
       await secure.set('password', password).catch(() => {});
@@ -265,12 +419,23 @@ function bindLogin() {
   });
   $('demoBtn').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
   $('opDemo').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
+  $('impDemo').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
   $('opChange').addEventListener('click', () => showOperatorPicker());
+  $('impChange').addEventListener('click', () => showOperatorPicker());
 }
 
 async function logout() {
   closeSheet();
   closeNav();
+  if (state.imported) {
+    // Import beenden: die importierten Werte gehen mit, danach steht wieder die Auswahl des Netzbetreibers da
+    await (await getImportStore()).clear().catch(() => {});
+    delete state.settings.source;
+    delete state.settings.operator;
+    saveSettings(state.settings);
+    state.imported = false;
+    state.period = makePeriod('month', new Date());
+  }
   for (const k of ['username', 'password', 'kpUser', 'kpPass']) await secure.remove(k).catch(() => {});
   try { localStorage.removeItem('nb.accounts'); } catch { /* */ }
   cacheClear();
@@ -297,7 +462,7 @@ function cognitoIdToken(api) {
 
 async function setupKp() {
   const mode = state.settings.kundenportal;
-  if (mode === 'off' || !state.api) { state.kp = null; return null; }
+  if (mode === 'off' || !state.api || state.imported) { state.kp = null; return null; }
   const kp = new KundenportalApi(state.demo ? demoHttp : http);
   if (mode === 'own') {
     let creds = state.kpCreds;
@@ -324,7 +489,7 @@ async function setupKp() {
 
 /** Daten aus dem Kundenportal laden (einmal pro Sitzung, außer force) */
 function ensureKp({ force = false } = {}) {
-  if (state.settings.kundenportal === 'off' || !state.api) return Promise.resolve(null);
+  if (state.settings.kundenportal === 'off' || !state.api || state.imported) return Promise.resolve(null);
   if (state.kpData && !force) return Promise.resolve(state.kpData);
   if (state.kpPromise) return state.kpPromise;
   state.kpPromise = (async () => {
@@ -374,6 +539,67 @@ const NAV = [
   { id: 'info', label: 'Info', icon: 'info' },
 ];
 let navMark = null;
+
+// Datei-Import: Abrechnung, Anlagen, Gemeinschaft, Störung, Kontakt und Konto kommen aus den Portalen von Netz Burgenland
+const NAV_PORTAL_ONLY = new Set(['billing', 'plants', 'community', 'outage', 'contact', 'account']);
+function navItems() {
+  if (!state.imported) return NAV;
+  const list = NAV.filter((it) => !NAV_PORTAL_ONLY.has(it.id));
+  // keine Trennlinie am Anfang, am Ende oder doppelt
+  return list.filter((it, i) => !it.sep || (i > 0 && i < list.length - 1 && !list[i - 1].sep));
+}
+
+/** Abmelden; beim Datei-Import vorher fragen, weil die importierten Werte mitgehen */
+function askLogout() {
+  if (!state.imported) { logout(); return; }
+  closeNav();
+  openSheet('Import beenden', h('div', { class: 'whatsnew' },
+    h('p', { text: 'Die importierten Werte werden von diesem Gerät gelöscht. Deine Dateien bleiben, wo sie sind, du kannst sie jederzeit wieder importieren.' }),
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Abbrechen'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => logout() }, 'Löschen und beenden'))));
+}
+
+/* ---- Feedback: in eigenen Worten schreiben, was nicht passt. Geht als E-Mail an das Projekt, ohne Server. */
+function feedbackContext() {
+  const source = state.demo ? 'Demo' : state.imported ? 'Datei-Import' : state.api ? 'Anmeldung' : 'nicht angemeldet';
+  const lines = [
+    `Netzblick ${APP_VERSION}, ${deviceInfo()}`,
+    `Netzbetreiber: ${operatorChosen(state.settings) ? chosenOperator(state.settings).name : 'noch nicht gewählt'}, Datenquelle: ${source}`,
+    `Seite: ${state.api ? (state.page === 'usage' ? 'Verbrauch' : PAGE_TITLES[state.page] || state.page) : 'Anmeldung'}, Ansicht: ${isSimple() ? 'einfach' : 'ausführlich'}`,
+  ];
+  return lines.join('\n');
+}
+
+function openFeedback() {
+  const text = h('textarea', { class: 'input feedback-text', rows: '6', maxlength: '1500', placeholder: 'Was passt nicht, was fehlt, was läuft falsch?', 'aria-label': 'Dein Feedback' });
+  const ctxText = feedbackContext();
+  const withCtx = h('input', { type: 'checkbox', checked: '' });
+  const pre = h('pre', { class: 'imp-report', text: ctxText });
+  withCtx.addEventListener('change', () => { pre.hidden = !withCtx.checked; });
+  const err = h('p', { class: 'form-error', role: 'alert', hidden: '' });
+  const message = () => `${text.value.trim()}${withCtx.checked ? `\n\n--\n${ctxText}` : ''}`;
+  const send = () => {
+    if (!text.value.trim()) { err.textContent = 'Schreib zuerst ein paar Worte.'; err.hidden = false; text.focus(); return; }
+    openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent('Netzblick: Feedback')}&body=${encodeURIComponent(message())}`);
+    closeSheet();
+    toast('Dein E-Mail-Programm öffnet sich. Dort noch auf Senden tippen.');
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(message()); toast('Kopiert'); } catch { toast('Kopieren ging nicht.'); }
+  };
+  const body = h('div', { class: 'whatsnew feedback' },
+    h('p', { text: 'Schreib in deinen Worten, was dir aufgefallen ist. Die Nachricht geht als E-Mail an geister-it. Du siehst sie in deinem E-Mail-Programm, bevor sie abgeht.' }),
+    text,
+    h('label', { class: 'check-row' }, withCtx, h('span', { text: 'Version und Art des Geräts mitsenden. Das hilft beim Nachstellen. Messwerte, Zählpunkt und Zugangsdaten sind nie dabei.' })),
+    pre,
+    err,
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: copy }, 'Kopieren'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: send }, icon('mail'), 'Per E-Mail senden')));
+  openSheet('Feedback geben', body);
+  setTimeout(() => text.focus(), 350);
+}
 
 /* ---- Ansicht: einfach (das Wichtigste) oder ausführlich (alle Auswertungen). Bestandsnutzer bleiben ausführlich. */
 const isSimple = () => state.settings.mode === 'simple';
@@ -451,7 +677,7 @@ function buildNav() {
   nav.append(
     h('div', { class: 'nav-brand' }, navMark,
       h('div', { class: 'nav-brand-text' }, h('span', { class: 'nav-name', text: 'Netzblick' }), h('span', { class: 'nav-by', text: 'von geister-it' }))),
-    h('ul', { class: 'nav-list', role: 'list' }, ...NAV.map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true', 'data-x': it.x ? '' : null }) : h('li', { 'data-x': it.x ? '' : null, 'data-pv': it.pv ? '' : null },
+    h('ul', { class: 'nav-list', role: 'list' }, ...navItems().map((it) => it.sep ? h('li', { class: 'nav-sep', 'aria-hidden': 'true', 'data-x': it.x ? '' : null }) : h('li', { 'data-x': it.x ? '' : null, 'data-pv': it.pv ? '' : null },
       h('button', {
         type: 'button', class: 'nav-item', 'data-nav': it.id,
         onclick: () => { if (it.sheet) { closeNav(); openSettings(); } else goto(it.id); },
@@ -461,7 +687,8 @@ function buildNav() {
       h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav()), themeSeg()),
       h('div', { class: 'nav-switch' }, hintsSwitch()),
       isDesktop && DONATE.length ? h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => goto('info') }, icon('coffee'), h('span', { text: 'Kaffee spendieren' })) : null,
-      h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: logout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
+      h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => { closeNav(); openFeedback(); } }, icon('mail'), h('span', { text: 'Feedback geben' })),
+      h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: askLogout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
       h('p', { class: 'nav-version', text: `Version ${APP_VERSION}` })),
   );
   syncNav();
@@ -476,9 +703,9 @@ function syncNav() {
   });
   const acc = state.accounts[0];
   const u = $('navUser');
-  if (u) u.textContent = state.demo ? 'Demo mit Beispieldaten' : acc ? `Angemeldet als ${acc.displayName || acc.email || ''}` : '';
+  if (u) u.textContent = state.demo ? 'Demo mit Beispieldaten' : state.imported ? (acc ? acc.displayName : 'Datei-Import') : acc ? `Angemeldet als ${acc.displayName || acc.email || ''}` : '';
   const lo = $('navLogout');
-  if (lo) lo.textContent = state.demo ? 'Demo beenden' : 'Abmelden';
+  if (lo) lo.textContent = state.demo ? 'Demo beenden' : state.imported ? 'Import beenden' : 'Abmelden';
 }
 
 const navPermanent = () => window.matchMedia('(min-width: 1024px) and (min-height: 560px)').matches;
@@ -561,6 +788,10 @@ function pageCtx() {
   };
 }
 
+/** Läuft die Sitzung in einem Netz, dessen Netzentgelte Netzblick noch nicht kennt? */
+const foreignGrid = () => !!state.imported && chosenOperator(state.settings).id !== 'burgenland';
+const FOREIGN_GRID_TEXT = () => `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${chosenOperator(state.settings).name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
+
 function renderPage() {
   if (state.page === 'usage') return;
   const body = $('pageBody');
@@ -569,6 +800,10 @@ function renderPage() {
   const ctx = pageCtx();
   const helper = pageHelper(state.page);
   if (helper) body.append(helper);
+  if (foreignGrid() && ['costs', 'savings', 'power', 'tariff'].includes(state.page)) {
+    body.append(h('div', { class: 'notice notice--quiet notice--page' }, icon('info'),
+      h('div', { class: 'notice-text' }, h('b', { text: `Netzkosten noch nicht für ${chosenOperator(state.settings).name}` }), h('span', { text: FOREIGN_GRID_TEXT() }))));
+  }
   const fn = { settings: renderSettingsPage, geist: renderGeistPage, power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
   fillIcons(body);
@@ -1135,7 +1370,7 @@ function chatView({ conv, compact = false, onNav = null, onChange = null, here =
       if (btn) btn.remove();
       const m = conv.msgs.find((x) => x.text === text && x.ki);
       if (m) { m.text = 'Antwort ausgeblendet.'; m.ki = false; storeConv(conv); }
-      Promise.resolve(openExternal(`mailto:patrick-schloegl@gmx.at?subject=${encodeURIComponent('Netzblick: KI-Antwort melden')}&body=${encodeURIComponent(body)}`)).catch(() => {});
+      Promise.resolve(openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent('Netzblick: KI-Antwort melden')}&body=${encodeURIComponent(body)}`)).catch(() => {});
     } }, 'Antwort melden');
     return b;
   };
@@ -1491,6 +1726,8 @@ function showWhatsNew() {
     return true;
   }
   const items = [
+    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der CSV-Datei aus seinem Portal. Die direkte Anmeldung folgt.'],
+    ['mail', 'Feedback geben: im Menü ganz unten. Schreib, was nicht passt oder fehlt.'],
     ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
     ['bars', 'Tarife mit Preiszonen nach Uhrzeit, etwa smartTIMES oder Tag-/Nachttarife. Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone.'],
     ['sun', 'Einspeisetarife im Vergleich: OeMAG und über 30 Abnehmer, gerechnet mit deiner Einspeisung.'],
@@ -1511,7 +1748,7 @@ function showWhatsNew() {
  * über alle Verbrauchs-Zählpunkte. Aus dem Zwischenspeicher, sonst eine Abfrage je Zählpunkt. Nicht in der Demo.
  */
 async function updateWidgetData() {
-  if (state.demo || !isNative || isIOS) return;
+  if (state.demo || state.imported || !isNative || isIOS) return;
   const mps = state.mps.filter((m) => m.flows.consumption);
   if (!mps.length) return;
   // für den Abruf im Hintergrund (Widget holt selbst, wenn „Angemeldet bleiben“ aktiv ist)
@@ -1568,7 +1805,7 @@ async function loadReadings() {
 function renderHeader() {
   const mps = selectedMps();
   const names = state.settings.meterNames;
-  const demo = state.demo ? ', Demo' : '';
+  const demo = state.demo ? ', Demo' : state.imported ? ', Datei-Import' : '';
   if (mps.length > 1) {
     const all = mps.length === state.mps.length;
     $('meterName').textContent = all ? 'Alle Zählpunkte' : `${mps.length} von ${state.mps.length} Zählpunkten`;
@@ -2494,9 +2731,11 @@ function renderFoot(d) {
   f.textContent = '';
   const parts = [];
   if (stats.last) parts.push(`Letzter Messwert: ${dateTime(stats.last)} Uhr.`);
-  parts.push(`Geladen um ${time(v.loadedAt)} Uhr${state.demo ? ' (Demo-Daten)' : ''}.`);
+  if (state.imported) parts.push('Werte aus deinen importierten Dateien. Neuere Werte kommen mit der nächsten Datei (Einstellungen).');
+  else parts.push(`Geladen um ${time(v.loadedAt)} Uhr${state.demo ? ' (Demo-Daten)' : ''}.`);
   f.append(h('p', { text: parts.join(' ') }));
-  f.append(h('p', { text: 'Netzblick ist eine inoffizielle App von geister-it und zeigt die Daten aus den Portalen von Netz Burgenland.' }));
+  if (foreignGrid()) f.append(h('p', { text: FOREIGN_GRID_TEXT() }));
+  f.append(h('p', { text: state.imported ? `Netzblick ist eine inoffizielle App von geister-it, nicht von ${chosenOperator(state.settings).name}.` : 'Netzblick ist eine inoffizielle App von geister-it und zeigt die Daten aus den Portalen von Netz Burgenland.' }));
 }
 
 /* ================================================================ Sheets */
@@ -2734,7 +2973,8 @@ function renderSettingsPage(page) {
       hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
       h('p', { class: 'settings-label', text: 'Darstellung' }),
       h('div', { class: 'seg seg--small seg--theme' }, ...themeBtns)),
-    panel('Namen der Zählpunkte', 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
+    state.imported ? importPanel(panel) : null,
+    panel('Namen der Zählpunkte', state.imported ? 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus der Datei. Gespeichert wird beim Verlassen des Felds.' : 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
       ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el))),
     h('div', { id: 'settings-geist' }),
     panel('Geist und Ratgeber', 'Hinweise aus deinen Daten: Tarifwechsel, auslaufender Neukundenpreis, Grundlast, Leistungsspitzen, PV. Nur Wichtiges zeigt Hinweise mit großer Wirkung, Alles auch kleine Tipps. Gerechnet wird auf dem Gerät.',
@@ -2742,8 +2982,64 @@ function renderSettingsPage(page) {
     panel('KI-Chat', null, kiSettingsBox({ heading: false })),
     panel('Kosten', 'Preis deines Lieferanten und die Erinnerung an Rabatt oder Bindung stehen auf der Seite „Strompreis“. Netzkosten, Steuern und Abgaben rechnet Netzblick selbst.',
       h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => goto('tariff') }, icon('euro'), 'Strompreis öffnen'))),
-    h('p', { class: 'fineprint settings-fine', text: `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
+    panel('Feedback', 'Etwas passt nicht, fehlt oder läuft falsch? Schreib es uns in deinen Worten.',
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openFeedback() }, icon('mail'), 'Feedback geben'))),
+    h('p', { class: 'fineprint settings-fine', text: state.imported ? `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it. Importierte Werte bleiben auf diesem Gerät.` : `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
   page.append(body);
+}
+
+/** Einstellungen beim Datei-Import: was importiert ist, weitere Dateien, Aufbau einer nicht gelesenen Datei senden */
+function importPanel(panel) {
+  const store = importStore;
+  const o = chosenOperator(state.settings);
+  const facts = [];
+  if (store) {
+    facts.push(`${num(store.count, 0)} Werte, die neuesten vom ${dateNum(new Date(store.lastData - 1))}.`);
+    if (store.coarsest > 900) facts.push('Die Datei enthält Stundenwerte. Lastspitzen sind deshalb Mittel über eine Stunde und fallen niedriger aus als echte Viertelstundenwerte.');
+    else if (!store.coarsest) facts.push('Die Datei enthält Tageswerte. Für Lastspitzen und den Tagesverlauf braucht es Viertelstundenwerte.');
+  }
+  const out = h('div', { class: 'imp-msg', role: 'status', hidden: '' });
+  const showFailed = (failed) => {
+    for (const f of failed) {
+      out.append(h('p', { class: 'form-error', text: `${f.name}: ${importFailText(f)}` }));
+      if (f.text) out.append(importReportBox(f, o));
+    }
+    out.hidden = !out.childNodes.length;
+  };
+  // Dateien, die beim letzten Import nicht gelesen wurden (die Seite wurde danach neu aufgebaut)
+  if (importLeftover) { showFailed(importLeftover); importLeftover = null; }
+  const input = h('input', { type: 'file', multiple: '', hidden: '' });
+  let target; // undefined: zum ersten Zähler, null: neuer Zähler
+  input.addEventListener('change', async () => {
+    const files = [...input.files];
+    input.value = '';
+    if (!files.length) return;
+    out.replaceChildren(h('p', { text: 'Datei wird gelesen …' }));
+    out.hidden = false;
+    try {
+      const res = await takeImportFiles(files, o, target === null ? { meterId: null } : {});
+      out.replaceChildren();
+      showFailed(res.failed);
+      if (res.files.length) {
+        toast(res.added ? `${num(res.added, 0)} neue Werte importiert` : 'Diese Werte waren schon importiert');
+        if (res.failed.length) importLeftover = res.failed;
+        await startImport();
+        goto('settings');
+      }
+    } catch (e) {
+      console.error(e);
+      out.replaceChildren(h('p', { class: 'form-error', text: 'Die Datei konnte nicht gelesen werden. Versuch es noch einmal.' }));
+    }
+  });
+  const pick = (t) => { target = t; input.click(); };
+  return panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
+    ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
+    input,
+    h('div', { class: 'btn-row' },
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => pick(null) }, 'Datei für einen weiteren Zähler'),
+      o.portal ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
+    out);
 }
 
 /* ================================================================ CSV */
@@ -2896,6 +3192,16 @@ async function boot() {
     await doLogin('demo', 'demo', { demo: true });
     if (PARAMS.get('page')) goto(PARAMS.get('page'));
     if (PARAMS.has('menu')) openNav();
+    return;
+  }
+
+  if (state.settings.source === 'import') {
+    // zuletzt mit importierten Dateien gearbeitet: dort weitermachen
+    try {
+      const store = await getImportStore();
+      if (!store.empty) { await startImport(); return; }
+    } catch (e) { console.error(e); }
+    showLogin();
     return;
   }
 

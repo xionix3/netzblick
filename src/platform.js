@@ -16,6 +16,17 @@ export const isDesktop = typeof window !== 'undefined' && !!window.__TAURI_INTER
 /** App oder Desktop-Programm: echte Anmeldung möglich */
 export const isApp = isNative || isDesktop;
 
+/**
+ * Grobe Angabe zum Gerät für Rückmeldungen: Plattform, Version des Betriebssystems und der Web-Ansicht.
+ * Bewusst nicht die ganze Kennung des Browsers, nur was zum Nachstellen eines Fehlers nötig ist.
+ */
+export function deviceInfo(ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '') {
+  const where = isDesktop ? 'Desktop' : isIOS ? 'iPhone' : isNative ? 'Android' : 'Web';
+  const os = (/Android [\d.]+/.exec(ua) || /Windows NT [\d.]+/.exec(ua) || /Mac OS X [\d_.]+/.exec(ua) || /iPhone OS [\d_]+/.exec(ua) || /Linux/.exec(ua) || [''])[0].replace(/_/g, '.');
+  const engine = (/(?:Chrome|Edg|Firefox)\/\d+/.exec(ua) || /Version\/\d+/.exec(ua) || [''])[0].replace('Version/', 'Safari/').replace('/', ' ');
+  return [where, os, engine].filter(Boolean).join(', ');
+}
+
 /** Tauri-Befehl aufrufen; Fehler kommen als Text und werden zu Error */
 async function call(cmd, args) {
   try { return await invoke(cmd, args); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }

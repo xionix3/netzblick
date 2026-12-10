@@ -1,5 +1,6 @@
 // Österreichische Stromnetzbetreiber: die Netzbereiche der E-Control und alle kleinen Netzbetreiber (Stand 2.12.2026).
 // ready: Netzblick kann sich dort anmelden und die Daten holen (mit echtem Konto getestet).
+// portal: Adresse des Portals für Kundinnen und Kunden (dort lädt man die Datei für den Import herunter).
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
 // Recherche zu Portalen und Schnittstellen: netzblick-intern/NETZBETREIBER.md
 //
@@ -16,18 +17,18 @@ export const LAND_NAMES = {
 /** Die Netzbereiche der E-Control mit ihrem Netzbetreiber (Netzentgelte, Umstellung auf den Leistungspreis) */
 export const OPERATORS = [
   { id: 'burgenland', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
-  { id: 'wien', name: 'Wiener Netze', area: 'Wien', code: 'AT001000', land: 'wien', powerSince: '2028-01-01' },
-  { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', powerSince: '2028-01-01' },
-  { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', powerSince: '2028-01-01' },
+  { id: 'wien', name: 'Wiener Netze', area: 'Wien', code: 'AT001000', land: 'wien', portal: 'https://smartmeter-web.wienernetze.at/', powerSince: '2028-01-01' },
+  { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', portal: 'https://smartmeter.netz-noe.at/', powerSince: '2028-01-01' },
+  { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', portal: 'https://eservice.netzooe.at/app/', powerSince: '2028-01-01' },
   { id: 'linz', name: 'LINZ NETZ', area: 'Linz', code: 'AT003100', land: 'ooe', powerSince: '2028-01-01' },
   { id: 'salzburg', name: 'Salzburg Netz', area: 'Salzburg', code: 'AT004000', land: 'salzburg', powerSince: '2027-10-01' },
-  { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', powerSince: '2028-01-01' },
-  { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', powerSince: '2028-01-01' },
-  { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', powerSince: '2027-07-01' },
+  { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', portal: 'https://portal.e-netze.at/', powerSince: '2028-01-01' },
+  { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', portal: 'https://webportal.stromnetz-graz.at/', powerSince: '2028-01-01' },
+  { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', portal: 'https://services.kaerntennetz.at/meinPortal/', powerSince: '2027-07-01' },
   { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', powerSince: '2028-01-01' },
-  { id: 'tirol', name: 'TINETZ', area: 'Tirol', code: 'AT005000', land: 'tirol', powerSince: '2028-01-01' },
+  { id: 'tirol', name: 'TINETZ', area: 'Tirol', code: 'AT005000', land: 'tirol', portal: 'https://netzkundenportal.tinetz.at/', powerSince: '2028-01-01' },
   { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', code: 'AT005100', land: 'tirol', powerSince: '2028-01-01' },
-  { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', code: 'AT006000', land: 'vorarlberg', powerSince: '2028-01-01' },
+  { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', code: 'AT006000', land: 'vorarlberg', portal: 'https://webportal.vorarlbergnetz.at/', powerSince: '2028-01-01' },
 ].map((o) => ({ ...o, bereich: o.id }));
 
 /**
@@ -181,3 +182,6 @@ export function currentOperator(settings) {
 
 /** Hat jemand schon gewählt (oder ist schon angemeldet gewesen)? Dann gleich zur Anmeldung */
 export const operatorChosen = (settings) => !!(settings && operatorById(settings.operator));
+
+/** Netzbetreiber der laufenden Sitzung, auch wenn er (noch) nur über den Datei-Import geht */
+export const chosenOperator = (settings) => operatorById(settings && settings.operator) || operatorById(DEFAULT_OPERATOR);

@@ -5,6 +5,18 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.19.0] – 2026-12-10
+
+### Neu
+- **Datei-Import für alle anderen Netzbetreiber:** Wer nicht bei Netz Burgenland ist, wählt seinen Netzbetreiber und startet mit der CSV-Datei aus dessen Portal. Netzblick erkennt Trennzeichen, Kopfzeile, Datum und Uhrzeit (auch „von/bis“, Zeitpunkt am Ende des Intervalls, neueste Zeile zuerst, Zeitumstellung), Verbrauch und Einspeisung, kWh, Wh und kW, Viertelstunden-, Stunden- und Tageswerte, mehrere Zählpunkte und reine Zählerstände. Die Werte bleiben auf dem Gerät.
+- Weitere Dateien ergänzen die Werte (Einstellungen, „Importierte Dateien“), auch für einen zweiten Zähler. „Import beenden“ löscht sie wieder.
+- Liest Netzblick eine Datei nicht, zeigt es den **Aufbau der Datei ohne Inhalte** (Buchstaben und Ziffern ersetzt) und bietet an, ihn per E-Mail zu schicken. Erst ansehen, dann selbst senden.
+- **Feedback geben:** im Menü ganz unten und in den Einstellungen. Eigener Text, auf Wunsch mit Version und Art des Geräts, geht als E-Mail an geister-it. Keine Messwerte, kein Zählpunkt, keine Zugangsdaten.
+- Bei den Netzbetreibern mit Datei-Import steht der Link zum jeweiligen Portal und ein Aufruf, beim Testen der direkten Anmeldung zu helfen.
+
+### Geändert
+- Beim Datei-Import zeigt das Menü nur, was ohne die Portale von Netz Burgenland geht. Auf „Kosten“, „Sparen“, „Leistung“ und „Strompreis“ steht der Hinweis, dass Netzentgelte und Abgaben noch mit den Werten von Netz Burgenland gerechnet sind.
+
 ## [1.18.0] – 2026-12-08
 
 ### Geändert

@@ -24,7 +24,7 @@
         <p id="loginLead" class="login-lead">Deine Smart-Meter-Daten von Netz Burgenland, übersichtlich auf Handy, Tablet und Computer.</p>
         <div id="opPick" class="op-pick" hidden>
           <h2 class="op-title">Wer ist dein Netzbetreiber?</h2>
-          <p class="hint">Steht auf deiner Stromrechnung. Die grauen Netzbetreiber kommen später dazu.</p>
+          <p class="hint">Steht auf deiner Stromrechnung. Bei Netz Burgenland meldest du dich direkt an. Bei allen anderen startest du vorerst mit einer Datei aus dem Portal deines Netzbetreibers.</p>
           <ul id="opList" class="op-list"></ul>
           <details id="opMore" class="op-more">
             <summary class="op-sub">Stadtwerke und kleine Netzbetreiber</summary>
@@ -71,6 +71,22 @@
           <button id="loginBtn" class="btn btn--primary" type="submit">Anmelden</button>
           <button id="demoBtn" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
         </form>
+        <div id="impBox" class="form imp" hidden>
+          <div class="op-chosen">
+            <span class="op-chosen-label">Netzbetreiber</span>
+            <b id="impName"></b>
+            <button id="impChange" class="link-btn" type="button">Ändern</button>
+          </div>
+          <h2 class="op-title">Mit einer Datei aus dem Portal starten</h2>
+          <p id="impLead" class="imp-lead"></p>
+          <ol id="impSteps" class="imp-steps"></ol>
+          <input id="impFile" type="file" multiple hidden />
+          <button id="impPick" class="btn btn--primary" type="button">Datei auswählen</button>
+          <div id="impMsg" class="imp-msg" role="status" hidden></div>
+          <p class="fineprint">Die Datei bleibt auf deinem Gerät. Netzblick lädt sie nirgends hoch.</p>
+          <button id="impJoin" class="link-btn imp-join" type="button"></button>
+          <button id="impDemo" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
+        </div>
         <p id="loginFine" class="fineprint">Inoffizielle App von geister-it, nicht von Netz Burgenland und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von Netz Burgenland.</p>
       </div>
     </section>

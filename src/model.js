@@ -90,27 +90,30 @@ export function firstDataDate(mps, flow) {
 const stableAfter = 3 * 86400000; // Zeiträume, die >3 Tage zurückliegen, ändern sich praktisch nicht mehr
 
 export class DataStore {
-  constructor(api, { offline = false } = {}) {
+  constructor(api, { offline = false, cache = true } = {}) {
     this.api = api;
     this.offline = offline;
     this.pending = new Map();
+    // importierte Dateien liegen schon auf dem Gerät: nicht noch einmal zwischenspeichern
+    this.get = cache ? cacheGet : () => null;
+    this.put = cache ? cachePut : () => {};
   }
 
   async fetchSeries(mp, reg, from, to, timeParameter, { force = false } = {}) {
     const key = `${mp.id}|${reg.id}|${timeParameter}|${from.getTime()}|${to.getTime()}`;
     const stable = Date.now() - to.getTime() > stableAfter;
     const maxAge = stable ? 30 * 86400000 : 20 * 60000;
-    let hit = cacheGet(key, maxAge);
+    let hit = this.get(key, maxAge);
     // Lückenhafte Tages- oder Monatswerte nicht 30 Tage festhalten, sondern nach 6 Stunden neu fragen
     const effFrom = reg.start > from ? reg.start : from;
     const effTo = reg.end < to ? reg.end : to;
-    if (hit && hit.fresh && stable && timeParameter !== 'original' && effFrom < effTo && missingBuckets(hit.value, effFrom, effTo, timeParameter) > 0) hit = cacheGet(key, 6 * 3600000);
+    if (hit && hit.fresh && stable && timeParameter !== 'original' && effFrom < effTo && missingBuckets(hit.value, effFrom, effTo, timeParameter) > 0) hit = this.get(key, 6 * 3600000);
     if (hit && (hit.fresh || this.offline) && !force) return hit.value;
     if (this.pending.has(key)) return this.pending.get(key);
     const p = this.api
       .series({ accountId: mp.accountId, meterPointId: mp.id, valueId: reg.id, type: reg.type, from, to, timeParameter })
       .then((pts) => {
-        cachePut(key, pts);
+        this.put(key, pts);
         return pts;
       })
       .catch((e) => {
@@ -194,7 +197,7 @@ export class DataStore {
     const q = mp.flows[flow] && mp.flows[flow].q15;
     if (!q) return null;
     const key = `reading|${mp.id}|${q.id}`;
-    const hit = cacheGet(key, 30 * 60000);
+    const hit = this.get(key, 30 * 60000);
     if (hit && (hit.fresh || this.offline)) return hit.value && { reading: hit.value.reading, t: new Date(hit.value.t) };
     try {
       const to = addDays(startOfDay(new Date()), 1);
@@ -203,7 +206,7 @@ export class DataStore {
       let last = null;
       for (const p of pts) if (p.r != null && p.v != null) last = p;
       const val = last ? { reading: last.r, t: last.t.getTime() + QUARTER_MS } : null;
-      cachePut(key, val);
+      this.put(key, val);
       return val && { reading: val.reading, t: new Date(val.t) };
     } catch {
       return hit && hit.value ? { reading: hit.value.reading, t: new Date(hit.value.t) } : null;
@@ -217,11 +220,11 @@ export class DataStore {
     if (start >= to) return null;
     const key = `max|${mp.id}|${f.q15.id}|${start.getTime()}|${to.getTime()}`;
     const stable = Date.now() - to.getTime() > stableAfter;
-    const hit = cacheGet(key, stable ? 30 * 86400000 : 20 * 60000);
+    const hit = this.get(key, stable ? 30 * 86400000 : 20 * 60000);
     if (hit && (hit.fresh || this.offline)) return hit.value && { ...hit.value, t: new Date(hit.value.t) };
     try {
       const r = await this.api.maxPower({ accountId: mp.accountId, meterPointId: mp.id, valueId: f.q15.id, type: f.q15.type, from: start, to });
-      cachePut(key, r && { kw: r.kw, t: r.t.getTime(), s: r.s });
+      this.put(key, r && { kw: r.kw, t: r.t.getTime(), s: r.s });
       return r;
     } catch (e) {
       if (hit) return hit.value && { ...hit.value, t: new Date(hit.value.t) };

@@ -229,6 +229,21 @@ h1, h2, h3, p { margin: 0; }
 .op--soon .op-name { font-weight: 500; }
 .op--soon .op-state { color: var(--muted); }
 .op:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.op--file .op-state { color: var(--ink-2); }
+.imp { display: grid; gap: 12px; }
+.imp-lead { color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.imp-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
+.imp-steps .link-btn { padding: 0; text-align: left; }
+.imp-msg { display: grid; gap: 10px; }
+.imp-help { display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.imp-report { margin: 0; max-height: 180px; overflow: auto; font: 12px/1.45 var(--font-mono, ui-monospace, monospace); color: var(--ink-2); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; }
+.imp-join { text-align: left; padding: 0; font-size: 14px; }
+.feedback { display: grid; gap: 12px; }
+.feedback-text { width: 100%; min-height: 132px; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px; }
+.feedback .check-row { align-items: flex-start; min-height: 0; font-size: 14px; }
+.feedback .check-row input { margin-top: 3px; }
+.settings-fact { font-size: 15px; color: var(--ink-2); }
+.notice--page { margin: 0 0 12px; }
 .op-more { display: grid; gap: 8px; }
 .op-more > summary { cursor: pointer; list-style: revert; }
 .op-search input { width: 100%; }
@@ -1157,3 +1172,4 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 /* Ersteinrichtung: Rundgang mit dem Geist an- oder abwählen */
 .mode-intro { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); align-items: center; }
 .mode-intro .with-geist { display: flex; align-items: center; gap: 8px; }
+.feedback .imp-report { white-space: pre-wrap; }
