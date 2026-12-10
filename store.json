@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-10T08:27:21.329Z",
+ "updated": "2026-12-10T08:30:16.937Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -5394,7 +5394,7 @@
      ],
      "src": "https://www.energie-ried.at/media/attachments/2026/10/29/preisblatt_power26.pdf",
      "from": "2026-12-03",
-     "to": "2026-12-31"
+     "to": "2026-12-06"
     },
     {
      "ap": 17.76,
@@ -5405,7 +5405,7 @@
       "2026-12-10"
      ],
      "src": "https://www.energie-ried.at/media/attachments/2026/12/07/inn4tler-power.pdf",
-     "from": "2027-01-01",
+     "from": "2026-12-07",
      "to": null
     }
    ],
