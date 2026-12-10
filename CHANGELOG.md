@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.1] – 2026-12-10
+
+### Geändert
+- **Berichte direkt weitergeben:** Den Bericht aus „Portal erkunden“ sieht man vollständig und gibt ihn mit einem Tipp weiter. „Per E-Mail senden“ öffnet das E-Mail-Programm mit Empfänger und Bericht, „Teilen“ schickt ihn über jede andere App (zum Beispiel WhatsApp), „Kopieren“ legt ihn in die Zwischenablage. Am Desktop speichert und kopiert „Per E-Mail senden“ den Bericht und öffnet die vorbereitete E-Mail.
+- Auch der Aufbau einer nicht gelesenen Datei lässt sich in der App teilen.
+
 ## [1.20.0] – 2026-12-10
 
 ### Neu

@@ -1534,7 +1534,13 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     check(/Mitgeschrieben: 3 verschiedene Abrufe auf 3 Seiten, 1 Datei/.test(rep), `Zusammenfassung stimmt nicht: ${rep.slice(0, 200)}`);
     check(!new RegExp(`${SECRET}|Mustermann|max@|4711|1234567`).test(rep), 'Inhalte im Bericht');
     check(/client_id=portal/.test(rep) && /code_challenge_method=S256/.test(rep) && /state=…/.test(rep) && /"netzbetreiber": "Wiener Netze"/.test(rep), `Seitenfolge der Anmeldung fehlt: ${rep.slice(0, 500)}`);
-    check(/Per E-Mail senden/.test(rep) && /Kopieren/.test(rep) && /Verwerfen/.test(rep), 'Knöpfe zum Senden fehlen');
+    check(/Per E-Mail senden/.test(rep) && /Speichern/.test(rep) && /Kopieren/.test(rep) && /Verwerfen/.test(rep), 'Knöpfe zum Senden, Speichern und Kopieren fehlen');
+    // Kopieren legt genau den gezeigten Bericht in die Zwischenablage
+    await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (x) => { window.__copied = x; }; });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Kopieren/.test(b.textContent)).click());
+    await sleep(200);
+    const copied = await page.evaluate(() => window.__copied);
+    check(typeof copied === 'string' && /"abrufe"/.test(copied) && copied === (await page.$eval('#sheetBody pre', (el) => el.textContent)), 'Kopieren liefert nicht den gezeigten Bericht');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-bericht.png` });
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Verwerfen/.test(b.textContent)).click());
     await sleep(400);

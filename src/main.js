@@ -10,7 +10,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, scoutAvailable, scoutRun, scoutStop, sendReport, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, shareFile, scoutAvailable, scoutRun, scoutStop, sendReport, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -260,6 +260,7 @@ function importReportBox(file, operator) {
     pre,
     h('div', { class: 'btn-row' },
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Aufbau einer Exportdatei (${operator ? operator.name : 'Netzbetreiber unbekannt'})`)}&body=${encodeURIComponent(full.slice(0, 1800))}`) }, icon('mail'), 'Per E-Mail senden'),
+      isNative ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => shareFile('netzblick-datei-aufbau.txt', full, 'text/plain;charset=utf-8', 'Aufbau der Datei').catch(() => toast('Teilen ging nicht. Nimm „Kopieren“.')) }, 'Teilen') : null,
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(full); toast('Kopiert'); } catch { toast('Kopieren ging nicht. Markiere den Text und kopiere ihn von Hand.'); } } }, 'Kopieren')));
   fillIcons(box);
   return box;
@@ -383,8 +384,11 @@ function showScoutReport(o, portal, res) {
     try {
       const how = await sendReport({ to: PROJECT_MAIL, subject, body: 'Der Bericht hängt an. Er enthält den Aufbau des Portals, keine Messwerte und keine Zugangsdaten.', filename, text: rep.text });
       if (how === 'saved') {
-        toast(`Gespeichert. Bitte die Datei per E-Mail an ${PROJECT_MAIL} schicken.`);
-        if (isDesktop) openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Im Anhang: ${filename} (bitte die gespeicherte Datei anhängen).`)}`);
+        // Desktop: Datei ist gespeichert, der Text liegt zusätzlich in der Zwischenablage, die E-Mail ist vorbereitet
+        let copied = false;
+        try { await navigator.clipboard.writeText(rep.text); copied = true; } catch { /* dann eben anhängen */ }
+        toast(copied ? 'Gespeichert und kopiert. In der E-Mail einfügen (Strg+V) und senden.' : `Gespeichert. Bitte die Datei per E-Mail an ${PROJECT_MAIL} schicken.`);
+        if (isDesktop) openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(copied ? 'Bericht bitte hier einfügen (Strg+V). Er liegt in der Zwischenablage.' : `Bitte die gespeicherte Datei ${filename} anhängen.`)}`);
       }
     } catch (e) {
       console.error(e);
@@ -392,16 +396,24 @@ function showScoutReport(o, portal, res) {
     }
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(rep.text); toast('Kopiert'); } catch { toast('Kopieren ging nicht.'); }
+    try { await navigator.clipboard.writeText(rep.text); toast('Kopiert. Du kannst den Bericht jetzt irgendwo einfügen.'); } catch { toast('Kopieren ging nicht.'); }
+  };
+  // Teilen: über jede App, die Dateien annimmt (WhatsApp, ein anderes E-Mail-Programm, Notizen). Am Desktop: speichern.
+  const share = async () => {
+    try { await shareFile(filename, rep.text, 'text/plain;charset=utf-8', subject); if (!isNative) toast('Gespeichert'); } catch (e) { console.error(e); toast('Teilen ging nicht. Nimm „Kopieren“.'); }
   };
   const body = h('div', { class: 'whatsnew scout' },
     c.requests
       ? h('p', { text: `Mitgeschrieben: ${c.requests} verschiedene Abrufe auf ${c.pages} Seiten${c.files ? `, ${c.files} ${c.files === 1 ? 'Datei' : 'Dateien'}` : ''}. Das ist alles, was gesendet wird. Sieh es dir an:` })
       : h('p', { class: 'form-error', text: c.pages ? 'Es wurde kein Abruf von Daten mitgeschrieben, nur die Folge der Seiten. Auch das hilft. Noch besser: noch einmal öffnen und nach der Anmeldung den Verbrauch ansehen.' : 'Es wurde nichts mitgeschrieben.' }),
     h('pre', { class: 'imp-report scout-report', tabindex: '0', text: rep.text }),
-    h('p', { class: 'scout-note', text: isDesktop ? `Der Bericht wird als Datei gespeichert. Schick sie bitte an ${PROJECT_MAIL}.` : 'Der Bericht geht als Anhang in dein E-Mail-Programm. Abgeschickt wird er erst, wenn du dort auf Senden tippst.' }),
-    c.requests || c.pages ? h('button', { class: 'btn btn--primary scout-send', type: 'button', onclick: send }, icon('mail'), isDesktop ? 'Speichern und senden' : 'Per E-Mail senden') : null,
+    h('p', { class: 'scout-note', text: isDesktop
+      ? `„Per E-Mail senden“ speichert den Bericht, kopiert ihn und öffnet eine E-Mail an ${PROJECT_MAIL}: einfügen und senden.`
+      : isNative ? 'Ein Tipp auf „Per E-Mail senden“ öffnet dein E-Mail-Programm: Empfänger und Bericht sind schon drin, du tippst nur noch auf Senden. Mit „Teilen“ geht er über jede andere App, zum Beispiel WhatsApp.'
+        : 'Der Bericht wird als Datei gespeichert.' }),
+    c.requests || c.pages ? h('button', { class: 'btn btn--primary scout-send', type: 'button', onclick: send }, icon('mail'), 'Per E-Mail senden') : null,
     h('div', { class: 'scout-more' },
+      c.requests || c.pages ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: share }, isNative ? 'Teilen' : 'Speichern') : null,
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: copy }, 'Kopieren'),
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Verwerfen')));
   fillIcons(body);

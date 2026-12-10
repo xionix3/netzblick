@@ -68,7 +68,7 @@ Unter „Feedback geben“ schreibst du eine Nachricht an den Entwickler. Sie ö
 
 Mit „Portal erkunden“ kannst du freiwillig helfen, dass Netzblick einen weiteren Netzbetreiber anbinden kann. Netzblick öffnet dafür die Seite deines Netzbetreibers in einem eigenen Fenster. Du meldest dich dort selbst an, direkt beim Netzbetreiber. Netzblick liest weder deine Eingaben noch dein Passwort.
 
-Während du dir im Portal deinen Verbrauch ansiehst, notiert Netzblick, wie das Portal seine Daten holt: welche Adressen es abruft, wie die Felder heißen und welche Art von Werten sie enthalten (Text, Zahl, Datum). Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und gelangen nicht in den Bericht. Am Ende siehst du den ganzen Bericht und entscheidest, ob du ihn per E-Mail an den Entwickler schickst. Ohne dein Absenden verlässt nichts dein Gerät.
+Während du dir im Portal deinen Verbrauch ansiehst, notiert Netzblick, wie das Portal seine Daten holt: welche Adressen es abruft, wie die Felder heißen und welche Art von Werten sie enthalten (Text, Zahl, Datum). Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und gelangen nicht in den Bericht. Am Ende siehst du den ganzen Bericht und entscheidest, ob du ihn weitergibst: per E-Mail an den Entwickler, über „Teilen“ mit einer App deiner Wahl oder über die Zwischenablage. Ohne dein Zutun verlässt nichts dein Gerät.
 
 Nach dem Schließen löscht Netzblick die Anmeldung in diesem Fenster wieder (Cookies und Speicher des Portals). Am Desktop läuft das Fenster im privaten Modus.
 

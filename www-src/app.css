@@ -1179,4 +1179,5 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .scout > * { min-width: 0; }
 .scout .imp-report { max-width: 100%; }
 .scout-send { width: 100%; justify-content: center; }
-.scout-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scout-more { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.scout-more .btn { padding-inline: 8px; font-size: 15px; min-width: 0; }
