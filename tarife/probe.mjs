@@ -17,14 +17,66 @@ const FULL_PDF = process.env.FULL_PDF === '1'; // ganzen Text nur von PDFs (Prei
 const LINKS = process.env.LINKS === '1'; // Links zu Preisblättern und Tarifseiten auflisten
 const DEPTH = Number(process.env.DEPTH || 2);
 const FOLLOW = process.env.FOLLOW ? new RegExp(process.env.FOLLOW, 'i') : null; // nur diesen Links folgen
+// Seiten, die ihre Inhalte per Skript laden: Skripte mitlesen und auflisten, welche Adressen sie ansprechen
+const SKRIPTE = process.env.SKRIPTE === '1';
 const PRICE = /(ct|cent|eur|€)\s*(\/|je|pro)\s*(kwh|monat|jahr)|energiepreis|arbeitspreis|verbrauchspreis|grundpreis|grundpauschale|grundgebühr|aufschlag|preisblatt|gültig/i;
 
 await mkdir(out, { recursive: true });
 const index = [];
 const logs = new Map();
 
+const isScript = (r) => !r.pdf && (/\.m?js(\?|$)/i.test(r.url) || /javascript|ecmascript/i.test(r.type || ''));
+const uniq = (xs) => [...new Set(xs)];
+const NOISE = /w3\.org|schema\.org|github\.com|angular\.(io|dev)|reactjs\.org|react\.dev|mozilla\.org|apache\.org|jquery|bootstrap|fontawesome|fonts\.g|momentjs|npmjs|vuejs\.org|opensource\.org|creativecommons|json-schema|xmlsoap|aka\.ms|fwlink|example\.(com|org)|localhost|webpack|feross|lodash|mathiasbynens|stackoverflow|wikipedia|ietf\.org|whatwg|ecma-international|unpkg|jsdelivr|sentry\.io\/api/i;
+const ADDR = /(?:^|\/)(?:api|rest|services?|v\d+|graphql|oauth2?|auth|token|login|logout|users?|account|konto|meter\w*|zaehl\w*|verbrauch\w*|consumption\w*|values?|messwert\w*|lastprofil\w*|lastgang\w*|profile?|contracts?|vertr\w*|anlage\w*|rechnung\w*|invoices?|export|download|portal|kunde\w*|customer\w*)(?:[/?.]|$)/i;
+
+/** Skript kurz gefasst: volle Adressen, Pfade, Einstellungen zur Anmeldung, Stichwörter. Schlüssel werden nicht ausgeschrieben. */
+function scriptDigest(r) {
+  const t = r.text;
+  const out = [`## ${r.url} [skript] ${Math.round(t.length / 1024)} kB`];
+  const urls = uniq([...t.matchAll(/https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?[\w./{}$:?=&%~+-]*/gi)].map((m) => m[0].slice(0, 150))).filter((u) => !NOISE.test(u));
+  const paths = uniq([...t.matchAll(/["'`]((?:\/|[a-z][\w-]*\/)[\w./{}$:?=&%-]{2,140})["'`]/gi)].map((m) => m[1])
+    .filter((x) => ADDR.test(x) && !/\.(?:js|css|png|svg|jpe?g|gif|woff2?|ttf|html?|ico|map|json)(?:\?|$)/i.test(x) && !/^(?:text|application|image|font|audio|video|multipart)\//.test(x)));
+  const conf = uniq([...t.matchAll(/["']?\b(clientId|client_id|realm|authority|issuer|scopes?|redirectUri|redirect_uri|responseType|response_type|apiUrl|apiBase\w*|baseUrl|baseURL|apiEndpoint|endpoint|userPoolId|userPoolWebClientId|tenant\w*|audience|\w*[aA]pi[_-]?[kK]ey|site[kK]ey)["']?\s*[:=]\s*["'`]([^"'`]{2,150})["'`]/g)]
+    .map((m) => `${m[1]}=${/key|secret|token/i.test(m[1]) ? `(${m[2].length} Zeichen)` : m[2]}`));
+  const hints = uniq([...t.matchAll(/keycloak|cognito|b2clogin|msal|oidc|openid|identityserver|okta|auth0|recaptcha|hcaptcha|friendly-?captcha|turnstile|x-api-key|x-gateway-apikey|authorization|bearer|csrf|xsrf|pkce|code_challenge|refresh_token|grant_type/gi)].map((m) => m[0].toLowerCase()));
+  if (hints.length) out.push(`  Stichwörter: ${hints.join(', ')}`);
+  for (const c of conf.slice(0, 60)) out.push(`  = ${c}`);
+  for (const u of urls.slice(0, 90)) out.push(`  @ ${u}`);
+  for (const x of paths.slice(0, 220)) out.push(`  / ${x}`);
+  if (urls.length > 90 || paths.length > 220) out.push(`  … ${urls.length} Adressen, ${paths.length} Pfade insgesamt`);
+  return out;
+}
+
+/** Skripte, Formulare und Einstellungen einer Seite */
+function pageParts(r) {
+  const out = [];
+  const base = new URL(r.url);
+  const abs = (x) => { try { return new URL(x.replace(/&amp;/g, '&'), base).href; } catch { return null; } };
+  const scripts = uniq([
+    ...[...r.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map((m) => abs(m[1])),
+    ...[...r.text.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+\.m?js[^"']*)["']/gi)].map((m) => abs(m[1])),
+  ].filter(Boolean));
+  for (const m of r.text.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const action = (/\baction\s*=\s*["']([^"']*)["']/i.exec(m[1]) || [])[1] || '';
+    const method = (/\bmethod\s*=\s*["']([^"']*)["']/i.exec(m[1]) || [])[1] || 'get';
+    const fields = [...m[2].matchAll(/<input\b[^>]*>/gi)].map((i) => `${(/\bname\s*=\s*["']([^"']*)["']/i.exec(i[0]) || [])[1] || '?'}:${(/\btype\s*=\s*["']([^"']*)["']/i.exec(i[0]) || [])[1] || 'text'}`);
+    out.push(`  Formular ${method.toUpperCase()} ${(abs(action) || action).slice(0, 200)} [${fields.join(', ').slice(0, 300)}]`);
+  }
+  const hints = uniq([...r.text.matchAll(/keycloak|cognito|b2clogin|msal|oidc|openid|identityserver|okta|auth0|recaptcha|hcaptcha|friendly-?captcha|turnstile|ng-version="[^"]+"|data-reactroot|__NEXT_DATA__|__NUXT__|data-v-app|csrf|xsrf/gi)].map((m) => m[0].toLowerCase()));
+  if (hints.length) out.push(`  Stichwörter: ${hints.join(', ')}`);
+  for (const u of scripts.slice(0, 40)) out.push(`  <script> ${u}`);
+  return { out, scripts };
+}
+
 /** Kurzfassung je Seite fürs Protokoll: Titel und Zeilen mit Preisen */
 async function digest(r) {
+  if (SKRIPTE && isScript(r)) return scriptDigest(r);
+  // Einstellungsdatei: Inhalt gekürzt, Schlüssel nicht ausgeschrieben
+  if (SKRIPTE && !r.pdf && /\.json(\?|$)/i.test(r.url) && /^\s*[[{]/.test(r.text)) {
+    const masked = r.text.replace(/("[^"]*(?:key|secret|token|password)[^"]*"\s*:\s*")([^"]*)"/gi, (m, a, v) => `${a}(${v.length} Zeichen)"`);
+    return [`## ${r.url} [json]`, `  ${masked.replace(/\s+/g, ' ').slice(0, 3000)}`];
+  }
   let text = '';
   try { text = r.pdf ? await pdfToText(r.body) : htmlToText(r.text); } catch (e) { return [`  (nicht lesbar: ${e.message})`]; }
   const title = r.pdf ? '' : ((/<title>([\s\S]*?)<\/title>/i.exec(r.text) || [])[1] || '').trim().slice(0, 120);
@@ -70,6 +122,13 @@ async function probeSite(site) {
     n++;
     if (r.error || !r.ok) { index.push({ site, url, status: r.status || null, error: r.error || null }); log.push(`!! ${url}: ${r.status || r.error}`); continue; }
     log.push(...(await digest(r)));
+    if (SKRIPTE && !r.pdf && !isScript(r) && depth <= 1) {
+      // Skripte der Seite mitlesen (auch von anderen Hosts), dazu die üblichen Einstellungsdateien
+      const parts = pageParts(r);
+      log.push(...parts.out);
+      const extra = depth === 0 ? ['assets/config.json', 'assets/env.js', 'config.json', 'env.js', 'env-config.js', 'assets/config/config.json'].map((x) => new URL(x, r.url).href) : [];
+      for (const u of [...parts.scripts.slice(0, 25), ...extra]) if (!seen.has(u)) queue.push({ url: u, depth: 9 });
+    }
     const file = `${String(n).padStart(3, '0')}${r.pdf ? '.pdf' : '.html'}`;
     await writeFile(join(dir, file), r.pdf ? Buffer.from(r.body) : r.text);
     index.push({ site, url, file: join(dir, file), status: r.status, type: r.type, bytes: r.pdf ? r.body.byteLength : r.text.length });
