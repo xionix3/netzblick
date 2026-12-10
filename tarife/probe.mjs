@@ -123,11 +123,10 @@ async function probeSite(site) {
     if (r.error || !r.ok) { index.push({ site, url, status: r.status || null, error: r.error || null }); log.push(`!! ${url}: ${r.status || r.error}`); continue; }
     log.push(...(await digest(r)));
     if (SKRIPTE && !r.pdf && !isScript(r) && depth <= 1) {
-      // Skripte der Seite mitlesen (auch von anderen Hosts), dazu die üblichen Einstellungsdateien
+      // Skripte mitlesen, die die Seite selbst einbindet (auch von anderen Hosts). Keine Adressen auf Verdacht abfragen.
       const parts = pageParts(r);
       log.push(...parts.out);
-      const extra = depth === 0 ? ['assets/config.json', 'assets/env.js', 'config.json', 'env.js', 'env-config.js', 'assets/config/config.json'].map((x) => new URL(x, r.url).href) : [];
-      for (const u of [...parts.scripts.slice(0, 25), ...extra]) if (!seen.has(u)) queue.push({ url: u, depth: 9 });
+      for (const u of parts.scripts.slice(0, 25)) if (!seen.has(u)) queue.push({ url: u, depth: 9 });
     }
     const file = `${String(n).padStart(3, '0')}${r.pdf ? '.pdf' : '.html'}`;
     await writeFile(join(dir, file), r.pdf ? Buffer.from(r.body) : r.text);
