@@ -1365,12 +1365,12 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     check(!/\bnull\b|undefined|NaN/.test(dash.text), 'null/undefined/NaN auf der Startseite nach dem Import');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-verbrauch.png` });
 
-    // Kosten: Hinweis, dass die Netzentgelte noch von Netz Burgenland stammen
+    // Kosten: gerechnet wird mit den Netzentgelten des Netzbereichs Wien
     await openMenuItem(page, 'costs');
     await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
     await sleep(500);
     const costs = await page.$eval('#pageBody', (el) => el.innerText);
-    check(/Netzkosten noch nicht für Wiener Netze/.test(costs), `Hinweis zu den Netzkosten fehlt: ${costs.slice(0, 200)}`);
+    check(/Netzentgelte: Netzbereich Wien/.test(costs) && /2026 laut Verordnung/.test(costs), `Hinweis zum Netzbereich fehlt: ${costs.slice(0, 300)}`);
     check(!/\bnull\b|undefined|NaN/.test(costs), 'null/undefined/NaN auf der Kostenseite');
     // die übrigen Auswertungen laufen mit den importierten Werten, ohne Kundenportal
     for (const [id, title] of [['savings', 'Sparen'], ['power', 'Leistung'], ['tariff', 'Strompreis'], ['spot', 'Börsenpreis'], ['geist', 'Frag den Geist'], ['info', 'Info']]) {
@@ -1381,6 +1381,8 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
       check(body.trim().length > 80, `Seite ${title} ist leer`);
       const m = /\bnull\b|undefined|NaN/.exec(body);
       check(!m, `null/undefined/NaN auf der Seite ${title}: …${body.slice(Math.max(0, (m || {}).index - 60), ((m || {}).index || 0) + 40)}…`);
+      // Strompreis: Arbeitspreis Netz für Wien (6,98 ct netto = 8,38 ct brutto), nicht der von Netz Burgenland (8,46 netto = 10,15)
+      if (id === 'tariff') check(/8,38/.test(body) && !/10,15/.test(body), `Strompreis zeigt nicht die Netzpreise von Wien: ${body.slice(0, 700)}`);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-${id}.png`, fullPage: true });
     }
 

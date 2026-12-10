@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 3. Dezember 2026
+Stand: 10. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
 Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie fließen.
@@ -54,6 +54,24 @@ Für das Programm gilt dasselbe wie für die App, mit diesen Unterschieden:
 
 Unter jeder Antwort des KI-Chats kannst du „Antwort melden“ wählen. Die Antwort wird dann ausgeblendet, und dein E-Mail-Programm öffnet eine vorbereitete Nachricht mit Frage und Antwort an den Entwickler. Gesendet wird sie nur, wenn du sie selbst abschickst.
 
+## Datei-Import
+
+Bei Netzbetreibern, bei denen sich Netzblick noch nicht selbst anmelden kann, liest die App eine Datei mit deinen Verbrauchswerten, die du selbst aus dem Portal deines Netzbetreibers herunterlädst. Die Datei und die Werte daraus bleiben auf deinem Gerät. „Import beenden“ löscht sie wieder.
+
+Erkennt Netzblick eine Datei nicht, zeigt es dir ihren Aufbau: Spaltentitel, Trennzeichen und die Schreibweise von Datum und Zahlen. Alle Buchstaben und Ziffern des Inhalts sind ersetzt. Diesen Bericht kannst du per E-Mail an den Entwickler schicken. Gesendet wird er nur, wenn du ihn selbst abschickst.
+
+## Feedback geben
+
+Unter „Feedback geben“ schreibst du eine Nachricht an den Entwickler. Sie öffnet sich in deinem E-Mail-Programm und wird nur gesendet, wenn du sie dort abschickst. Auf Wunsch stehen darunter die Version von Netzblick, die Art des Geräts, dein Netzbetreiber und die Seite, auf der du gerade warst. Messwerte, Zählpunktnummern und Zugangsdaten sind nie dabei. Wie bei jeder E-Mail sieht der Empfänger deine E-Mail-Adresse.
+
+## Portal erkunden
+
+Mit „Portal erkunden“ kannst du freiwillig helfen, dass Netzblick einen weiteren Netzbetreiber anbinden kann. Netzblick öffnet dafür die Seite deines Netzbetreibers in einem eigenen Fenster. Du meldest dich dort selbst an, direkt beim Netzbetreiber. Netzblick liest weder deine Eingaben noch dein Passwort.
+
+Während du dir im Portal deinen Verbrauch ansiehst, notiert Netzblick, wie das Portal seine Daten holt: welche Adressen es abruft, wie die Felder heißen und welche Art von Werten sie enthalten (Text, Zahl, Datum). Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und gelangen nicht in den Bericht. Am Ende siehst du den ganzen Bericht und entscheidest, ob du ihn per E-Mail an den Entwickler schickst. Ohne dein Absenden verlässt nichts dein Gerät.
+
+Nach dem Schließen löscht Netzblick die Anmeldung in diesem Fenster wieder (Cookies und Speicher des Portals). Am Desktop läuft das Fenster im privaten Modus.
+
 ## CSV-Export
 
 Wenn du „CSV teilen“ verwendest, erzeugt die App eine Datei mit den angezeigten Messwerten. Du wählst selbst aus, an wen bzw. welche App du sie weitergibst.
@@ -61,6 +79,7 @@ Wenn du „CSV teilen“ verwendest, erzeugt die App eine Datei mit den angezeig
 ## Löschen
 
 - **Abmelden** (Menü oder Konto) löscht gespeicherte Zugangsdaten beider Portale, den Zwischenspeicher der Messwerte und die Gespräche mit dem Geist.
+- **Import beenden** (Menü) löscht die importierten Werte vom Gerät.
 - **Gespräche löschen** (Seite „Frag den Geist“) entfernt einzelne oder alle Gespräche.
 - **Zwischenspeicher leeren** (Konto) löscht nur die zwischengespeicherten Messwerte.
 - **Deinstallieren** entfernt alle Daten der App vom Gerät.

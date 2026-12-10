@@ -5,6 +5,15 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.0] – 2026-12-10
+
+### Neu
+- **Portal erkunden:** Wer bei einem anderen Netzbetreiber ist, kann helfen, ihn anzubinden. Netzblick öffnet das Portal des Netzbetreibers in einem eigenen Fenster, man meldet sich dort selbst an und sieht sich seinen Verbrauch an. Netzblick notiert dabei, wie das Portal seine Daten liefert: Adressen, Feldnamen, Art der Werte, die Folge der Seiten bei der Anmeldung und den Kopf exportierter Dateien. Messwerte, Zählpunktnummern, Namen, Passwörter und Tokens werden schon im Fenster des Portals ersetzt. Den Bericht sieht man, bevor man ihn per E-Mail sendet. Danach ist die Anmeldung in diesem Fenster wieder gelöscht. Android und Desktop.
+- **Netzentgelte aller 14 Netzbereiche:** Beim Datei-Import rechnet Netzblick mit den Preisen des gewählten Netzbereichs statt mit Netz Burgenland. 2026 aus der SNE-V 2018, Novelle 2026 (BGBl. II Nr. 305/2025), 2027 und der Leistungspreis aus dem Entwurf der SNE-T-V 2027, jeweils Netznutzung, Nieder-Arbeitspreis, unterbrechbar und Netzverlust. Kleine Netzbetreiber gehören zum Netzbereich ihres Bundeslands.
+
+### Geändert
+- Der Hinweis auf „Kosten“, „Sparen“, „Leistung“ und „Strompreis“ nennt jetzt den Netzbereich und die Quelle der Preise. Bei Kärnten, Salzburg und dem Kleinwalsertal weist er darauf hin, dass der Leistungspreis dort zu einem anderen Termin beginnt, Netzblick die Umstellung aber noch zum 1. Jänner 2028 rechnet.
+
 ## [1.19.0] – 2026-12-10
 
 ### Neu

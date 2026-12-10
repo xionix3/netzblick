@@ -25,34 +25,112 @@ export const STAND = '29.11.2026';
  *  der SNE-T-V 2027 (§ 5 Abs. 1 Z 6 lit. a, Bereich Burgenland) als Annahme (assumed).
  *  Die endgültige SNE-T-V 2027 erscheint Mitte Dezember 2026, die Preise 2028 im Herbst 2027; dann hier nachziehen.
  */
-export const GRID = {
-  2025: {
-    nm: { lp: 48.0, ap: 7.26, snap: null, loss: 0 },
-    u: { lp: 0, ap: 4.49, snap: null, loss: 0 },
-    metering: { three: 2.4, single: 1.0 },
-  },
-  2026: {
-    nm: { lp: 54.0, ap: 8.46, snap: 6.77, loss: 0 },
-    u: { lp: 0, ap: 5.3, snap: 4.24, loss: 0 },
-    metering: { three: 2.4, single: 1.0 },
-  },
-  2027: {
-    draft: true,
-    nm: { lp: 82.8, ap: 8.44, snap: 6.75, winap: 6.75, loss: 0 },
-    u: { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0 },
-    metering: { three: 0, single: 0 },
-  },
-  2028: {
-    draft: true,
-    assumed: true,
-    nm: { lp: 0, ap: 6.6, snap: 5.28, winap: 5.28, loss: 0, lpKw: { low: 3.4, high: 5.1 } },
-    u: { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0, lpKw: null },
-    metering: { three: 0, single: 0 },
-  },
+// Netzebene 7 je Netzbereich. Reihenfolge der Zahlen steht jeweils dabei, alles netto.
+// 2026: SNE-V 2018 – Novelle 2026, BGBl. II Nr. 305/2025, § 5 Abs. 1 Z 6 und § 6 (Netzverlust).
+//   [Arbeitspreis, Sommer-Nieder-Arbeitspreis, unterbrechbar Arbeitspreis, unterbrechbar Sommer-Nieder, Netzverlust] in Cent/kWh
+const AREA_2026 = {
+  burgenland: [8.46, 6.77, 5.3, 4.24, 0],
+  kaernten: [9.67, 7.74, 5.47, 4.38, 0.368],
+  klagenfurt: [6.9, 5.52, 4.36, 3.49, 0.578],
+  noe: [8.79, 7.03, 6.65, 5.32, 0.384],
+  ooe: [6.29, 5.03, 4.09, 3.27, 0.528],
+  linz: [5.57, 4.46, 4.85, 3.88, 0.487],
+  salzburg: [6.59, 5.27, 3.91, 3.13, 0.357],
+  steiermark: [8.82, 7.06, 5.6, 4.48, 0.336],
+  graz: [5.17, 4.14, 3.16, 2.53, 0.658],
+  tirol: [6.81, 5.45, 5.5, 4.4, 0.293],
+  innsbruck: [8.03, 6.42, 4.61, 3.69, 0.453],
+  vorarlberg: [4.96, 3.97, 3.6, 2.88, 0.393],
+  wien: [6.98, 5.58, 4.21, 3.37, 0.7],
+  kleinwalsertal: [17.73, 14.18, 8.7, 6.96, 0.401],
+};
+// 2027, Übergangsregelung: Entwurf der SNE-T-V 2027, § 5 Abs. 2 Z 1 und § 11 (Netzverlust). Gleiche Reihenfolge wie 2026;
+// der Nieder-Arbeitspreis gilt im Sommer und ab 1.10.2027 auch im Winter.
+const AREA_2027 = {
+  burgenland: [8.44, 6.75, 6.1, 4.88, 0],
+  kaernten: [10.58, 8.46, 6.4, 5.12, 0.652],
+  klagenfurt: [6.28, 5.02, 4.79, 3.83, 0.627],
+  noe: [7.53, 6.02, 6.8, 5.44, 0.265],
+  ooe: [6.44, 5.15, 4.9, 3.92, 0.559],
+  linz: [5.98, 4.78, 5.7, 4.56, 0.314],
+  salzburg: [6.42, 5.14, 4.5, 3.6, 0.494],
+  steiermark: [8.31, 6.65, 6.42, 5.14, 0.336],
+  graz: [5.4, 4.32, 4.11, 3.29, 0.707],
+  tirol: [6.68, 5.34, 5.8, 4.64, 0.514],
+  innsbruck: [8.32, 6.66, 5.45, 4.36, 0.623],
+  vorarlberg: [4.2, 3.36, 3.95, 3.16, 0.495],
+  wien: [6.61, 5.29, 4.9, 3.92, 0.588],
+  kleinwalsertal: [16.67, 13.34, 9.6, 7.68, 0.35],
+};
+// Neues System mit Leistungspreis: Entwurf der SNE-T-V 2027, § 5 Abs. 1 Z 6.
+//   [Arbeitspreis, Nieder-Arbeitspreis (Sommer und Winter)] in Cent/kWh, [Leistungspreis bis 10 kW, darüber] in Euro je kW und Monat
+const AREA_NEW = {
+  burgenland: [6.6, 5.28, 3.4, 5.1],
+  kaernten: [7.83, 6.26, 3.51, 5.27],
+  klagenfurt: [5.7, 4.56, 2.5, 3.75],
+  noe: [6.11, 4.89, 2.61, 3.92],
+  ooe: [5.41, 4.33, 2.41, 3.62],
+  linz: [5.28, 4.22, 2.57, 3.86],
+  salzburg: [5.19, 4.15, 2.1, 3.15],
+  steiermark: [6.59, 5.27, 3.21, 4.82],
+  graz: [5.17, 4.14, 2.28, 3.42],
+  tirol: [4.98, 3.98, 2.45, 3.68],
+  innsbruck: [6.74, 5.39, 3.26, 4.89],
+  vorarlberg: [3.77, 3.02, 2.0, 3.0],
+  wien: [5.58, 4.46, 2.46, 3.69],
+  kleinwalsertal: [11.1, 8.88, 5.83, 8.75],
 };
 
+function areaTable(id) {
+  const a = AREA_2026[id], b = AREA_2027[id], n = AREA_NEW[id];
+  const t = {
+    2026: {
+      nm: { lp: 54.0, ap: a[0], snap: a[1], loss: a[4] },
+      u: { lp: 0, ap: a[2], snap: a[3], loss: a[4] },
+      metering: { three: 2.4, single: 1.0 },
+    },
+    2027: {
+      draft: true,
+      nm: { lp: 82.8, ap: b[0], snap: b[1], winap: b[1], loss: b[4] },
+      u: { lp: 0, ap: b[2], snap: b[3], winap: b[3], loss: b[4] },
+      metering: { three: 0, single: 0 },
+    },
+    2028: {
+      draft: true,
+      assumed: true,
+      nm: { lp: 0, ap: n[0], snap: n[1], winap: n[1], loss: b[4], lpKw: { low: n[2], high: n[3] } },
+      u: { lp: 0, ap: b[2], snap: b[3], winap: b[3], loss: b[4], lpKw: null },
+      metering: { three: 0, single: 0 },
+    },
+  };
+  // 2025 ist nur für Netz Burgenland hinterlegt; in den anderen Bereichen rechnet Netzblick ältere Jahre mit 2026
+  if (id === 'burgenland') {
+    t[2025] = {
+      nm: { lp: 48.0, ap: 7.26, snap: null, loss: 0 },
+      u: { lp: 0, ap: 4.49, snap: null, loss: 0 },
+      metering: { three: 2.4, single: 1.0 },
+    };
+  }
+  return t;
+}
+
+/** Netzentgelte aller 14 Netzbereiche: Kennung des Bereichs → Jahr → Preise (Aufbau wie oben beschrieben) */
+export const GRID_BY_AREA = Object.fromEntries(Object.keys(AREA_2026).map((id) => [id, areaTable(id)]));
+export const GRID_AREAS = Object.keys(GRID_BY_AREA);
+
+/** Netzentgelte des Netzbereichs, in dem gerade gerechnet wird. Ohne Wahl: Burgenland. */
+export let GRID = GRID_BY_AREA.burgenland;
+export let GRID_AREA = 'burgenland';
+/** Netzbereich wechseln (nach der Wahl des Netzbetreibers). Unbekannte Bereiche rechnen mit Burgenland → false */
+export function setGridArea(id) {
+  const known = Object.prototype.hasOwnProperty.call(GRID_BY_AREA, id);
+  GRID_AREA = known ? id : 'burgenland';
+  GRID = GRID_BY_AREA[GRID_AREA];
+  return known;
+}
+
 /** Entgelt für Messleistungen je Kalendermonat (netto), bis 2026 */
-export const METERING = GRID[2026].metering; // Drehstromzählung / Wechselstromzählung
+export const METERING = GRID_BY_AREA.burgenland[2026].metering; // Drehstromzählung / Wechselstromzählung
 
 /** Sommer-Niedertarif: April bis September, 10 bis 16 Uhr */
 export const SNAP_WINDOW = { fromMonth: 3, toMonth: 8, fromHour: 10, toHour: 16 };

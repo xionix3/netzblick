@@ -28,7 +28,7 @@ import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore } from './spot.js';
-import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE } from './netzdaten.js';
+import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
@@ -418,6 +418,8 @@ async function startImport() {
 async function doLogin(username, password, { remember, demo = false, silent = false, kp = null, imp = null } = {}) {
   state.demo = demo;
   state.imported = !!imp;
+  // Netzentgelte: bei importierten Dateien die des gewählten Netzbereichs, sonst Netz Burgenland
+  state.gridKnown = setGridArea(imp ? chosenOperator(state.settings).bereich : 'burgenland');
   useDemoCatalog(demo);
   // imp: Speicher mit importierten Dateien. Er beantwortet dieselben Anfragen wie das Portal.
   state.api = new PortalApi(demo ? demoHttp : imp ? importHttp(imp, { displayName: `Datei-Import (${chosenOperator(state.settings).name})` }) : http);
@@ -865,8 +867,21 @@ function pageCtx() {
 }
 
 /** Läuft die Sitzung in einem Netz, dessen Netzentgelte Netzblick noch nicht kennt? */
-const foreignGrid = () => !!state.imported && chosenOperator(state.settings).id !== 'burgenland';
-const FOREIGN_GRID_TEXT = () => `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${chosenOperator(state.settings).name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
+const foreignGrid = () => !!state.imported && chosenOperator(state.settings).bereich !== 'burgenland';
+/** Name des Netzbereichs, in dem gerechnet wird (z. B. „Wien“, „Kleinwalsertal“) */
+function gridAreaName() {
+  const o = chosenOperator(state.settings);
+  const lead = OPERATORS.find((x) => x.id === o.bereich);
+  return lead ? lead.area : o.bereich === 'kleinwalsertal' ? 'Kleinwalsertal' : o.area || o.name;
+}
+const FOREIGN_GRID_TITLE = () => (state.gridKnown ? `Netzentgelte: Netzbereich ${gridAreaName()}` : `Netzkosten noch nicht für ${chosenOperator(state.settings).name}`);
+function FOREIGN_GRID_TEXT() {
+  const o = chosenOperator(state.settings);
+  if (!state.gridKnown) return `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${o.name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
+  const since = o.powerSince ? new Date(`${o.powerSince}T00:00:00`) : null;
+  const odd = since && since.getTime() !== POWER_TARIFF.since.getTime();
+  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 laut Verordnung, 2027 und der Leistungspreis laut Entwurf der E-Control. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
+}
 
 function renderPage() {
   if (state.page === 'usage') return;
@@ -878,7 +893,7 @@ function renderPage() {
   if (helper) body.append(helper);
   if (foreignGrid() && ['costs', 'savings', 'power', 'tariff'].includes(state.page)) {
     body.append(h('div', { class: 'notice notice--quiet notice--page' }, icon('info'),
-      h('div', { class: 'notice-text' }, h('b', { text: `Netzkosten noch nicht für ${chosenOperator(state.settings).name}` }), h('span', { text: FOREIGN_GRID_TEXT() }))));
+      h('div', { class: 'notice-text' }, h('b', { text: FOREIGN_GRID_TITLE() }), h('span', { text: FOREIGN_GRID_TEXT() }))));
   }
   const fn = { settings: renderSettingsPage, geist: renderGeistPage, power: pages.renderPower, costs: pages.renderCostsPage, spot: renderSpotPage, plants: pages.renderPlants, billing: pages.renderBilling, account: pages.renderAccount, info: pages.renderInfo, tariff: pages.renderTariff, feedin: pages.renderFeedin, savings: savings.renderSavings, pv: savings.renderPv, community: pages.renderCommunity, outage: pages.renderOutage, contact: pages.renderContact }[state.page];
   if (fn) fn(body, ctx);
@@ -1802,7 +1817,8 @@ function showWhatsNew() {
     return true;
   }
   const items = [
-    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der CSV-Datei aus seinem Portal. Die direkte Anmeldung folgt.'],
+    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der CSV-Datei aus seinem Portal. Gerechnet wird mit den Netzentgelten deines Netzbereichs.'],
+    ['link', 'Portal erkunden: Hilf mit, deinen Netzbetreiber direkt anzubinden. Du meldest dich in seinem Portal an, Netzblick notiert den Aufbau ohne Inhalte, du schickst den Bericht.'],
     ['mail', 'Feedback geben: im Menü ganz unten. Schreib, was nicht passt oder fehlt.'],
     ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
     ['bars', 'Tarife mit Preiszonen nach Uhrzeit, etwa smartTIMES oder Tag-/Nachttarife. Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone.'],
