@@ -28,14 +28,18 @@ export default {
     { url: `${BASE}strompreise-privat`, render: true, links: /strom-privat\/[^?#]*power/i, linksOnly: true, max: 4,
       then: { links: /preisblatt|tarifblatt|power[^/]*\.pdf/i, linksOnly: true, max: 2 } },
   ],
-  parse(pages) {
+  parse(pages, { date } = {}) {
     const out = [];
     const seen = new Set();
     const GP = /Grundpreis(?: pro Zählpunkt)?(?! Zusatz)/i;
+    const today = date || new Date().toISOString().slice(0, 10);
     for (const p of pages) {
       if (!p.pdf) continue;
       const t = p.text;
-      const from = validFrom(t);
+      // Die Seite zeigt immer nur einen Jahrgang. Steht das Blatt für das nächste Jahr schon dort („gültig für
+      // Vertragsabschlüsse ab 01.01.2027“), ist das alte Angebot weg: dann gilt das neue ab dem Tag, an dem es dasteht.
+      const stated = validFrom(t);
+      const from = stated && stated <= today ? stated : null;
       if (/POWER SPOT/i.test(t)) {
         const fee = spotFee(t);
         const gp = basePrice(t, GP);

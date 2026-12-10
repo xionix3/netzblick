@@ -122,7 +122,7 @@ test('Energie Ried: Power+ ohne Rabatte, Spot mit Aufschlag vor dem Wort, gülti
     { url: 'tipps.pdf', pdf: true, text: 'Energiespartipps\nStandby vermeiden' },
     { url: 's.pdf', pdf: true, text: spot },
     { url: 'seite', pdf: false, text: power },
-  ]);
+  ], { date: '2027-01-05' });
   assert.deepEqual(r.map((t) => [t.id, t.kind, t.ap ?? t.ct, t.gp, t.validFrom, t.bindung]), [
     ['power-plus', 'fixed', 12, 3.6, '2027-01-01', 12],
     ['inn4tler-power-spot', 'dynamic', 1.8, 6, '2026-12-01', 0],
@@ -131,6 +131,9 @@ test('Energie Ried: Power+ ohne Rabatte, Spot mit Aufschlag vor dem Wort, gülti
   assert.match(r[0].note, /Preisgarantie und Bindung bis 31\.12\.2027; mit E-Mail-Rechnung und SEPA 11,34 ct \(20 Gratisstromtage\)/);
   assert.equal(r[1].interval, 15);
   assert.match(r[1].note, /1,20 € im Monat weniger/);
+  // Blatt fürs nächste Jahr steht schon im Dezember dort: kein Datum in der Zukunft, es gilt ab dem ersten Sehen
+  const early = ried.parse([{ url: 'p.pdf', pdf: true, text: power }, { url: 's.pdf', pdf: true, text: spot }], { date: '2026-12-10' });
+  assert.deepEqual(early.map((t) => t.validFrom), [undefined, '2026-12-01']);
   // altes Blatt: Aufschlag nach dem Wort, Grundpreis in eigenen Zeilen
   const old = ried.parse([{ url: 'alt.pdf', pdf: true, text: 'INN4TLER POWER SPOT\nAufschlag\n+ 1,50 + 1,80\nGrundpreis\n5,00\n6,00\nstündlich' }]);
   assert.deepEqual([old[0].ct, old[0].gp, old[0].interval], [1.8, 6, 60]);
