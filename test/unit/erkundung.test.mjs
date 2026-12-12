@@ -139,17 +139,21 @@ test('Bericht: Seitenfolge ohne Tokens, gleiche Abrufe zusammengefasst', () => {
     operator: 'Wiener Netze', portal: 'https://portal.example/', version: '1.20.0', device: 'Android, Android 14',
     nav: ['https://portal.example/', 'https://log.example/auth?client_id=abc&state=geheim1', 'https://portal.example/#state=geheim1&code=geheim2', 'https://portal.example/#state=geheim1&code=geheim2'],
     records: [
-      JSON.stringify({ kind: 'request', method: 'GET', url: 'https://api.example/v/999/messwerte?wertetyp=DAY', status: 200, response: { type: 'application/json' } }),
-      { kind: 'request', method: 'GET', url: 'https://api.example/v/999/messwerte?wertetyp=QUARTER_HOUR', status: 200, response: { type: 'application/json', json: { a: 'int' } } },
+      JSON.stringify({ kind: 'request', method: 'GET', url: 'https://api.example/v/999/messwerte?wertetyp=DAY', status: 200, response: { type: 'application/json', json: { '[]': 0, of: null } } }),
+      { kind: 'request', method: 'GET', url: 'https://api.example/v/999/messwerte?wertetyp=DAY', status: 200, response: { type: 'application/json', json: { a: 'int' } } },
+      { kind: 'request', method: 'GET', url: 'https://api.example/v/999/messwerte?wertetyp=QUARTER_HOUR', status: 200, response: { type: 'application/json', json: { b: 'float' } } },
+      { kind: 'download', url: 'blob:…', type: 'text/csv', size: 1234 },
       { kind: 'page', url: 'https://log.example/auth', captcha: ['friendlycaptcha'], cookies: [], forms: [{ method: 'post', action: 'https://log.example/login', fields: ['text:username', 'password:password'] }] },
       { kind: 'file', type: 'text/csv', size: 1234, file: ['Datum;kWh', '99.99.9999;9,9'] },
       'kaputt{',
     ],
   });
   const r = JSON.parse(rep.text);
-  assert.deepEqual(rep.counts, { requests: 1, pages: 3, files: 1 });
+  // gleiche Adresse: zusammengefasst, die ergiebigere Antwort zählt; anderer Zeitraster: eigener Eintrag
+  assert.deepEqual(rep.counts, { requests: 2, pages: 3, files: 1 });
   assert.equal(r.abrufe[0].times, 2);
   assert.deepEqual(r.abrufe[0].response.json, { a: 'int' });
+  assert.deepEqual(r.abrufe[1].response.json, { b: 'float' });
   assert.equal(r.seitenfolge[1], 'https://log.example/auth?client_id=abc&state=…');
   assert.doesNotMatch(rep.text, /geheim/);
   assert.equal(r.seiten[0].captcha[0], 'friendlycaptcha');

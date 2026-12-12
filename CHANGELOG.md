@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.4] – 2026-12-12
+
+### Geändert
+- **Portal erkunden:** Abrufe mit gleicher Adresse, aber anderem Register oder anderem Zeitraster (Tag, Monat, Jahr) stehen jetzt einzeln im Bericht. Bisher war nur der erste zu sehen. Bei wiederholten Abrufen zählt die Antwort mit Inhalt, nicht eine leere Liste.
+- Der Datei-Import liest die CSV-Exporte aus dem Smart-Meter-Portal von Netz Burgenland (Viertelstunden- und Tageswerte). Geprüft am Aufbau aus dem ersten echten Bericht.
+
 ## [1.20.3] – 2026-12-12
 
 ### Geändert

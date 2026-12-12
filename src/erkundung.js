@@ -193,9 +193,10 @@ export function scoutRecorder(global, install) {
         if (seen[tk] > 1) return;
         rec = { kind: 'tracker', host: rec.tracker };
       }
-      // derselbe Abruf zum dritten Mal: bringt nichts Neues
+      // derselbe Abruf zum dritten Mal: bringt nichts Neues. Gleich heißt: gleiche Adresse samt Parametern nach dem
+      // Ersetzen (andere Tage zählen als gleich, ein anderes Register oder ein anderer Zeitraster nicht)
       if (rec.kind === 'request') {
-        var k = rec.method + ' ' + String(rec.url).split('?')[0] + ' ' + rec.status;
+        var k = rec.method + ' ' + String(rec.url) + ' ' + rec.status;
         seen[k] = (seen[k] || 0) + 1;
         if (seen[k] > 2) return;
       }
@@ -406,14 +407,20 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
     if (r.kind === 'nav') { if (views[views.length - 1] !== r.url) views.push(r.url); continue; }
     if (r.kind === 'tracker') { trackers.add(r.host); continue; }
     if (r.kind === 'request') {
-      const k = `${r.method} ${r.url.split('?')[0]} ${r.status}`;
+      const k = `${r.method} ${r.url} ${r.status}`;
       const have = requests.get(k);
-      if (have) { have.times++; if (!have.response?.json && r.response?.json) have.response = r.response; continue; }
+      if (have) {
+        have.times++;
+        // die ergiebigere Antwort behalten (eine leere Liste sagt nichts über den Aufbau)
+        if (richness(r.response) > richness(have.response)) have.response = r.response;
+        continue;
+      }
       requests.set(k, { method: r.method, url: r.url, via: r.via, status: r.status, error: r.error || undefined, headers: r.headers, body: r.body, response: r.response, times: 1, pub: !!r.pub });
     } else if (r.kind === 'page') {
       pages.set(r.url.split('?')[0].split('#')[0], { url: r.url, captcha: r.captcha, cookies: r.cookies, localStorage: r.localStorage, sessionStorage: r.sessionStorage, forms: r.forms });
     } else if (r.kind === 'file') files.push({ type: r.type, size: r.size, file: r.file });
-    else if (r.kind === 'download') files.push({ download: maskUrl(r.url || ''), type: r.type, size: r.size, disposition: String(r.disposition || '').replace(/\d/g, '9').slice(0, 120) });
+    // Downloads aus dem Speicher der Seite (blob:) stehen schon als Datei mit ihrem Kopf da
+    else if (r.kind === 'download' && !/^blob:/i.test(String(r.url || ''))) files.push({ download: maskUrl(r.url || ''), type: r.type, size: r.size, disposition: String(r.disposition || '').replace(/\d/g, '9').slice(0, 120) });
   }
   const steps = [];
   for (const u of nav) { const m = maskUrl(u); if (steps[steps.length - 1] !== m) steps.push(m); }
@@ -446,6 +453,14 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
   }
   if (text.length > REPORT_SOFT_LIMIT) text = JSON.stringify(report);
   return { text, long: text.length > REPORT_SOFT_LIMIT, counts: { requests: requests.size, pages: steps.length + views.length, files: files.length } };
+}
+
+/** Wie viel eine Antwort über ihren Aufbau verrät: keine < leere Liste < alles andere */
+function richness(res) {
+  if (!res || res.json === undefined) return 0;
+  const j = res.json;
+  if (j && typeof j === 'object' && j['[]'] === 0) return 1;
+  return 2;
 }
 
 /** Ab dieser Länge kürzt der Bericht öffentliche Dateien; manche Chats schneiden eingefügte Texte bei 20 000 Zeichen ab */

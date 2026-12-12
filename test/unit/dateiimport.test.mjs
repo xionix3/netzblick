@@ -260,3 +260,32 @@ test('Netzblicks eigener CSV-Export lässt sich wieder einlesen', () => {
   assert.equal(flow(r).points[0].t, start.getTime());
   assert.ok(Math.abs(flow(r).points[95].v - 0.195) < 1e-9);
 });
+
+test('Export aus dem Smart-Meter-Portal von Netz Burgenland (Aufbau aus einem Bericht von „Portal erkunden“)', () => {
+  // Vorspann mit Zählpunkt und Kennzahl, dann Start und Ende je Zeile, Verbrauch, Zählerstand und Status
+  const zp = 'AT0090000000000000000000000012345';
+  const rows = (start, n, step, value) => Array.from({ length: n }, (_, i) => {
+    const a = new Date(start.getTime() + i * step * 60000), b = new Date(a.getTime() + step * 60000);
+    return `${de(a)};${hm(a)};${de(b)};${hm(b)};${komma(value(i))};${komma(12345.678 + i, 3)};Wahrer Wert`;
+  });
+  const file = (kennzahl, start, lines) => [
+    'Zählpunktbezeichnung;Kennzahl;Zählernummer;Exportiere ab;Exportiere bis;Exportiere ab;Exportiere bis',
+    `${zp};${kennzahl};;${de(start)};${de(start)};00:00;00:00`,
+    'Startdatum;Startuhrzeit;Enddatum;Enduhrzeit;Verbrauch (in kWh);Zählerstand um 24 Uhr (in kWh);Status',
+    ...lines,
+  ].join('\r\n');
+  const start = new Date(2026, 10, 1);
+  const q = analyse(file('1-0:1.8.0*H15', start, rows(start, 96 * 3, 15, (i) => (i % 96 >= 72 && i % 96 < 84 ? 0.45 : 0.05))));
+  assert.equal(q.ok, true);
+  assert.equal(q.meters[0].id, zp);
+  assert.equal(q.info.interval, 900);
+  assert.equal(q.info.stamp, 'start');
+  assert.deepEqual(q.info.columns, ['Verbrauch (in kWh)']);
+  assert.equal(flow(q).points.length, 288);
+  assert.equal(flow(q).points[0].t, start.getTime());
+  assert.ok(Math.abs(flow(q).points.reduce((s, x) => s + x.v, 0) - 3 * (84 * 0.05 + 12 * 0.45)) < 1e-6);
+  const d = analyse(file('1-0:1.8.0*H24', start, rows(start, 30, 1440, (i) => 8 + (i % 7))));
+  assert.equal(d.info.interval, 86400);
+  assert.equal(flow(d).points.length, 30);
+  assert.equal(flow(d).points[6].v, 14);
+});
