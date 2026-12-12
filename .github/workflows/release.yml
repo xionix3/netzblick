@@ -148,6 +148,9 @@ jobs:
           ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace \
             -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE"
 
+      - name: Bibliotheken für Speicherseiten mit 16 KB prüfen (Google Play, Produktion)
+        run: python3 -I scripts/check-16kb.py android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/bundle/release/app-release.aab
+
       - name: Dateien benennen und Prüfsummen erzeugen
         run: |
           mkdir dist

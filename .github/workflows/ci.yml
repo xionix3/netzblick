@@ -87,4 +87,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Bibliotheken für Speicherseiten mit 16 KB prüfen (Google Play, Produktion)
+        run: python3 -I scripts/check-16kb.py android/app/build/outputs/apk/debug/app-debug.apk
       # Die APK wird nicht als Artifact abgelegt: Artifacts öffentlicher Repos kann jeder mit GitHub-Konto laden.

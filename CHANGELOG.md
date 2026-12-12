@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.2] – 2026-12-12
+
+### Geändert
+- Die Bibliotheken der lokalen KI laden jetzt auch auf Geräten mit Speicherseiten von 16 KB. Google Play verlangt das für die Veröffentlichung in der Produktion. Jeder Build prüft das jetzt selbst.
+
 ## [1.20.1] – 2026-12-10
 
 ### Geändert
