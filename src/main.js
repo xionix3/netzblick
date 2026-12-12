@@ -407,6 +407,7 @@ function showScoutReport(o, portal, res) {
       ? h('p', { text: `Mitgeschrieben: ${c.requests} verschiedene Abrufe auf ${c.pages} Seiten${c.files ? `, ${c.files} ${c.files === 1 ? 'Datei' : 'Dateien'}` : ''}. Das ist alles, was gesendet wird. Sieh es dir an:` })
       : h('p', { class: 'form-error', text: c.pages ? 'Es wurde kein Abruf von Daten mitgeschrieben, nur die Folge der Seiten. Auch das hilft. Noch besser: noch einmal öffnen und nach der Anmeldung den Verbrauch ansehen.' : 'Es wurde nichts mitgeschrieben.' }),
     h('pre', { class: 'imp-report scout-report', tabindex: '0', text: rep.text }),
+    rep.long ? h('p', { class: 'scout-note', text: `Der Bericht ist lang (${num(rep.text.length, 0)} Zeichen). Manche Chats kürzen eingefügte Texte. Schick ihn deshalb lieber als Datei: per E-Mail oder über „${isNative ? 'Teilen' : 'Speichern'}“.` }) : null,
     h('p', { class: 'scout-note', text: isDesktop
       ? `„Per E-Mail senden“ speichert den Bericht, kopiert ihn und öffnet eine E-Mail an ${PROJECT_MAIL}: einfügen und senden.`
       : isNative ? 'Ein Tipp auf „Per E-Mail senden“ öffnet dein E-Mail-Programm: Empfänger und Bericht sind schon drin, du tippst nur noch auf Senden. Mit „Teilen“ geht er über jede andere App, zum Beispiel WhatsApp.'

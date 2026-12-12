@@ -1456,14 +1456,18 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     portal.on('request', (req) => {
       const u = new URL(req.url());
       if (u.host === 'portal.test' && u.pathname === '/') {
-        return req.respond(html(`<h1>Portal</h1><div id="out"></div><script>
+        return req.respond(html(`<h1>Portal</h1><input name="suche" placeholder="Suchen"><div id="out"></div><script>
           window.done = (async () => {
             if (!location.hash.includes('code=')) return 'login';
+            const cfg = await (await fetch('/assets/config.json')).json();
+            await fetch('https://region1.google-analytics.com/g/collect?v=2&cid=${SECRET}cid&tid=G-${SECRET}', { method: 'POST', mode: 'no-cors', keepalive: true });
+            history.pushState({}, '', '#/verbrauch/tag?datum=2026-12-01');
             const h = { Authorization: 'Bearer ${SECRET}.token', 'X-Gateway-APIKey': '${SECRET}key' };
             const zp = await (await fetch('/api/zaehlpunkte', { headers: h })).json();
             const id = zp[0].zaehlpunkte[0].zaehlpunktnummer;
             const w = await (await fetch('/api/zaehlpunkte/1234567/' + id + '/messwerte?datumVon=2026-12-01&datumBis=2026-12-02&wertetyp=QUARTER_HOUR', { headers: h })).json();
-            document.getElementById('out').textContent = w.zaehlwerke[0].messwerte.length + ' Werte für ' + zp[0].name;
+            document.getElementById('out').textContent = w.zaehlwerke[0].messwerte.length + ' Werte für ' + zp[0].name + ' (' + cfg.realm + ')';
+            history.pushState({}, '', '#/verbrauch/monat');
             await new Promise((res) => { const x = new XMLHttpRequest(); x.open('POST', '/api/profil'); x.setRequestHeader('Content-Type', 'application/json'); x.onloadend = res; x.send(JSON.stringify({ email: 'max@example.at', password: '${SECRET}pw' })); });
             URL.createObjectURL(new Blob(['Kunde;Max Mustermann\\nDatum;Zeit von;Verbrauch [kWh]\\n01.12.2026;00:00;0,123\\n'], { type: 'text/csv' }));
             await new Promise((r) => setTimeout(r, 150));
@@ -1472,6 +1476,8 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
         </script>`));
       }
       if (u.host === 'login.test') return req.respond(html('<form method="post" action="https://login.test/login-actions/authenticate?session_code=' + SECRET + 'sc&execution=' + SECRET + 'ex&client_id=portal"><input name="username"><input type="password" name="password"></form>'));
+      if (u.pathname === '/assets/config.json') return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiUrl: 'https://api.portal.test/v1/', realm: 'kundenportal', clientId: 'portal-web', support: 'hilfe@portal.test' }) });
+      if (u.host.endsWith('google-analytics.com')) return req.respond({ status: 204, body: '' });
       if (u.pathname === '/api/zaehlpunkte') return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify([{ geschaeftspartner: '1234567', name: 'Max Mustermann', zaehlpunkte: [{ zaehlpunktnummer: 'AT0010000000000000001000004711111', anlage: { typ: 'BEZUG' }, verbrauchsstelle: { strasse: 'Hauptstraße', ort: 'Wien' } }] }]) });
       if (u.pathname.endsWith('/messwerte')) return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ zaehlwerke: [{ obisCode: '1-1:1.8.0', einheit: 'WH', messwerte: [1, 2, 3, 4].map((i) => ({ messwert: 100 + i, zeitVon: `2026-12-01T00:${String(i * 15 % 60).padStart(2, '0')}:00.000Z`, qualitaet: 'VAL' })) }] }) });
       if (u.pathname === '/api/profil') return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ vorname: 'Max', iban: 'AT611904300234573201', access_token: SECRET + 'tok' }) });
@@ -1489,7 +1495,7 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     await portal.goto(`https://portal.test/#state=${SECRET}st&session_state=${SECRET}ss&code=${SECRET}code`, { waitUntil: 'load' });
     const ran = await portal.evaluate(() => window.done);
     const shown = await portal.$eval('#out', (el) => el.textContent);
-    check(ran === 'ok' && shown === '4 Werte für Max Mustermann', `das Portal wurde gestört: ${ran}, ${shown}, ${portalErrors.join(' | ')}`);
+    check(ran === 'ok' && shown === '4 Werte für Max Mustermann (kundenportal)', `das Portal wurde gestört: ${ran}, ${shown}, ${portalErrors.join(' | ')}`);
     await portal.evaluate(() => window.__nbScoutFlush());
     await sleep(200);
     await portal.close();
@@ -1500,6 +1506,10 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     check(/wertetyp=QUARTER_HOUR/.test(raw) && /"authorization":"Bearer …"/.test(raw) && /"x-gateway-apikey":"…"/.test(raw), 'Abruf mit Kopfzeilen und Parametern fehlt');
     check(/"file":\["Aaaaa;Aaa Aaaaaaaaaa","Datum;Zeit von;Verbrauch \[kWh\]","99\.99\.9999;99:99;9,999"\]/.test(raw), `Export-Datei fehlt oder ist nicht bereinigt: ${raw.slice(0, 300)}`);
     check(/"fields":\["input:username","password:password"\]/.test(raw), 'Anmeldeformular (nur Feldnamen) fehlt');
+    check(/"apiUrl":"https:\/\/api\.portal\.test\/v1\/"/.test(raw) && /"realm":"kundenportal"/.test(raw) && /"oeffentlich":true/.test(raw) && !/hilfe@portal/.test(raw), `öffentliche Konfiguration nicht lesbar oder mit E-Mail: ${raw.slice(0, 300)}`);
+    check(/"kind":"tracker","host":"region1\.google-analytics\.com"/.test(raw), 'fremder Zähldienst fehlt');
+    check(/"kind":"nav","url":"https:\/\/portal\.test\/#\/verbrauch\/tag\?datum=9999-99-99"/.test(raw) && /#\/verbrauch\/monat/.test(raw), 'Ansichtswechsel fehlen');
+    check(/"action":"\(ohne Formular\)","fields":\["input:suche"\]/.test(raw), 'Eingabefeld ohne Formular fehlt');
 
     // 2) In der App: erklären, öffnen, Bericht ansehen. Das Fenster des Portals ist hier durch den Mitschnitt von oben ersetzt.
     await page.evaluate((recs, navs) => { window.__nbTestScout = async (opts) => { window.__nbScoutOpts = { url: opts.url, title: opts.title, script: opts.script.length }; return { records: recs, nav: navs }; }; }, records, nav);
@@ -1531,7 +1541,8 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     const rep = await page.$eval('#sheetBody', (el) => el.innerText);
     const opts = await page.evaluate(() => window.__nbScoutOpts);
     check(opts && opts.url === 'https://smartmeter-web.wienernetze.at/' && opts.script > 3000, `Fenster nicht richtig geöffnet: ${JSON.stringify(opts)}`);
-    check(/Mitgeschrieben: 3 verschiedene Abrufe auf 3 Seiten, 1 Datei/.test(rep), `Zusammenfassung stimmt nicht: ${rep.slice(0, 200)}`);
+    check(/Mitgeschrieben: 4 verschiedene Abrufe auf \d+ Seiten, 1 Datei/.test(rep), `Zusammenfassung stimmt nicht: ${rep.slice(0, 200)}`);
+    check(/"fremde_dienste": \[\s*"region1\.google-analytics\.com"\s*\]/.test(rep) && /"ansichten"/.test(rep), 'fremde Dienste oder Ansichten fehlen im Bericht');
     check(!new RegExp(`${SECRET}|Mustermann|max@|4711|1234567`).test(rep), 'Inhalte im Bericht');
     check(/client_id=portal/.test(rep) && /code_challenge_method=S256/.test(rep) && /state=…/.test(rep) && /"netzbetreiber": "Wiener Netze"/.test(rep), `Seitenfolge der Anmeldung fehlt: ${rep.slice(0, 500)}`);
     check(/Per E-Mail senden/.test(rep) && /Speichern/.test(rep) && /Kopieren/.test(rep) && /Verwerfen/.test(rep), 'Knöpfe zum Senden, Speichern und Kopieren fehlen');

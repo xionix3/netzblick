@@ -21,9 +21,12 @@ export function scoutRecorder(global, install) {
     return String(s).replace(/[a-zäöüß]/g, 'a').replace(/[A-ZÄÖÜ]/g, 'A').replace(/\d/g, '9');
   }
   // Text → Beschreibung ohne Inhalt. repeated: derselbe Wert kam im selben Abruf mehrfach vor (Aufzählung, kein Name)
-  function maskString(key, v, repeated) {
+  // pub: Antwort einer öffentlichen Datei (gleich für alle, ohne Anmeldung abgerufen, z. B. assets/config.json)
+  function maskString(key, v, repeated, pub) {
     if (PERSONAL.test(key || '')) return 'text';
     if (v === '') return '""';
+    if (pub && /^https?:\/\//i.test(v) && v.indexOf('@') < 0) return maskUrl(v).slice(0, 160);
+    if (pub && v.length <= 60 && /^[\w.\-:/ ]+$/.test(v)) return v;
     if (OBIS.test(v)) return v;
     if (/^[A-Z][A-Z0-9_]{1,30}$/.test(v) && (v.length <= 5 || v.indexOf('_') > 0)) return v;
     if (repeated && /^[A-Za-z_]{2,24}$/.test(v)) return v;
@@ -42,18 +45,18 @@ export function scoutRecorder(global, install) {
     if (Array.isArray(v)) { for (var i = 0; i < v.length && i < 500; i++) count(v[i], key, counts, depth + 1); return; }
     for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) count(v[k], k, counts, depth + 1);
   }
-  function shapeOf(v, key, counts, depth) {
+  function shapeOf(v, key, counts, depth, pub) {
     if (v === null) return 'null';
     var t = typeof v;
     if (t === 'boolean') return 'boolean';
     if (t === 'number') return PERSONAL.test(key || '') ? 'number' : (Math.floor(v) === v ? 'int' : 'float');
-    if (t === 'string') return maskString(key, v, counts && counts[key + '\u0000' + v] >= 3);
+    if (t === 'string') return maskString(key, v, counts && counts[key + '\u0000' + v] >= 3, pub);
     if (t !== 'object') return t;
     if (depth > 7) return '…';
     if (Array.isArray(v)) {
       var merged = null;
       for (var i = 0; i < v.length && i < 3; i++) {
-        var s = shapeOf(v[i], key, counts, depth + 1);
+        var s = shapeOf(v[i], key, counts, depth + 1, pub);
         if (merged && typeof merged === 'object' && s && typeof s === 'object' && !Array.isArray(s)) { for (var mk in s) if (!(mk in merged)) merged[mk] = s[mk]; }
         else if (merged == null) merged = s;
       }
@@ -63,15 +66,21 @@ export function scoutRecorder(global, install) {
     for (var k in v) {
       if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
       if (++n > 80) { out['…'] = 'weitere Felder'; break; }
-      out[maskKey(k)] = shapeOf(v[k], k, counts, depth + 1);
+      out[maskKey(k)] = shapeOf(v[k], k, counts, depth + 1, pub);
     }
     return out;
   }
   /** Aufbau einer Antwort oder Anfrage ohne Inhalte */
-  function shape(value) {
+  function shape(value, pub) {
     var counts = {};
     count(value, '', counts, 0);
-    return shapeOf(value, '', counts, 0);
+    return shapeOf(value, '', counts, 0, !!pub);
+  }
+  // Öffentliche Datei: ohne Anmelde-Kopfzeile geholte .json-Datei außerhalb einer Schnittstelle
+  var LANG_FILE = /i18n|locali[sz]ation|\/locales?\/|\/lang\/|translations?/i;
+  function isPublic(method, url, headers) {
+    var path = String(url).split(/[?#]/)[0];
+    return method === 'GET' && !(headers && headers.authorization) && /\.json$/i.test(path) && !/\/api\//i.test(path);
   }
   function maskParams(q) {
     return String(q).split('&').filter(Boolean).map(function (p) {
@@ -101,7 +110,12 @@ export function scoutRecorder(global, install) {
     }).join('/');
     var query = m[4] ? '?' + maskParams(m[4].slice(1)) : '';
     var frag = '';
-    if (m[5]) { var f = m[5].slice(1); frag = '#' + (f.indexOf('=') >= 0 ? maskParams(f.replace(/^[^?]*\?/, '')) : maskUrl(f)); }
+    if (m[5]) {
+      var f = m[5].slice(1), q = f.indexOf('?');
+      // „#/verbrauch/tag?datum=…“: Ansicht lesbar, Werte ersetzt. „#state=…&code=…“: nur Parameter
+      if (q >= 0) frag = '#' + maskUrl(f.slice(0, q)) + '?' + maskParams(f.slice(q + 1));
+      else frag = '#' + (f.indexOf('=') >= 0 ? maskParams(f) : maskUrl(f));
+    }
     return m[1] + host + path + query + frag;
   }
   /** Kopf einer Textdatei (CSV-Export): Ziffern und Buchstaben ersetzt, nur die Zeile mit den Spaltentiteln bleibt lesbar */
@@ -144,18 +158,26 @@ export function scoutRecorder(global, install) {
     } catch (e) { /* leer */ }
     return out;
   }
-  function responseShape(type, text) {
+  function responseShape(type, text, pub, url) {
     type = String(type || '');
     if (text == null) return { type: type };
     var t = String(text);
+    // Sprachdateien sind lang und sagen nichts über die Daten
+    if (pub && LANG_FILE.test(String(url || ''))) return { type: type, size: t.length, sprachdatei: true };
     if (/json/i.test(type) || /^\s*[{[]/.test(t)) {
-      try { return { type: type, json: shape(JSON.parse(t)) }; } catch (e) { /* kein JSON */ }
+      try { return pub ? { type: type, oeffentlich: true, json: shape(JSON.parse(t), true) } : { type: type, json: shape(JSON.parse(t)) }; } catch (e) { /* kein JSON */ }
     }
     if (/csv|excel|spreadsheet|text\/plain|octet-stream/i.test(type) && !/^\s*</.test(t)) return { type: type, size: t.length, file: maskFile(t) };
     return { type: type, size: t.length };
   }
 
-  var api = { maskUrl: maskUrl, maskText: maskText, shape: shape, maskParams: maskParams, maskFile: maskFile, bodyShape: bodyShape, headerNames: headerNames, responseShape: responseShape };
+  // Zählung und Werbung fremder Dienste: nur der Name des Dienstes, nichts aus der Anfrage
+  var TRACKER = /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|googleadservices\.com|facebook\.(com|net)|hotjar\.(com|io)|clarity\.ms|matomo\.cloud|etracker\.(com|de)|mouseflow\.com|newrelic\.com|nr-data\.net|sentry\.io|dynatrace\.com|bing\.com|linkedin\.com|cookiebot\.com|usercentrics\.eu|onetrust\.com)$/i;
+  function trackerHost(url) {
+    var m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(String(url));
+    return m && TRACKER.test(m[1]) ? m[1].toLowerCase() : null;
+  }
+  var api = { maskUrl: maskUrl, maskText: maskText, shape: shape, maskParams: maskParams, maskFile: maskFile, bodyShape: bodyShape, headerNames: headerNames, responseShape: responseShape, isPublic: isPublic, trackerHost: trackerHost };
   if (!install || !global || global.__nbScout) return api;
   global.__nbScout = true;
 
@@ -165,6 +187,12 @@ export function scoutRecorder(global, install) {
   try { log = JSON.parse(global.sessionStorage.getItem('__nbScout') || '[]'); } catch (e) { log = []; }
   function emit(rec) {
     try {
+      if (rec.kind === 'request' && rec.tracker) {
+        var tk = 'tracker ' + rec.tracker;
+        seen[tk] = (seen[tk] || 0) + 1;
+        if (seen[tk] > 1) return;
+        rec = { kind: 'tracker', host: rec.tracker };
+      }
       // derselbe Abruf zum dritten Mal: bringt nichts Neues
       if (rec.kind === 'request') {
         var k = rec.method + ' ' + String(rec.url).split('?')[0] + ' ' + rec.status;
@@ -187,9 +215,12 @@ export function scoutRecorder(global, install) {
       try {
         var isReq = input && typeof input === 'object' && 'url' in input;
         rec.method = String((init && init.method) || (isReq && input.method) || 'GET').toUpperCase();
-        rec.url = maskUrl(abs(isReq ? input.url : input));
+        var rawUrl = abs(isReq ? input.url : input);
+        rec.tracker = trackerHost(rawUrl);
+        rec.url = rec.tracker ? '' : maskUrl(rawUrl);
         rec.headers = headerNames((init && init.headers) || (isReq && input.headers));
-        rec.body = bodyShape(init && init.body, rec.headers['content-type']);
+        rec.body = rec.tracker ? undefined : bodyShape(init && init.body, rec.headers['content-type']);
+        rec.pub = isPublic(rec.method, rec.url, rec.headers);
       } catch (e) { /* weiter */ }
       var p = realFetch.apply(this, arguments);
       p.then(function (res) {
@@ -197,8 +228,8 @@ export function scoutRecorder(global, install) {
           rec.status = res.status;
           var type = res.headers.get('content-type') || '';
           var len = Number(res.headers.get('content-length') || 0);
-          if (len > 4000000 || /image|font|video|audio|javascript|css|html/i.test(type)) { rec.response = { type: type }; emit(rec); return; }
-          res.clone().text().then(function (t) { rec.response = responseShape(type, t); emit(rec); }, function () { rec.response = { type: type }; emit(rec); });
+          if (rec.tracker || len > 4000000 || /image|font|video|audio|javascript|css|html/i.test(type)) { rec.response = { type: type }; emit(rec); return; }
+          res.clone().text().then(function (t) { rec.response = responseShape(type, t, rec.pub, rec.url); emit(rec); }, function () { rec.response = { type: type }; emit(rec); });
         } catch (e) { emit(rec); }
       }, function () { rec.error = true; emit(rec); });
       return p;
@@ -210,7 +241,10 @@ export function scoutRecorder(global, install) {
   if (X && X.prototype) {
     var open = X.prototype.open, send = X.prototype.send, setH = X.prototype.setRequestHeader;
     X.prototype.open = function (method, url) {
-      try { this.__nb = { kind: 'request', via: 'xhr', method: String(method || 'GET').toUpperCase(), url: maskUrl(abs(url)), headers: {} }; } catch (e) { /* weiter */ }
+      try {
+        var raw = abs(url), tr = trackerHost(raw);
+        this.__nb = { kind: 'request', via: 'xhr', method: String(method || 'GET').toUpperCase(), url: tr ? '' : maskUrl(raw), tracker: tr, headers: {} };
+      } catch (e) { /* weiter */ }
       return open.apply(this, arguments);
     };
     X.prototype.setRequestHeader = function (k, v) {
@@ -220,15 +254,15 @@ export function scoutRecorder(global, install) {
     X.prototype.send = function (body) {
       var xhr = this, rec = this.__nb;
       if (rec) {
-        try { rec.body = bodyShape(body, rec.headers['content-type']); } catch (e) { /* weiter */ }
+        try { rec.body = rec.tracker ? undefined : bodyShape(body, rec.headers['content-type']); rec.pub = isPublic(rec.method, rec.url, rec.headers); } catch (e) { /* weiter */ }
         xhr.addEventListener('loadend', function () {
           try {
             rec.status = xhr.status;
             var type = xhr.getResponseHeader('content-type') || '';
             var rt = xhr.responseType;
-            if (/image|font|javascript|css|html/i.test(type)) rec.response = { type: type };
-            else if (rt === '' || rt === 'text') rec.response = responseShape(type, xhr.responseText);
-            else if (rt === 'json') rec.response = { type: type, json: shape(xhr.response) };
+            if (rec.tracker || /image|font|javascript|css|html/i.test(type)) rec.response = { type: type };
+            else if (rt === '' || rt === 'text') rec.response = responseShape(type, xhr.responseText, rec.pub, rec.url);
+            else if (rt === 'json') rec.response = rec.pub && LANG_FILE.test(rec.url) ? { type: type, sprachdatei: true } : { type: type, json: shape(xhr.response, rec.pub) };
             else rec.response = { type: type, as: rt };
           } catch (e) { /* weiter */ }
           emit(rec);
@@ -274,12 +308,43 @@ export function scoutRecorder(global, install) {
         f.querySelectorAll('input,select,textarea').forEach(function (i) { fields.push((i.getAttribute('type') || i.tagName.toLowerCase()) + ':' + maskKey(i.getAttribute('name') || i.id || '')); });
         forms.push({ method: (f.getAttribute('method') || 'get').toLowerCase(), action: maskUrl(abs(f.getAttribute('action') || '')), fields: fields.slice(0, 30) });
       });
+      // Seiten aus Angular, React und Co. haben oft gar kein <form>: Eingabefelder trotzdem festhalten (nur Art und Name)
+      var loose = [];
+      d.querySelectorAll('input,select,textarea').forEach(function (i) {
+        if (i.closest && i.closest('form')) return;
+        var type = (i.getAttribute('type') || i.tagName.toLowerCase()).toLowerCase();
+        if (type === 'hidden') return;
+        loose.push(type + ':' + maskKey(i.getAttribute('name') || i.getAttribute('formcontrolname') || i.id || ''));
+      });
+      if (loose.length) forms.push({ method: '-', action: '(ohne Formular)', fields: loose.slice(0, 30) });
     } catch (e) { /* weiter */ }
     return { kind: 'page', url: maskUrl(global.location.href), captcha: captcha, cookies: cookies, localStorage: keysOf(global.localStorage), sessionStorage: keysOf(global.sessionStorage), forms: forms.slice(0, 6) };
   }
   // Seiten mit Formular (Anmeldung) gleich festhalten: nur Feldnamen und Feldarten, nie Eingaben
   function notePage() { try { var p = pageInfo(); if (p.forms.length || p.captcha.length) emit(p); } catch (e) { /* weiter */ } }
   try { global.addEventListener('load', function () { global.setTimeout(notePage, 800); }); } catch (e) { /* weiter */ }
+
+  // Wechsel der Ansicht innerhalb der Seite (Angular, React …): laden keine neue Seite, ändern nur die Adresse
+  var lastNav = '';
+  function noteNav() {
+    try {
+      var u = maskUrl(global.location.href);
+      if (u === lastNav) return;
+      lastNav = u;
+      emit({ kind: 'nav', url: u });
+      global.setTimeout(notePage, 1200);
+    } catch (e) { /* weiter */ }
+  }
+  try {
+    var H = global.history;
+    ['pushState', 'replaceState'].forEach(function (fn) {
+      var real = H && H[fn];
+      if (typeof real !== 'function') return;
+      H[fn] = function () { var r = real.apply(this, arguments); noteNav(); return r; };
+    });
+    global.addEventListener('hashchange', noteNav);
+    global.addEventListener('popstate', noteNav);
+  } catch (e) { /* weiter */ }
 
   /** Am Ende: Stand der Seite festhalten und (am Desktop) alles an Netzblick übergeben */
   global.__nbScoutFlush = function () {
@@ -335,12 +400,16 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
   const requests = new Map();
   const pages = new Map();
   const files = [];
+  const views = [];
+  const trackers = new Set();
   for (const r of recs) {
+    if (r.kind === 'nav') { if (views[views.length - 1] !== r.url) views.push(r.url); continue; }
+    if (r.kind === 'tracker') { trackers.add(r.host); continue; }
     if (r.kind === 'request') {
       const k = `${r.method} ${r.url.split('?')[0]} ${r.status}`;
       const have = requests.get(k);
       if (have) { have.times++; if (!have.response?.json && r.response?.json) have.response = r.response; continue; }
-      requests.set(k, { method: r.method, url: r.url, via: r.via, status: r.status, error: r.error || undefined, headers: r.headers, body: r.body, response: r.response, times: 1 });
+      requests.set(k, { method: r.method, url: r.url, via: r.via, status: r.status, error: r.error || undefined, headers: r.headers, body: r.body, response: r.response, times: 1, pub: !!r.pub });
     } else if (r.kind === 'page') {
       pages.set(r.url.split('?')[0].split('#')[0], { url: r.url, captcha: r.captcha, cookies: r.cookies, localStorage: r.localStorage, sessionStorage: r.sessionStorage, forms: r.forms });
     } else if (r.kind === 'file') files.push({ type: r.type, size: r.size, file: r.file });
@@ -348,6 +417,10 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
   }
   const steps = [];
   for (const u of nav) { const m = maskUrl(u); if (steps[steps.length - 1] !== m) steps.push(m); }
+  // Schnittstellen zuerst (mit Anmeldung oder unter /api/), öffentliche Dateien und Sonstiges danach
+  const isApi = (q) => !q.pub && (!!(q.headers && q.headers.authorization) || /\/api\//i.test(q.url) || !!(q.response && q.response.json));
+  const all = [...requests.values()];
+  const ordered = [...all.filter(isApi), ...all.filter((q) => !isApi(q))].slice(0, 150).map(({ pub, ...q }) => q);
   const report = {
     was: 'Netzblick: Aufbau eines Portals (ohne Inhalte)',
     netzbetreiber: operator,
@@ -355,9 +428,25 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
     netzblick: version,
     geraet: device,
     seitenfolge: steps.slice(0, 120),
+    ansichten: views.slice(0, 80),
     seiten: [...pages.values()].slice(0, 30),
-    abrufe: [...requests.values()].slice(0, 150),
+    abrufe: ordered,
     dateien: files.slice(0, 10),
+    fremde_dienste: [...trackers].slice(0, 30),
   };
-  return { text: JSON.stringify(report, null, 1), counts: { requests: requests.size, pages: steps.length, files: files.length } };
+  // Zu lang für einen Chat oder eine Nachricht: zuerst den Inhalt öffentlicher Dateien kürzen (nur die obersten Felder)
+  let text = JSON.stringify(report, null, 1);
+  if (text.length > REPORT_SOFT_LIMIT) {
+    for (const q of report.abrufe) {
+      if (isApi({ ...q, pub: q.response && q.response.oeffentlich }) || !q.response || !q.response.json) continue;
+      const j = q.response.json;
+      q.response = { ...q.response, json: j && typeof j === 'object' && !Array.isArray(j) ? { felder: Object.keys(j).slice(0, 60) } : j };
+    }
+    text = JSON.stringify(report, null, 1);
+  }
+  if (text.length > REPORT_SOFT_LIMIT) text = JSON.stringify(report);
+  return { text, long: text.length > REPORT_SOFT_LIMIT, counts: { requests: requests.size, pages: steps.length + views.length, files: files.length } };
 }
+
+/** Ab dieser Länge kürzt der Bericht öffentliche Dateien; manche Chats schneiden eingefügte Texte bei 20 000 Zeichen ab */
+export const REPORT_SOFT_LIMIT = 18000;

@@ -155,3 +155,72 @@ test('Bericht: Seitenfolge ohne Tokens, gleiche Abrufe zusammengefasst', () => {
   assert.equal(r.seiten[0].captcha[0], 'friendlycaptcha');
   assert.equal(r.dateien[0].file[0], 'Datum;kWh');
 });
+
+test('Öffentliche Konfigurationsdatei: Adressen und Kennungen bleiben lesbar, Personenbezogenes nicht', () => {
+  const { isPublic, shape: sh, responseShape } = scoutRecorder(null, false);
+  assert.equal(isPublic('GET', 'https://portal.example/app/assets/config.json', {}), true);
+  assert.equal(isPublic('GET', 'https://portal.example/app/assets/config.json', { authorization: 'Bearer …' }), false);
+  assert.equal(isPublic('GET', 'https://portal.example/api/settings.json', {}), false);
+  assert.equal(isPublic('POST', 'https://portal.example/app/assets/config.json', {}), false);
+  const cfg = sh({
+    apiUrl: 'https://api.example.at/enVIEW.Portal.Api/',
+    keycloakAuthentication: { enabled: true, config: { url: 'https://login.example.at/auth', realm: 'netzportal', clientId: 'Portal.Client' }, bearerPrefix: 'Bearer' },
+    support: 'hilfe@example.at',
+    welcome: 'Willkommen im Kundenportal, hier finden Sie Ihre Verbrauchsdaten der letzten drei Jahre und noch viel mehr.',
+    changePassword: 'https://example.at/passwort',
+  }, true);
+  assert.equal(cfg.apiUrl, 'https://api.example.at/enVIEW.Portal.Api/');
+  assert.deepEqual(cfg.keycloakAuthentication.config, { url: 'https://login.example.at/auth', realm: 'netzportal', clientId: 'Portal.Client' });
+  assert.equal(cfg.keycloakAuthentication.bearerPrefix, 'Bearer');
+  assert.notEqual(cfg.support, 'hilfe@example.at');
+  assert.match(cfg.welcome, /^Aaaaaaaaaa/);
+  assert.equal(cfg.changePassword, 'text');
+  // ohne „öffentlich“ bleibt alles ersetzt
+  assert.doesNotMatch(JSON.stringify(sh({ apiUrl: 'https://api.example.at/x/' })), /example/);
+  // Sprachdateien werden nur gezählt
+  assert.deepEqual(responseShape('application/json', '{"A":"Hallo"}', true, 'https://portal.example/assets/localization/de-AT.json'), { type: 'application/json', size: 13, sprachdatei: true });
+});
+
+test('Mitschreiber: fremde Zähldienste nur mit Namen, Ansichten der Seite, Bericht mit Schnittstellen zuerst', async () => {
+  const { w, sent } = fakeWindow();
+  const listeners = {};
+  w.addEventListener = (n, f) => { listeners[n] = f; };
+  w.history = { pushState(_s, _t, u) { w.location.href = new URL(u, w.location.href).href; }, replaceState() {} };
+  scoutRecorder(w, true);
+  await w.fetch('https://region1.google-analytics.com/g/collect?v=2&cid=123.456&dl=https%3A%2F%2Fportal.example%2F');
+  await w.fetch('https://www.googletagmanager.com/gtag/js?id=G-ABC');
+  await w.fetch('/assets/config.json');
+  await w.fetch('/api/werte?zp=1234567', { headers: { Authorization: 'Bearer x' } });
+  await new Promise((r) => setTimeout(r, 20));
+  w.history.pushState({}, '', '#/verbrauch/tag?datum=2026-12-01');
+  w.history.pushState({}, '', '#/verbrauch/tag?datum=2026-12-02');
+  w.history.pushState({}, '', '#/verbrauch/monat');
+  const trackers = sent.filter((r) => r.kind === 'tracker');
+  assert.deepEqual(trackers.map((r) => r.host), ['region1.google-analytics.com', 'www.googletagmanager.com']);
+  assert.doesNotMatch(JSON.stringify(sent), /cid=|123\.456|G-ABC/);
+  const navs = sent.filter((r) => r.kind === 'nav').map((r) => r.url);
+  assert.deepEqual(navs, ['https://portal.example/app/#/verbrauch/tag?datum=9999-99-99', 'https://portal.example/app/#/verbrauch/monat']);
+  const rep = buildScoutReport({ records: sent, operator: 'Test' });
+  const r = JSON.parse(rep.text);
+  assert.deepEqual(r.fremde_dienste, ['region1.google-analytics.com', 'www.googletagmanager.com']);
+  assert.equal(r.ansichten.length, 2);
+  assert.match(r.abrufe[0].url, /\/api\/werte/); // Schnittstelle vor der öffentlichen Datei
+  assert.match(r.abrufe[1].url, /config\.json/);
+  assert.equal(r.abrufe[1].response.oeffentlich, true);
+  assert.equal(rep.long, false);
+});
+
+test('Langer Bericht: öffentliche Dateien werden gekürzt, Schnittstellen bleiben vollständig', () => {
+  const big = {};
+  for (let i = 0; i < 400; i++) big[`feld${String.fromCharCode(97 + (i % 26))}${Math.floor(i / 26)}x`] = { a: 'text', b: 'int', c: 'Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' };
+  const records = [
+    { kind: 'request', method: 'GET', url: 'https://portal.example/assets/theme.json', status: 200, headers: {}, pub: true, response: { type: 'application/json', oeffentlich: true, json: big } },
+    { kind: 'request', method: 'GET', url: 'https://portal.example/api/values', status: 200, headers: { authorization: 'Bearer …' }, response: { type: 'application/json', json: { data: { '[]': 96, of: { value: 'float', startTimestamp: '9999-99-99T99:99:99Z' } } } } },
+  ];
+  const rep = buildScoutReport({ records });
+  const r = JSON.parse(rep.text);
+  assert.equal(r.abrufe[0].url, 'https://portal.example/api/values');
+  assert.deepEqual(r.abrufe[0].response.json.data.of, { value: 'float', startTimestamp: '9999-99-99T99:99:99Z' });
+  assert.ok(Array.isArray(r.abrufe[1].response.json.felder));
+  assert.ok(rep.text.length < 18000, `noch ${rep.text.length} Zeichen`);
+});

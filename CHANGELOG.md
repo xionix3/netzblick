@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.3] – 2026-12-12
+
+### Geändert
+- **Portal erkunden, besserer Bericht:** Schnittstellen stehen zuerst. Öffentliche Konfigurationsdateien des Portals (ohne Anmeldung abgerufen) zeigen ihre Adressen und Kennungen, etwa die Anmeldeseite. Sprachdateien werden nur gezählt, fremde Zähldienste wie Google Analytics nur mit Namen genannt. Neu sind die Ansichten, die man im Portal öffnet, und Eingabefelder außerhalb von Formularen.
+- Wird der Bericht zu lang für einen Chat, kürzt Netzblick zuerst die öffentlichen Dateien und rät dazu, ihn als Datei zu schicken.
+
 ## [1.20.2] – 2026-12-12
 
 ### Geändert
