@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.5] – 2026-12-12
+
+### Neu
+- **Portal erkunden mit mehreren Portalen:** Hat ein Netzbetreiber zwei Portale (etwa eines für Messwerte und eines für Verträge, Rechnungen oder Freigaben), erkundet man nach dem ersten mit „Weiteres Portal erkunden“ auch das zweite. Beides landet in einem Bericht. Bei Netz Burgenland ist das Kundenportal schon eingetragen.
+
 ## [1.20.4] – 2026-12-12
 
 ### Geändert

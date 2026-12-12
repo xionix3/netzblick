@@ -1553,6 +1553,19 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     const copied = await page.evaluate(() => window.__copied);
     check(typeof copied === 'string' && /"abrufe"/.test(copied) && copied === (await page.$eval('#sheetBody pre', (el) => el.textContent)), 'Kopieren liefert nicht den gezeigten Bericht');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-bericht.png` });
+    // zweites Portal in denselben Bericht (Netzbetreiber mit getrennten Portalen für Messwerte und Verträge)
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Weiteres Portal erkunden/.test(b.textContent)).click());
+    await page.waitForFunction(() => /Adresse des weiteren Portals/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await sleep(400);
+    check((await page.$eval('#sheetBody input[type=url]', (el) => el.value)) === 'https://', 'Feld für das zweite Portal sollte leer sein (Wiener Netze hat keines hinterlegt)');
+    await page.$eval('#sheetBody input[type=url]', (el) => { el.value = ''; });
+    await page.type('#sheetBody input[type=url]', 'https://kundenportal.test/');
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Portal öffnen/.test(b.textContent)).click());
+    await page.waitForFunction(() => /Im Bericht: 2 Portale/.test(document.querySelector('#sheetBody').innerText), { timeout: 8000 });
+    await sleep(300);
+    const two = JSON.parse(await page.$eval('#sheetBody pre', (el) => el.textContent));
+    check(JSON.stringify(two.portale) === JSON.stringify(['https://smartmeter-web.wienernetze.at/', 'https://kundenportal.test/']), `Portale im Bericht: ${JSON.stringify(two.portale)}`);
+    check(two.abrufe.some((q) => q.times >= 2), 'Abrufe beider Durchgänge nicht zusammengeführt');
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Verwerfen/.test(b.textContent)).click());
     await sleep(400);
     await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);

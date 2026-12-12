@@ -393,6 +393,8 @@ export const { maskUrl, shape, maskFile } = tools;
  * → {text, counts: {requests, pages, files}}
  */
 export function buildScoutReport({ records = [], nav = [], operator = '', portal = '', version = '', device = '' }) {
+  // portal: eine Adresse oder mehrere (Netzbetreiber mit zwei Portalen, etwa Messwerte und Verträge)
+  const portals = (Array.isArray(portal) ? portal : [portal]).filter(Boolean).map((p) => maskUrl(p));
   const recs = [];
   for (const r of records) {
     try { const o = typeof r === 'string' ? JSON.parse(r) : r; if (o && typeof o === 'object') recs.push(o); } catch { /* kaputter Eintrag */ }
@@ -431,7 +433,7 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
   const report = {
     was: 'Netzblick: Aufbau eines Portals (ohne Inhalte)',
     netzbetreiber: operator,
-    portal: maskUrl(portal),
+    portale: portals,
     netzblick: version,
     geraet: device,
     seitenfolge: steps.slice(0, 120),

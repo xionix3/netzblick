@@ -338,9 +338,12 @@ function showImportBox(o, message) {
 // Für Tests im Browser lässt sich das Fenster durch window.__nbTestScout ersetzen.
 const canScout = () => scoutAvailable || typeof window.__nbTestScout === 'function';
 
-function openScout(operator) {
+// prev: bisheriger Durchgang {portals, records, nav}, wenn ein weiteres Portal in denselben Bericht soll
+function openScout(operator, prev = null) {
   const o = operator || chosenOperator(state.settings);
-  const url = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', value: o.portal || 'https://', 'aria-label': 'Adresse des Portals' });
+  const known = [o.portal, o.portal2].filter(Boolean);
+  const next = prev ? known.find((p) => !prev.portals.includes(p)) : known[0];
+  const url = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', value: next || 'https://', 'aria-label': 'Adresse des Portals' });
   const err = h('p', { class: 'form-error', role: 'alert', hidden: '' });
   const start = async () => {
     const target = url.value.trim();
@@ -358,14 +361,29 @@ function openScout(operator) {
       toast('Das Fenster für das Portal ließ sich nicht öffnen.');
       return;
     }
-    showScoutReport(o, target, res);
+    showScoutReport(o, {
+      portals: [...(prev ? prev.portals : []), target],
+      records: [...(prev ? prev.records : []), ...(res.records || [])],
+      nav: [...(prev ? prev.nav : []), ...(res.nav || [])],
+    });
   };
+  if (prev) {
+    openSheet('Weiteres Portal erkunden', h('div', { class: 'whatsnew scout' },
+      h('p', { text: `Manche Netzbetreiber haben zwei Portale, etwa eines für die Messwerte und eines für Verträge, Rechnungen oder Freigaben. Gib die Adresse des zweiten Portals von ${o.name} ein. Du meldest dich dort genauso an, und alles kommt in denselben Bericht.` }),
+      h('label', { class: 'settings-label', text: 'Adresse des weiteren Portals' }),
+      url,
+      err,
+      h('div', { class: 'sheet-actions' },
+        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => showScoutReport(o, prev) }, 'Zurück zum Bericht'),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: start }, 'Portal öffnen'))));
+    return;
+  }
   openSheet('Portal erkunden', h('div', { class: 'whatsnew scout' },
     h('p', { text: `Netzblick kann sich bei ${o.name} noch nicht selbst anmelden. Dafür müssen wir wissen, wie das Portal seine Daten liefert. Mit deinem Zugang findest du das für uns heraus:` }),
     h('ol', { class: 'imp-steps' },
       h('li', { text: `Du meldest dich im nächsten Fenster auf der Seite von ${o.name} an. Die Anmeldung geht direkt an ${o.name}. Netzblick liest weder deine Eingaben noch dein Passwort.` }),
       h('li', { text: 'Sieh dir dort deinen Verbrauch an: einen Tag mit Viertelstundenwerten, einen Monat, ein Jahr. Gibt es einen Export, lade eine Datei herunter.' }),
-      h('li', { text: 'Tippe auf „Fertig“. Du siehst den Bericht und entscheidest, ob du ihn sendest.' })),
+      h('li', { text: 'Tippe auf „Fertig“. Du siehst den Bericht und entscheidest, ob du ihn sendest. Hat dein Netzbetreiber ein zweites Portal, kannst du vorher auch das erkunden.' })),
     h('p', { class: 'scout-note', text: 'Im Bericht steht, welche Adressen das Portal abruft und wie die Antworten aufgebaut sind: Feldnamen und Art der Werte. Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und sind nicht dabei. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.' }),
     h('label', { class: 'settings-label', text: 'Adresse des Portals' }),
     url,
@@ -375,8 +393,9 @@ function openScout(operator) {
       h('button', { class: 'btn btn--primary', type: 'button', onclick: start }, 'Portal öffnen'))));
 }
 
-function showScoutReport(o, portal, res) {
-  const rep = buildScoutReport({ records: res.records, nav: res.nav, operator: o.name, portal, version: APP_VERSION, device: deviceInfo() });
+// run: alle Durchgänge dieses Berichts {portals, records, nav}
+function showScoutReport(o, run) {
+  const rep = buildScoutReport({ records: run.records, nav: run.nav, operator: o.name, portal: run.portals, version: APP_VERSION, device: deviceInfo() });
   const c = rep.counts;
   const subject = `Netzblick: Aufbau des Portals (${o.name})`;
   const filename = `netzblick-portal-${o.id || 'netz'}.txt`;
@@ -412,7 +431,9 @@ function showScoutReport(o, portal, res) {
       ? `„Per E-Mail senden“ speichert den Bericht, kopiert ihn und öffnet eine E-Mail an ${PROJECT_MAIL}: einfügen und senden.`
       : isNative ? 'Ein Tipp auf „Per E-Mail senden“ öffnet dein E-Mail-Programm: Empfänger und Bericht sind schon drin, du tippst nur noch auf Senden. Mit „Teilen“ geht er über jede andere App, zum Beispiel WhatsApp.'
         : 'Der Bericht wird als Datei gespeichert.' }),
+    run.portals.length > 1 ? h('p', { class: 'scout-note', text: `Im Bericht: ${run.portals.length} Portale.` }) : null,
     c.requests || c.pages ? h('button', { class: 'btn btn--primary scout-send', type: 'button', onclick: send }, icon('mail'), 'Per E-Mail senden') : null,
+    run.portals.length < 4 ? h('button', { class: 'btn btn--ghost scout-send', type: 'button', onclick: () => openScout(o, run) }, 'Weiteres Portal erkunden') : null,
     h('div', { class: 'scout-more' },
       c.requests || c.pages ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: share }, isNative ? 'Teilen' : 'Speichern') : null,
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: copy }, 'Kopieren'),

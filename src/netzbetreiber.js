@@ -1,6 +1,7 @@
 // Österreichische Stromnetzbetreiber: die Netzbereiche der E-Control und alle kleinen Netzbetreiber (Stand 2.12.2026).
 // ready: Netzblick kann sich dort anmelden und die Daten holen (mit echtem Konto getestet).
 // portal: Adresse des Portals für Kundinnen und Kunden (dort lädt man die Datei für den Import herunter).
+// portal2: zweites Portal, falls der Netzbetreiber Messwerte und Verträge getrennt anbietet (Netz Burgenland).
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
 // Recherche zu Portalen und Schnittstellen: netzblick-intern/NETZBETREIBER.md
 //
@@ -16,7 +17,7 @@ export const LAND_NAMES = {
 
 /** Die Netzbereiche der E-Control mit ihrem Netzbetreiber (Netzentgelte, Umstellung auf den Leistungspreis) */
 export const OPERATORS = [
-  { id: 'burgenland', portal: 'https://smartmeter.netzburgenland.at/enview/enView.Portal/', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
+  { id: 'burgenland', portal: 'https://smartmeter.netzburgenland.at/enview/enView.Portal/', portal2: 'https://portal.netzburgenland.at/', name: 'Netz Burgenland', area: 'Burgenland', code: 'AT009000', land: 'burgenland', ready: true, powerSince: '2028-01-01' },
   { id: 'wien', name: 'Wiener Netze', area: 'Wien', code: 'AT001000', land: 'wien', portal: 'https://smartmeter-web.wienernetze.at/', powerSince: '2028-01-01' },
   { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', portal: 'https://smartmeter.netz-noe.at/', powerSince: '2028-01-01' },
   { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', portal: 'https://eservice.netzooe.at/app/', powerSince: '2028-01-01' },
