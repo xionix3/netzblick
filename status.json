@@ -1,7 +1,7 @@
 {
- "date": "2026-12-13",
- "ok": 62,
- "failed": 1,
+ "date": "2026-12-14",
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -74,8 +74,9 @@
    "problems": []
   },
   "ewerk-perg": {
-   "ok": false,
-   "error": "The operation was aborted due to timeout"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
   },
   "ewg-franz": {
    "ok": true,
