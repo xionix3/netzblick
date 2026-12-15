@@ -5,6 +5,9 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Windows: Paket für den Microsoft Store** (MSIX). Der Store signiert und aktualisiert es; im Store-Paket sucht Netzblick nicht selbst nach neuen Versionen. Der direkte Download bleibt.
+
 ## [1.20.9] – 2026-12-15
 
 ### Neu
