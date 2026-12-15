@@ -3,7 +3,7 @@
 // im Bericht selbst auf „Senden“ tippt. Die Gegenstelle legt den Bericht in einem privaten Ablageort des Projekts ab.
 
 /** Adresse der Gegenstelle. Leer: der Knopf zum direkten Senden erscheint nicht (dann E-Mail, Teilen, Kopieren). */
-export const REPORT_ENDPOINT = 'https://netzblick-berichte.patrick-schloegl.workers.dev/bericht';
+export const REPORT_ENDPOINT = 'https://netzblick-berichte.geister-it.at/bericht';
 
 export function reportEndpoint() {
   // für die Tests im Browser lässt sich die Adresse setzen ('' = keine Gegenstelle); sie geht dann vor,
