@@ -59,6 +59,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function scenario(name, { query = '', theme = 'light', viewport, sat, actions, checks, shot }) {
   const page = await browser.newPage();
+  // kein Test darf die echte Gegenstelle für Berichte erreichen: '' = keine Gegenstelle, bis ein Test eine setzt
+  await page.evaluateOnNewDocument(() => { if (typeof window.__nbReportEndpoint !== 'string') window.__nbReportEndpoint = ''; });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));

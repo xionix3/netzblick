@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 10. Dezember 2026
+Stand: 15. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
 Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie fließen.
@@ -68,7 +68,9 @@ Unter „Feedback geben“ schreibst du eine Nachricht an den Entwickler. Sie ö
 
 Mit „Portal erkunden“ kannst du freiwillig helfen, dass Netzblick einen weiteren Netzbetreiber anbinden kann. Netzblick öffnet dafür die Seite deines Netzbetreibers in einem eigenen Fenster. Du meldest dich dort selbst an, direkt beim Netzbetreiber. Netzblick liest weder deine Eingaben noch dein Passwort.
 
-Während du dir im Portal deinen Verbrauch ansiehst, notiert Netzblick, wie das Portal seine Daten holt: welche Adressen es abruft, wie die Felder heißen und welche Art von Werten sie enthalten (Text, Zahl, Datum). Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und gelangen nicht in den Bericht. Am Ende siehst du den ganzen Bericht und entscheidest, ob du ihn weitergibst: per E-Mail an den Entwickler, über „Teilen“ mit einer App deiner Wahl oder über die Zwischenablage. Ohne dein Zutun verlässt nichts dein Gerät.
+Während du dir im Portal deinen Verbrauch ansiehst, notiert Netzblick, wie das Portal seine Daten holt: welche Adressen es abruft, wie die Felder heißen und welche Art von Werten sie enthalten (Text, Zahl, Datum). Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und gelangen nicht in den Bericht. Am Ende siehst du den ganzen Bericht und entscheidest, ob du ihn weitergibst: mit „An Netzblick senden“ direkt an den Entwickler, per E-Mail, über „Teilen“ mit einer App deiner Wahl oder über die Zwischenablage. Ohne dein Zutun verlässt nichts dein Gerät.
+
+Bei „An Netzblick senden“ geht genau der angezeigte Bericht über einen kleinen Empfangsdienst des Entwicklers (bei Cloudflare, ohne Protokoll) in eine private Ablage bei GitHub. Mitgeschickt werden nur der Name des Netzbetreibers, der Name des Portals und die Version von Netzblick. Es gibt dabei kein Konto, keine Kennung und keine Absenderadresse; wie bei jedem Abruf im Internet sieht der Dienst kurz deine IP-Adresse, speichert sie aber nicht. Dasselbe gilt für den Bericht über den Aufbau einer Datei beim Datei-Import.
 
 Nach dem Schließen löscht Netzblick die Anmeldung in diesem Fenster wieder (Cookies und Speicher des Portals). Am Desktop läuft das Fenster im privaten Modus.
 

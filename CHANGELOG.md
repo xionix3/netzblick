@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.8] – 2026-12-15
+
+### Neu
+- **Berichte direkt senden:** „An Netzblick senden“ schickt den angezeigten Bericht aus „Portal erkunden“ und dem Datei-Import mit einem Tipp an das Projekt. Ohne Konto, ohne Absender; E-Mail, Teilen und Kopieren bleiben.
+
 ## [1.20.7] – 2026-12-15
 
 ### Neu
