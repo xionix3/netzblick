@@ -1181,3 +1181,7 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .scout-send { width: 100%; justify-content: center; }
 .scout-more { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .scout-more .btn { padding-inline: 8px; font-size: 15px; min-width: 0; }
+.scout-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.scout-pick { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+.scout-pick.on { border-color: var(--series-1); box-shadow: inset 0 0 0 1px var(--series-1); font-weight: 600; }
+.scout-pick:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }

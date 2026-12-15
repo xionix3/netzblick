@@ -182,6 +182,11 @@ export function currentOperator(settings) {
 }
 
 /** Hat jemand schon gewählt (oder ist schon angemeldet gewesen)? Dann gleich zur Anmeldung */
+/** Portale, die für alle Netzbetreiber gelten (Vorschläge bei „Portal erkunden“) */
+export const SHARED_PORTALS = [
+  { id: 'eda', name: 'EDA-Portal', url: 'https://prod.eda-portal.at/' },
+];
+
 export const operatorChosen = (settings) => !!(settings && operatorById(settings.operator));
 
 /** Netzbetreiber der laufenden Sitzung, auch wenn er (noch) nur über den Datei-Import geht */

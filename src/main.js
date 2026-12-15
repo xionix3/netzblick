@@ -29,7 +29,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
-import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { SCOUT_SCRIPT, buildScoutReport } from './erkundung.js';
@@ -345,6 +345,22 @@ function openScout(operator, prev = null) {
   const next = prev ? known.find((p) => !prev.portals.includes(p)) : known[0];
   const url = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', value: next || 'https://', 'aria-label': 'Adresse des Portals' });
   const err = h('p', { class: 'form-error', role: 'alert', hidden: '' });
+  // Vorschläge: Portale des Netzbetreibers, das EDA-Portal, oder eine eigene Adresse (jedes Portal geht)
+  const options = [
+    o.portal ? { label: o.portal2 ? 'Smart-Meter-Portal' : `Portal von ${o.name}`, url: o.portal } : null,
+    o.portal2 ? { label: 'Kundenportal', url: o.portal2 } : null,
+    ...SHARED_PORTALS.map((p) => ({ label: p.name, url: p.url })),
+    { label: 'Andere Adresse', url: '' },
+  ].filter(Boolean).filter((p) => !prev || !p.url || !prev.portals.includes(p.url));
+  const picks = h('div', { class: 'scout-picks', role: 'group', 'aria-label': 'Welches Portal?' });
+  const mark = () => { for (const b of picks.children) b.classList.toggle('on', b.dataset.url ? b.dataset.url === url.value.trim() : !options.some((p) => p.url && p.url === url.value.trim())); };
+  for (const p of options) {
+    const b = h('button', { class: 'scout-pick', type: 'button', 'data-url': p.url, text: p.label });
+    b.addEventListener('click', () => { url.value = p.url || 'https://'; err.hidden = true; mark(); if (!p.url) { url.focus(); url.setSelectionRange(url.value.length, url.value.length); } });
+    picks.append(b);
+  }
+  url.addEventListener('input', mark);
+  mark();
   const start = async () => {
     const target = url.value.trim();
     if (!/^https:\/\/[^\s/]+\.[^\s/]+/.test(target)) { err.textContent = 'Gib die Adresse des Portals ein. Sie beginnt mit https://'; err.hidden = false; url.focus(); return; }
@@ -371,6 +387,7 @@ function openScout(operator, prev = null) {
     openSheet('Weiteres Portal erkunden', h('div', { class: 'whatsnew scout' },
       h('p', { text: `Manche Netzbetreiber haben zwei Portale, etwa eines für die Messwerte und eines für Verträge, Rechnungen oder Freigaben. Gib die Adresse des zweiten Portals von ${o.name} ein. Du meldest dich dort genauso an, und alles kommt in denselben Bericht.` }),
       h('label', { class: 'settings-label', text: 'Adresse des weiteren Portals' }),
+      picks,
       url,
       err,
       h('div', { class: 'sheet-actions' },
@@ -385,8 +402,10 @@ function openScout(operator, prev = null) {
       h('li', { text: 'Sieh dir dort deinen Verbrauch an: einen Tag mit Viertelstundenwerten, einen Monat, ein Jahr. Gibt es einen Export, lade eine Datei herunter.' }),
       h('li', { text: 'Tippe auf „Fertig“. Du siehst den Bericht und entscheidest, ob du ihn sendest. Hat dein Netzbetreiber ein zweites Portal, kannst du vorher auch das erkunden.' })),
     h('p', { class: 'scout-note', text: 'Im Bericht steht, welche Adressen das Portal abruft und wie die Antworten aufgebaut sind: Feldnamen und Art der Werte. Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und sind nicht dabei. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.' }),
-    h('label', { class: 'settings-label', text: 'Adresse des Portals' }),
+    h('label', { class: 'settings-label', text: 'Welches Portal?' }),
+    picks,
     url,
+    h('p', { class: 'scout-note', text: 'Jedes Portal geht, in dem du deine Stromdaten siehst: das deines Netzbetreibers, das EDA-Portal oder ein anderes. Trag bei „Andere Adresse“ die Adresse ein, die du sonst im Browser öffnest.' }),
     err,
     h('div', { class: 'sheet-actions' },
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Abbrechen'),

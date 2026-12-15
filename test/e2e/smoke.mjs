@@ -1527,6 +1527,12 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     const intro = await page.$eval('#sheetBody', (el) => el.innerText);
     check(/direkt an Wiener Netze/.test(intro) && /liest weder deine Eingaben noch dein Passwort/.test(intro) && /Messwerte, Zählpunktnummern, Namen/.test(intro), `Erklärung unvollständig: ${intro.slice(0, 300)}`);
     check((await page.$eval('#sheetBody input[type=url]', (el) => el.value)) === 'https://smartmeter-web.wienernetze.at/', 'Adresse des Portals nicht vorausgefüllt');
+    // Vorschläge: Portal des Netzbetreibers, EDA-Portal, andere Adresse
+    const picks = await page.$$eval('.scout-pick', (els) => els.map((b) => `${b.textContent}${b.classList.contains('on') ? '*' : ''}`));
+    check(JSON.stringify(picks) === JSON.stringify(['Portal von Wiener Netze*', 'EDA-Portal', 'Andere Adresse']), `Vorschläge: ${JSON.stringify(picks)}`);
+    await page.evaluate(() => [...document.querySelectorAll('.scout-pick')].find((b) => b.textContent === 'EDA-Portal').click());
+    check((await page.$eval('#sheetBody input[type=url]', (el) => el.value)) === 'https://prod.eda-portal.at/', 'EDA-Portal wird nicht eingetragen');
+    await page.evaluate(() => [...document.querySelectorAll('.scout-pick')].find((b) => /Portal von/.test(b.textContent)).click());
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-start.png` });
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Portal öffnen/.test(b.textContent)).click());
     const pageErrors = [];

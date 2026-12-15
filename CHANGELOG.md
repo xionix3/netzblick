@@ -5,6 +5,11 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.6] – 2026-12-15
+
+### Neu
+- **Portal erkunden für jedes Portal:** Im Dialog wählt man jetzt, welches Portal: das des Netzbetreibers, bei Netz Burgenland auch das Kundenportal, das **EDA-Portal** oder „Andere Adresse“ für jedes weitere Portal mit Stromdaten.
+
 ## [1.20.5] – 2026-12-12
 
 ### Neu
