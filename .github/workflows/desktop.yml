@@ -175,6 +175,15 @@ jobs:
           path: store/*.msix
           if-no-files-found: error
 
+      # … und liegt zum Hochladen im privaten Entwurf neben dem App-Bundle für Google Play
+      - name: Store-Paket privat ablegen (Entwurf, nur für dich sichtbar)
+        if: matrix.name == 'Windows' && env.TAG != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "android-$TAG" store/*.msix --clobber
+
       - name: Herkunftsnachweis (Attestation)
         if: env.TAG != ''
         uses: actions/attest-build-provenance@v4

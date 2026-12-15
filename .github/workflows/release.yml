@@ -170,8 +170,8 @@ jobs:
           gh release create "android-$TAG" dist/* \
             --draft \
             --target "$GITHUB_SHA" \
-            --title "Android $VERSION (privat)" \
-            --notes "APK zum Ausprobieren und App-Bundle (AAB) für die Play Console. Nur für dich sichtbar, nicht veröffentlichen."
+            --title "Stores $VERSION (privat)" \
+            --notes "App-Bundle (AAB) für die Play Console, APK zum Ausprobieren und das Paket (MSIX) für den Microsoft Store. Nur für dich sichtbar, nicht veröffentlichen."
 
       - name: Öffentliches Release anlegen (Desktop-Dateien kommen danach dazu)
         env:
