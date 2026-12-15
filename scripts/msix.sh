@@ -19,9 +19,14 @@ KIT="$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/10."*/x64 | sort -V | t
 echo "Windows SDK: $KIT"
 W="$(cygpath -w "$DIR")"
 # Bildvarianten (Größen, ohne Kachel) brauchen ein Verzeichnis der Ressourcen
-(cd "$DIR" && MSYS_NO_PATHCONV=1 "$KIT/makepri.exe" createconfig /cf "$W\\priconfig.xml" /dq de-DE /o \
-  && MSYS_NO_PATHCONV=1 "$KIT/makepri.exe" new /pr "$W" /cf "$W\\priconfig.xml" /of "$W\\resources.pri" /o)
+(cd "$DIR" && MSYS_NO_PATHCONV=1 "$KIT/makepri.exe" createconfig /cf "$W\\priconfig.xml" /dq de-DE /o)
+# ohne Aufteilung nach Bildgröße: alle Varianten in ein Verzeichnis (sonst entstehen resources.scale-200.pri usw.,
+# die nur in einem Paket-Bündel wirken)
+perl -0pi -e 's/<packaging>.*?<\/packaging>//s' "$DIR/priconfig.xml"
+! grep -q '<packaging>' "$DIR/priconfig.xml"
+(cd "$DIR" && MSYS_NO_PATHCONV=1 "$KIT/makepri.exe" new /pr "$W" /cf "$W\\priconfig.xml" /of "$W\\resources.pri" /o)
 rm -f "$DIR/priconfig.xml"
+[ "$(ls "$DIR"/*.pri | wc -l)" = 1 ]
 ls -la "$DIR"
 mkdir -p "$(dirname "$OUT")"
 MSYS_NO_PATHCONV=1 "$KIT/makeappx.exe" pack /d "$W" /p "$(cygpath -w "$OUT")" /o
