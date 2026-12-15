@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoutRecorder, SCOUT_SCRIPT, maskUrl, shape, maskFile, buildScoutReport } from '../../src/erkundung.js';
+import { scoutRecorder, SCOUT_SCRIPT, maskUrl, shape, maskFile, buildScoutReport, portalName } from '../../src/erkundung.js';
 
 test('Adressen: Rechner und Aufbau bleiben, Nummern, Tokens und Werte nicht', () => {
   assert.equal(maskUrl('https://api.example.at/v1/zaehlpunkte/1234567/AT0010000000000000001000004711111/messwerte?datumVon=2026-12-01&datumBis=2026-12-31&wertetyp=QUARTER_HOUR'),
@@ -227,4 +227,19 @@ test('Langer Bericht: öffentliche Dateien werden gekürzt, Schnittstellen bleib
   assert.deepEqual(r.abrufe[0].response.json.data.of, { value: 'float', startTimestamp: '9999-99-99T99:99:99Z' });
   assert.ok(Array.isArray(r.abrufe[1].response.json.felder));
   assert.ok(rep.text.length < 18000, `noch ${rep.text.length} Zeichen`);
+});
+
+test('Zeilen aus gemischten Werten und Auswahlfelder bleiben aussagekräftig (aus dem EDA-Bericht gelernt)', () => {
+  const s = shape({ data: [['2026-11-01 00:00:00+01', 12.5, 3], ['2026-11-02 00:00:00+01', 9.25, 3]], meta: { scale_x: 'day' } });
+  assert.deepEqual(s.data, { '[]': 2, of: { '[]': 3, stellen: ['9999-99-99 99:99:99+99', 'float', 'int'] } });
+  assert.equal(s.meta.scale_x, 'day');
+  const b = shape({ groupBy: 'day', energyDirection: 'consumption', name: 'Haus', city: 'Wien', status: 'active', sector: 'Strom 01' });
+  assert.deepEqual(b, { groupBy: 'day', energyDirection: 'consumption', name: 'text', city: 'text', status: 'active', sector: 'Aaaaa 99' });
+  assert.deepEqual(shape({ ids: ['a', 'b', 'c'] }).ids, { '[]': 3, of: 'a' });
+});
+
+test('Name eines Portals für Dateiname und Betreff', () => {
+  assert.equal(portalName('https://prod.eda-portal.at/login'), 'prod.eda-portal.at');
+  assert.equal(portalName('https://www.Example.at:8443/x'), 'example.at');
+  assert.equal(portalName(''), 'portal');
 });

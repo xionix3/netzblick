@@ -17,6 +17,7 @@ export function scoutRecorder(global, install) {
   var DATE = /^(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{2,4}|\d{1,2}\/\d{1,2}\/\d{2,4})/;
   var MAX = 400;
 
+  var ENUM_KEY = /type|kind|mode|group|scale|direction|status|state|sector|interval|granular|resolution|unit|period|format|category|role|aggregat/i;
   function maskText(s) {
     return String(s).replace(/[a-zäöüß]/g, 'a').replace(/[A-ZÄÖÜ]/g, 'A').replace(/\d/g, '9');
   }
@@ -30,6 +31,8 @@ export function scoutRecorder(global, install) {
     if (OBIS.test(v)) return v;
     if (/^[A-Z][A-Z0-9_]{1,30}$/.test(v) && (v.length <= 5 || v.indexOf('_') > 0)) return v;
     if (repeated && /^[A-Za-z_]{2,24}$/.test(v)) return v;
+    // Felder, die eine Auswahl aus festen Werten tragen (groupBy: day, energyDirection: consumption, status: active …)
+    if (ENUM_KEY.test(key || '') && /^[A-Za-z_]{1,24}$/.test(v)) return v;
     if (DATE.test(v) && v.length <= 40 && /^[\dTZ:.\-+/ ]+$/.test(v)) return v.replace(/\d/g, '9');
     var m = maskText(v);
     return m.length > 40 ? m.slice(0, 40) + '…(' + v.length + ')' : m;
@@ -54,6 +57,11 @@ export function scoutRecorder(global, install) {
     if (t !== 'object') return t;
     if (depth > 7) return '…';
     if (Array.isArray(v)) {
+      // kurze Zeile aus einfachen Werten verschiedener Art (z. B. [Zeitpunkt, Wert, Status]): jede Stelle einzeln zeigen
+      if (v.length >= 2 && v.length <= 8 && v.every(function (x) { return x === null || typeof x !== 'object'; })) {
+        var parts = v.map(function (x) { return shapeOf(x, key, null, depth + 1, pub); });
+        if (parts.some(function (x) { return x !== parts[0]; })) return { '[]': v.length, stellen: parts };
+      }
       var merged = null;
       for (var i = 0; i < v.length && i < 3; i++) {
         var s = shapeOf(v[i], key, counts, depth + 1, pub);
@@ -432,7 +440,7 @@ export function buildScoutReport({ records = [], nav = [], operator = '', portal
   const ordered = [...all.filter(isApi), ...all.filter((q) => !isApi(q))].slice(0, 150).map(({ pub, ...q }) => q);
   const report = {
     was: 'Netzblick: Aufbau eines Portals (ohne Inhalte)',
-    netzbetreiber: operator,
+    netzbetreiber_des_nutzers: operator,
     portale: portals,
     netzblick: version,
     geraet: device,
@@ -467,3 +475,9 @@ function richness(res) {
 
 /** Ab dieser Länge kürzt der Bericht öffentliche Dateien; manche Chats schneiden eingefügte Texte bei 20 000 Zeichen ab */
 export const REPORT_SOFT_LIMIT = 18000;
+
+/** Kurzname eines Portals für Dateinamen und Betreff: „prod.eda-portal.at“ */
+export function portalName(url) {
+  const m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:@]+)/i.exec(String(url || ''));
+  return m ? m[1].toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9.-]/g, '') : 'portal';
+}

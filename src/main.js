@@ -32,7 +32,8 @@ import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVI
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
-import { SCOUT_SCRIPT, buildScoutReport } from './erkundung.js';
+import { SCOUT_SCRIPT, buildScoutReport, portalName } from './erkundung.js';
+import { reportEndpoint, uploadReport } from './berichte.js';
 import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
 import { loadFeedinMarket } from './feedin-page.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
@@ -251,6 +252,30 @@ function importSummary(result) {
 }
 
 /** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
+/** Knopf „Direkt senden“ für einen Bericht; null, solange keine Gegenstelle eingerichtet ist */
+function directSendButton({ kind, operator, portal = '', text, cls = 'btn btn--primary scout-send', onDone = null }) {
+  if (!reportEndpoint()) return null;
+  const label = 'An Netzblick senden';
+  const b = h('button', { class: cls, type: 'button' }, label);
+  b.addEventListener('click', async () => {
+    if (b.dataset.sent) return;
+    b.disabled = true;
+    b.textContent = 'Wird gesendet …';
+    const res = await uploadReport({ kind, operator: operator ? operator.name : '', portal, version: APP_VERSION, text });
+    b.disabled = false;
+    if (res.ok) {
+      b.dataset.sent = '1';
+      b.textContent = 'Gesendet. Danke!';
+      toast('Der Bericht ist angekommen. Danke fürs Mithelfen!');
+      if (onDone) onDone();
+    } else {
+      b.textContent = label;
+      toast(res.error === 'network' ? 'Keine Verbindung. Versuch es später noch einmal oder nimm E-Mail.' : 'Senden ging nicht. Nimm bitte E-Mail oder „Teilen“.');
+    }
+  });
+  return b;
+}
+
 function importReportBox(file, operator) {
   const report = formatReport(file.text || '', file.result || { ok: false, reason: file.reason }, { name: file.name, lines: 10 });
   const full = `Netzbetreiber: ${operator ? operator.name : 'unbekannt'}\nNetzblick ${APP_VERSION}\n${report}`;
@@ -259,6 +284,7 @@ function importReportBox(file, operator) {
     h('p', { text: 'Hilf mit, dass Netzblick diese Datei lesen lernt: Schick uns ihren Aufbau. Das ist alles, was gesendet wird. Buchstaben und Ziffern sind ersetzt, es sind keine Messwerte, keine Zählpunktnummer und kein Name dabei.' }),
     pre,
     h('div', { class: 'btn-row' },
+      directSendButton({ kind: 'datei', operator, text: full, cls: 'btn btn--small btn--primary' }),
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Aufbau einer Exportdatei (${operator ? operator.name : 'Netzbetreiber unbekannt'})`)}&body=${encodeURIComponent(full.slice(0, 1800))}`) }, icon('mail'), 'Per E-Mail senden'),
       isNative ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => shareFile('netzblick-datei-aufbau.txt', full, 'text/plain;charset=utf-8', 'Aufbau der Datei').catch(() => toast('Teilen ging nicht. Nimm „Kopieren“.')) }, 'Teilen') : null,
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(full); toast('Kopiert'); } catch { toast('Kopieren ging nicht. Markiere den Text und kopiere ihn von Hand.'); } } }, 'Kopieren')));
@@ -416,8 +442,10 @@ function openScout(operator, prev = null) {
 function showScoutReport(o, run) {
   const rep = buildScoutReport({ records: run.records, nav: run.nav, operator: o.name, portal: run.portals, version: APP_VERSION, device: deviceInfo() });
   const c = rep.counts;
-  const subject = `Netzblick: Aufbau des Portals (${o.name})`;
-  const filename = `netzblick-portal-${o.id || 'netz'}.txt`;
+  // benannt nach dem erkundeten Portal, nicht nach dem Netzbetreiber des Nutzers (das EDA-Portal gehört zu keinem)
+  const portalLabel = `${portalName(run.portals[0])}${run.portals.length > 1 ? ` +${run.portals.length - 1}` : ''}`;
+  const subject = `Netzblick: Aufbau des Portals ${portalLabel}`;
+  const filename = `netzblick-portal-${portalLabel.replace(/ \+/, '-und-')}.txt`;
   const send = async () => {
     try {
       const how = await sendReport({ to: PROJECT_MAIL, subject, body: 'Der Bericht hängt an. Er enthält den Aufbau des Portals, keine Messwerte und keine Zugangsdaten.', filename, text: rep.text });
@@ -446,12 +474,14 @@ function showScoutReport(o, run) {
       : h('p', { class: 'form-error', text: c.pages ? 'Es wurde kein Abruf von Daten mitgeschrieben, nur die Folge der Seiten. Auch das hilft. Noch besser: noch einmal öffnen und nach der Anmeldung den Verbrauch ansehen.' : 'Es wurde nichts mitgeschrieben.' }),
     h('pre', { class: 'imp-report scout-report', tabindex: '0', text: rep.text }),
     rep.long ? h('p', { class: 'scout-note', text: `Der Bericht ist lang (${num(rep.text.length, 0)} Zeichen). Manche Chats kürzen eingefügte Texte. Schick ihn deshalb lieber als Datei: per E-Mail oder über „${isNative ? 'Teilen' : 'Speichern'}“.` }) : null,
+    reportEndpoint() ? h('p', { class: 'scout-note', text: '„An Netzblick senden“ schickt genau diesen Bericht direkt an das Projekt, ohne E-Mail und ohne deinen Namen. Sonst wird nichts übertragen.' }) : null,
     h('p', { class: 'scout-note', text: isDesktop
       ? `„Per E-Mail senden“ speichert den Bericht, kopiert ihn und öffnet eine E-Mail an ${PROJECT_MAIL}: einfügen und senden.`
       : isNative ? 'Ein Tipp auf „Per E-Mail senden“ öffnet dein E-Mail-Programm: Empfänger und Bericht sind schon drin, du tippst nur noch auf Senden. Mit „Teilen“ geht er über jede andere App, zum Beispiel WhatsApp.'
         : 'Der Bericht wird als Datei gespeichert.' }),
     run.portals.length > 1 ? h('p', { class: 'scout-note', text: `Im Bericht: ${run.portals.length} Portale.` }) : null,
-    c.requests || c.pages ? h('button', { class: 'btn btn--primary scout-send', type: 'button', onclick: send }, icon('mail'), 'Per E-Mail senden') : null,
+    c.requests || c.pages ? directSendButton({ kind: 'portal', operator: o, portal: portalLabel, text: rep.text }) : null,
+    c.requests || c.pages ? h('button', { class: `btn ${reportEndpoint() ? 'btn--ghost' : 'btn--primary'} scout-send`, type: 'button', onclick: send }, icon('mail'), 'Per E-Mail senden') : null,
     run.portals.length < 4 ? h('button', { class: 'btn btn--ghost scout-send', type: 'button', onclick: () => openScout(o, run) }, 'Weiteres Portal erkunden') : null,
     h('div', { class: 'scout-more' },
       c.requests || c.pages ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: share }, isNative ? 'Teilen' : 'Speichern') : null,

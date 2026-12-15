@@ -1558,7 +1558,7 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     check(/Mitgeschrieben: 4 verschiedene Abrufe auf \d+ Seiten, 1 Datei/.test(rep), `Zusammenfassung stimmt nicht: ${rep.slice(0, 200)}`);
     check(/"fremde_dienste": \[\s*"region1\.google-analytics\.com"\s*\]/.test(rep) && /"ansichten"/.test(rep), 'fremde Dienste oder Ansichten fehlen im Bericht');
     check(!new RegExp(`${SECRET}|Mustermann|max@|4711|1234567`).test(rep), 'Inhalte im Bericht');
-    check(/client_id=portal/.test(rep) && /code_challenge_method=S256/.test(rep) && /state=…/.test(rep) && /"netzbetreiber": "Wiener Netze"/.test(rep), `Seitenfolge der Anmeldung fehlt: ${rep.slice(0, 500)}`);
+    check(/client_id=portal/.test(rep) && /code_challenge_method=S256/.test(rep) && /state=…/.test(rep) && /"netzbetreiber_des_nutzers": "Wiener Netze"/.test(rep), `Seitenfolge der Anmeldung fehlt: ${rep.slice(0, 500)}`);
     check(/Per E-Mail senden/.test(rep) && /Speichern/.test(rep) && /Kopieren/.test(rep) && /Verwerfen/.test(rep), 'Knöpfe zum Senden, Speichern und Kopieren fehlen');
     // Kopieren legt genau den gezeigten Bericht in die Zwischenablage
     await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (x) => { window.__copied = x; }; });
@@ -1567,6 +1567,8 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     const copied = await page.evaluate(() => window.__copied);
     check(typeof copied === 'string' && /"abrufe"/.test(copied) && copied === (await page.$eval('#sheetBody pre', (el) => el.textContent)), 'Kopieren liefert nicht den gezeigten Bericht');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-bericht.png` });
+    // ohne eingerichtete Gegenstelle gibt es keinen Knopf zum direkten Senden
+    check(!/An Netzblick senden/.test(rep), 'Knopf „An Netzblick senden“ ohne Gegenstelle sichtbar');
     // zweites Portal in denselben Bericht (Netzbetreiber mit getrennten Portalen für Messwerte und Verträge)
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Weiteres Portal erkunden/.test(b.textContent)).click());
     await page.waitForFunction(() => /Adresse des weiteren Portals/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
@@ -1577,6 +1579,24 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Portal öffnen/.test(b.textContent)).click());
     await page.waitForFunction(() => /Im Bericht: 2 Portale/.test(document.querySelector('#sheetBody').innerText), { timeout: 8000 });
     await sleep(300);
+    // mit Gegenstelle: direkt senden, genau der gezeigte Bericht geht hinaus
+    await page.evaluate(() => {
+      window.__nbReportEndpoint = 'https://berichte.test/bericht';
+      window.__posted = [];
+      const real = window.fetch;
+      window.fetch = async (url, init) => (String(url) === window.__nbReportEndpoint ? (window.__posted.push(JSON.parse(init.body)), new Response('{"ok":true,"id":"abcd1234"}', { status: 200, headers: { 'content-type': 'application/json' } })) : real(url, init));
+    });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Weiteres Portal erkunden/.test(b.textContent)).click());
+    await page.waitForFunction(() => /Adresse des weiteren Portals/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Zurück zum Bericht/.test(b.textContent)).click());
+    await page.waitForFunction(() => /An Netzblick senden/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await sleep(300);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erkunden-senden.png` });
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /An Netzblick senden/.test(b.textContent)).click());
+    await page.waitForFunction(() => /Gesendet\. Danke!/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    const posted = await page.evaluate(() => window.__posted);
+    const shownText = await page.$eval('#sheetBody pre', (el) => el.textContent);
+    check(posted.length === 1 && posted[0].kind === 'portal' && posted[0].operator === 'Wiener Netze' && posted[0].text === shownText && Object.keys(posted[0]).sort().join() === 'kind,operator,portal,text,version' && posted[0].portal === 'smartmeter-web.wienernetze.at', `direkt gesendet: ${JSON.stringify(posted).slice(0, 200)}`);
     const two = JSON.parse(await page.$eval('#sheetBody pre', (el) => el.textContent));
     check(JSON.stringify(two.portale) === JSON.stringify(['https://smartmeter-web.wienernetze.at/', 'https://kundenportal.test/']), `Portale im Bericht: ${JSON.stringify(two.portale)}`);
     check(two.abrufe.some((q) => q.times >= 2), 'Abrufe beider Durchgänge nicht zusammengeführt');

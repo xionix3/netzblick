@@ -5,6 +5,16 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.20.7] – 2026-12-15
+
+### Neu
+- **„Portal erkunden“ steht jetzt direkt im Menü**, nicht mehr nur in den Einstellungen.
+- Vorbereitet: Berichte mit einem Tipp direkt an das Projekt senden („An Netzblick senden“). Der Knopf erscheint, sobald die Gegenstelle eingerichtet ist.
+
+### Geändert
+- Der Bericht heißt nach dem erkundeten Portal (etwa `netzblick-portal-prod.eda-portal.at.txt`), nicht mehr nach dem eigenen Netzbetreiber.
+- Der Bericht zeigt bei Datenzeilen jede Stelle einzeln (Zeitpunkt, Wert, Status) und lässt Auswahlwerte wie `groupBy: day` lesbar. Gelernt aus dem ersten Bericht zum EDA-Portal.
+
 ## [1.20.6] – 2026-12-15
 
 ### Neu
