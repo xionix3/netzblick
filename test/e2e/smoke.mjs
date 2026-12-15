@@ -1439,6 +1439,14 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     const check = (cond, msg) => { if (!cond) problems.push(msg); };
     const script = await page.evaluate(() => window.__nbScoutScript);
     check(typeof script === 'string' && script.length > 3000, 'der Text für das Portal fehlt');
+    // eigener Menüpunkt: im Browser (ohne Fenster für Portale) versteckt, in der App sichtbar
+    const navItem = await page.evaluate(() => { const b = document.querySelector('#navScout'); return b ? { hidden: b.hidden, text: b.textContent.trim() } : null; });
+    check(navItem && navItem.hidden && navItem.text === 'Portal erkunden', `Menüpunkt „Portal erkunden“: ${JSON.stringify(navItem)}`);
+    await page.evaluate(() => { window.__nbTestScout = async () => ({ records: [], nav: [] }); document.querySelector('#navScout').click(); });
+    await page.waitForFunction(() => !document.querySelector('#sheet').hidden && /Welches Portal\?/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    check((await page.$$eval('.scout-pick', (els) => els.map((b) => b.textContent))).includes('Kundenportal'), 'Menüpunkt öffnet nicht die Auswahl mit dem Kundenportal von Netz Burgenland');
+    await page.keyboard.press('Escape');
+    await sleep(400);
 
     // 1) Ein nachgebautes Portal mit Anmeldung über eine zweite Seite, Abrufen mit Token und einem CSV-Export
     const portal = await browser.newPage();

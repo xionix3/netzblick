@@ -818,6 +818,7 @@ function buildNav() {
       h('div', { class: 'nav-mode' }, h('span', { text: 'Ansicht' }), modeSeg(() => closeNav()), themeSeg()),
       h('div', { class: 'nav-switch' }, hintsSwitch()),
       isDesktop && DONATE.length ? h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => goto('info') }, icon('coffee'), h('span', { text: 'Kaffee spendieren' })) : null,
+      h('button', { type: 'button', id: 'navScout', class: 'nav-item nav-item--quiet', hidden: canScout() ? null : '', onclick: () => { closeNav(); openScout(); } }, icon('link'), h('span', { text: 'Portal erkunden' })),
       h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: () => { closeNav(); openFeedback(); } }, icon('mail'), h('span', { text: 'Feedback geben' })),
       h('button', { type: 'button', class: 'nav-item nav-item--quiet', onclick: askLogout }, icon('logout'), h('span', { id: 'navLogout', text: 'Abmelden' })),
       h('p', { class: 'nav-version', text: `Version ${APP_VERSION}` })),
@@ -835,6 +836,8 @@ function syncNav() {
   const acc = state.accounts[0];
   const u = $('navUser');
   if (u) u.textContent = state.demo ? 'Demo mit Beispieldaten' : state.imported ? (acc ? acc.displayName : 'Datei-Import') : acc ? `Angemeldet als ${acc.displayName || acc.email || ''}` : '';
+  const sc = $('navScout');
+  if (sc) sc.hidden = !canScout();
   const lo = $('navLogout');
   if (lo) lo.textContent = state.demo ? 'Demo beenden' : state.imported ? 'Import beenden' : 'Abmelden';
 }
