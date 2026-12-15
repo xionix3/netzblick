@@ -1596,7 +1596,7 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     await page.waitForFunction(() => /Gesendet\. Danke!/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
     const posted = await page.evaluate(() => window.__posted);
     const shownText = await page.$eval('#sheetBody pre', (el) => el.textContent);
-    check(posted.length === 1 && posted[0].kind === 'portal' && posted[0].operator === 'Wiener Netze' && posted[0].text === shownText && Object.keys(posted[0]).sort().join() === 'kind,operator,portal,text,version' && posted[0].portal === 'smartmeter-web.wienernetze.at', `direkt gesendet: ${JSON.stringify(posted).slice(0, 200)}`);
+    check(posted.length === 1 && posted[0].kind === 'portal' && posted[0].operator === 'Wiener Netze' && posted[0].text === shownText && Object.keys(posted[0]).sort().join() === 'kind,operator,portal,text,version' && posted[0].portal === 'smartmeter-web.wienernetze.at +1', `direkt gesendet: ${JSON.stringify(posted).slice(0, 200)}`);
     const two = JSON.parse(await page.$eval('#sheetBody pre', (el) => el.textContent));
     check(JSON.stringify(two.portale) === JSON.stringify(['https://smartmeter-web.wienernetze.at/', 'https://kundenportal.test/']), `Portale im Bericht: ${JSON.stringify(two.portale)}`);
     check(two.abrufe.some((q) => q.times >= 2), 'Abrufe beider Durchgänge nicht zusammengeführt');
