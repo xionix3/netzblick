@@ -153,6 +153,8 @@ jobs:
           B="${{ matrix.dir }}"
           case "${{ matrix.name }}" in
             Windows) cp "$B"/nsis/*-setup.exe "out/Netzblick-$V-Windows-Setup.exe"
+                     # Paket für den Microsoft Store (nicht signiert, der Store signiert es); nicht fürs Release, siehe unten
+                     bash scripts/msix.sh "$V" "store/Netzblick-$V-Store.msix"
                      for f in "$B"/nsis/*-setup.exe.sig; do [ -f "$f" ] && cp "$f" "out/Netzblick-$V-Windows-Setup.exe.sig"; done ;;
             macOS)   cp "$B"/dmg/*.dmg "out/Netzblick-$V-macOS.dmg"
                      if [ -f "$B/macos/Netzblick.app.tar.gz.sig" ]; then
@@ -164,6 +166,14 @@ jobs:
                      cp "$B"/deb/*.deb "out/netzblick_${V}_amd64.deb" ;;
           esac
           ls -la out
+
+      # Das Store-Paket wird im Partner Center hochgeladen und gehört nicht zu den Downloads am Release
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'Windows'
+        with:
+          name: Netzblick-Store
+          path: store/*.msix
+          if-no-files-found: error
 
       - name: Herkunftsnachweis (Attestation)
         if: env.TAG != ''

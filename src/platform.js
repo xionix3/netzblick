@@ -287,6 +287,7 @@ export const updater = {
     try {
       return { supported: true, update: await call('update_check') };
     } catch (e) {
+      if (/^store$/.test(e.message)) return { supported: false, store: true };
       if (/unsupported/.test(e.message)) return { supported: false };
       throw e;
     }

@@ -114,6 +114,14 @@ fn secret_remove(key: String) -> Result<(), String> {
 /// Öffentlicher Schlüssel, mit dem Updates signiert sein müssen (aus tauri.conf.json, siehe build.rs)
 const UPDATER_PUBKEY: Option<&str> = option_env!("NETZBLICK_UPDATER_PUBKEY");
 
+/// Läuft das Programm als Paket aus dem Microsoft Store? Pakete liegen unter …\WindowsApps\; der Store aktualisiert sie.
+fn store_build() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .map(|p| p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\"))
+            .unwrap_or(false)
+}
+
 /// Selbst aktualisieren geht mit Schlüssel und unter Linux nur als AppImage (ein .deb-Paket aktualisiert die Paketverwaltung)
 fn updater_supported() -> bool {
     if UPDATER_PUBKEY.map_or(true, |k| k.trim().is_empty()) {
@@ -135,8 +143,12 @@ struct UpdateInfo {
 }
 
 /// Neue Version suchen. Fehler „unsupported“: dann zeigt die Oberfläche den Download-Link.
+/// Fehler „store“: der Microsoft Store aktualisiert das Programm, die Oberfläche sucht nicht selbst.
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<Option<UpdateInfo>, String> {
+    if store_build() {
+        return Err("store".into());
+    }
     if !updater_supported() {
         return Err("unsupported".into());
     }
