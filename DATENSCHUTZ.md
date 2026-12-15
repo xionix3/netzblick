@@ -7,7 +7,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 
 ## Kurz gesagt
 
-- Netzblick hat **keinen eigenen Server**. Der Entwickler erhält keinerlei Daten von dir.
+- Netzblick hat **keinen eigenen Server für deine Daten**. Der Entwickler erhält nichts von dir, außer du schickst selbst etwas ab: Feedback oder einen Bericht über den Aufbau eines Portals oder einer Datei (ohne Inhalte).
 - Die App verbindet sich mit den Portalen von Netz Burgenland, **smartmeter.netzburgenland.at** und **api.portal.netzburgenland.at**, und zwar verschlüsselt über HTTPS.
 - Wenn du die Seite **Börsenpreis** öffnest oder einen **dynamischen Stromtarif** einträgst, lädt die App zusätzlich die öffentlichen Börsenpreise von **api.energy-charts.info** (Fraunhofer ISE), für Österreich und für den Vergleich auch für Nachbarländer. Dabei werden nur Preiszone und Zeitraum abgefragt, keine Daten über dich.
 - Wenn du den **PV-Rechner** verwendest, lädt die App Sonnendaten von **re.jrc.ec.europa.eu** (PVGIS, Gemeinsame Forschungsstelle der Europäischen Kommission). Abgefragt werden nur die Mitte deines Bundeslands, Dachneigung und Ausrichtung, nicht deine Adresse und keine Messwerte.
@@ -58,7 +58,7 @@ Unter jeder Antwort des KI-Chats kannst du „Antwort melden“ wählen. Die Ant
 
 Bei Netzbetreibern, bei denen sich Netzblick noch nicht selbst anmelden kann, liest die App eine Datei mit deinen Verbrauchswerten, die du selbst aus dem Portal deines Netzbetreibers herunterlädst. Die Datei und die Werte daraus bleiben auf deinem Gerät. „Import beenden“ löscht sie wieder.
 
-Erkennt Netzblick eine Datei nicht, zeigt es dir ihren Aufbau: Spaltentitel, Trennzeichen und die Schreibweise von Datum und Zahlen. Alle Buchstaben und Ziffern des Inhalts sind ersetzt. Diesen Bericht kannst du per E-Mail an den Entwickler schicken. Gesendet wird er nur, wenn du ihn selbst abschickst.
+Erkennt Netzblick eine Datei nicht, zeigt es dir ihren Aufbau: Spaltentitel, Trennzeichen und die Schreibweise von Datum und Zahlen. Alle Buchstaben und Ziffern des Inhalts sind ersetzt. Diesen Bericht kannst du mit „An Netzblick senden“ direkt oder per E-Mail an den Entwickler schicken (siehe „Portal erkunden“). Gesendet wird er nur, wenn du ihn selbst abschickst.
 
 ## Feedback geben
 
@@ -95,7 +95,7 @@ Netzpreise, Abgaben und Kontaktdaten von Netz Burgenland sind fest in der App hi
 
 ## Deine Rechte
 
-Da die App selbst keine Daten an den Entwickler übermittelt, liegen dort keine Daten über dich vor.
+Die App übermittelt von sich aus keine Daten an den Entwickler. Berichte, die du selbst sendest, enthalten keine Angaben über dich und lassen sich keiner Person zuordnen. Dort liegen also keine Daten über dich vor, außer E-Mails, die du selbst geschickt hast.
 Fragen zu den Daten im Portal (Auskunft, Berichtigung, Löschung) richtest du an Netz Burgenland.
 
 ## Verantwortlich und Kontakt
