@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-16T00:42:09.208Z",
+ "updated": "2026-12-16T15:40:45.184Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -148,7 +148,7 @@
     "tirol",
     "innsbruck"
    ],
-   "lastOk": "2026-12-14"
+   "lastOk": "2026-12-16"
   },
   "verbund": {
    "id": "verbund",
@@ -2298,10 +2298,23 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-02"
      ],
      "src": "https://www.switch.at/strom",
      "from": "2026-12-02",
+     "approx": true,
+     "to": "2026-12-15"
+    },
+    {
+     "ap": 22.2,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-16",
+      "2026-12-16"
+     ],
+     "src": "https://www.switch.at/strom",
+     "from": "2026-12-16",
      "approx": true,
      "to": null
     }
@@ -2391,7 +2404,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-14"
+      "2026-12-16"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2401,7 +2414,7 @@
    ],
    "eco": true,
    "note": "April bis September 10 bis 16 Uhr 7,68 ct",
-   "lastObs": "2026-12-14"
+   "lastObs": "2026-12-16"
   },
   "tiwag/comfort-privat": {
    "id": "tiwag/comfort-privat",
@@ -2449,7 +2462,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-14"
+      "2026-12-16"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2458,7 +2471,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-14"
+   "lastObs": "2026-12-16"
   },
   "tiwag/flex-privat": {
    "id": "tiwag/flex-privat",
@@ -2486,7 +2499,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-14"
+      "2026-12-16"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2495,7 +2508,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-14"
+   "lastObs": "2026-12-16"
   },
   "verbund/v-strom-oesterreich": {
    "id": "verbund/v-strom-oesterreich",
@@ -2566,10 +2579,22 @@
      "gp": 3.72,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-02"
      ],
      "src": "https://www.vkw.at/produkte/strom/strom-flex",
      "from": "2026-12-02",
+     "to": "2026-12-15"
+    },
+    {
+     "ap": 33.43,
+     "gp": 3.72,
+     "seen": [
+      "2026-12-16",
+      "2026-12-16"
+     ],
+     "src": "https://www.vkw.at/produkte/strom/strom-flex",
+     "from": "2026-12-16",
+     "approx": true,
      "to": null
     }
    ],
@@ -7586,6 +7611,6 @@
    "wasserkraft/sonne": {},
    "stw-amstetten/solar-fix": {}
   },
-  "updated": "2026-12-16T00:42:09.208Z"
+  "updated": "2026-12-16T15:40:45.184Z"
  }
 }

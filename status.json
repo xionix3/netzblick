@@ -1,7 +1,7 @@
 {
  "date": "2026-12-16",
- "ok": 61,
- "failed": 2,
+ "ok": 58,
+ "failed": 5,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -79,9 +79,8 @@
    "problems": []
   },
   "ewg-franz": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "ewr-reutte": {
    "ok": true,
@@ -134,14 +133,12 @@
    "problems": []
   },
   "kittelmuehle": {
-   "ok": true,
-   "tariffs": 2,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "kwg": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "lidl": {
    "ok": true,
@@ -249,9 +246,8 @@
    "problems": []
   },
   "stw-judenburg": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "stw-kapfenberg": {
    "ok": true,
@@ -274,8 +270,9 @@
    "problems": []
   },
   "tiwag": {
-   "ok": false,
-   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   },
   "verbund": {
    "ok": false,
