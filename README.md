@@ -162,7 +162,7 @@ Unter [**Releases**](https://github.com/xionix3/netzblick/releases) die passende
 Das Programm ist nicht von Microsoft oder Apple beglaubigt, das kostet Geld. Deshalb warnt das System beim ersten Start. Herausgeber ist trotzdem geister-it, und die Dateien entstehen nachprüfbar auf GitHub aus genau diesem Quellcode (siehe unten).
 
 - **Windows:** „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
-- **macOS:** Netzblick öffnen, die Meldung mit **Fertig** schließen. Dann **Systemeinstellungen** → **Datenschutz & Sicherheit** → ganz unten bei Netzblick **Dennoch öffnen** → mit deinem Passwort bestätigen. Das ist nur einmal nötig.
+- **macOS:** Ab 1.21.0 ist Netzblick signiert und von Apple beglaubigt und startet ohne Warnung. (Ältere Versionen: Meldung mit **Fertig** schließen, dann **Systemeinstellungen** → **Datenschutz & Sicherheit** → **Dennoch öffnen**.)
 - **Linux:** keine Warnung.
 
 ### Updates

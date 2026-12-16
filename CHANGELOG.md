@@ -5,7 +5,10 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.21.0] – 2026-12-16
+
 ### Neu
+- **macOS: signiert und von Apple beglaubigt.** Netzblick startet am Mac ohne Warnung und ohne Umweg über die Systemeinstellungen.
 - **iPhone: Portal erkunden.** Das Fenster mit dem Portal gibt es jetzt auch am iPhone und iPad, mit eigenem, flüchtigem Speicher.
 - **iPhone über TestFlight:** Jedes Release wird signiert und zu TestFlight hochgeladen.
 - **Windows: Paket für den Microsoft Store** (MSIX). Der Store signiert und aktualisiert es; im Store-Paket sucht Netzblick nicht selbst nach neuen Versionen. Der direkte Download bleibt.
