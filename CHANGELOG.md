@@ -5,6 +5,9 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **macOS: Paket für den Mac App Store.** Dasselbe Programm in der Sandbox; der App Store aktualisiert es, im Store-Paket sucht Netzblick nicht selbst nach neuen Versionen. Der direkte Download bleibt.
+
 ## [1.21.0] – 2026-12-16
 
 ### Neu

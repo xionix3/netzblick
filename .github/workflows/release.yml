@@ -211,3 +211,15 @@ jobs:
     secrets: inherit
     permissions:
       contents: write
+
+  macstore:
+    name: Mac App Store
+    needs: [version, release]
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/macstore.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+    permissions:
+      contents: write
