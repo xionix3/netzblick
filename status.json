@@ -1,7 +1,7 @@
 {
- "date": "2026-12-14",
- "ok": 63,
- "failed": 0,
+ "date": "2026-12-16",
+ "ok": 61,
+ "failed": 2,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -274,14 +274,12 @@
    "problems": []
   },
   "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
   },
   "verbund": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
+   "ok": false,
+   "error": "keine Tarife erkannt"
   },
   "vkw": {
    "ok": true,
