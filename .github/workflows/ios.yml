@@ -16,6 +16,13 @@ on:
       version:
         type: string
         default: ''
+    secrets:
+      APPLE_API_KEY_ID:
+        required: false
+      APPLE_API_ISSUER_ID:
+        required: false
+      APPLE_API_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -105,6 +112,99 @@ jobs:
           ls -la out
           shasum -a 256 out/*.ipa
 
+      # ── TestFlight ─────────────────────────────────────────────────────────────────────────────────────────────
+      # Nur wenn der Schlüssel für App Store Connect hinterlegt ist (Secrets APPLE_API_KEY_ID, APPLE_API_ISSUER_ID,
+      # APPLE_API_KEY = Inhalt der .p8-Datei). Signiert wird mit einem von Apple verwalteten Zertifikat (Cloud Signing),
+      # es liegt also kein Zertifikat und kein privater Signaturschlüssel in GitHub.
+      # Bei einem Release und bei Push auf ios/testflight…; andere ios/-Branches bauen nur.
+      - name: Schlüssel für App Store Connect bereitstellen
+        id: asc
+        if: env.TAG != '' || startsWith(github.ref_name, 'ios/testflight')
+        env:
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$KEY" ]; then
+            echo "::notice::Kein Schlüssel für App Store Connect hinterlegt: TestFlight wird übersprungen."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$KEY" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          chmod 600 ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          grep -q 'BEGIN PRIVATE KEY' ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 || { echo "::error::APPLE_API_KEY ist nicht der Inhalt einer .p8-Datei"; exit 1; }
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Archiv bauen (für den App Store)
+        if: steps.asc.outputs.ok == 'true'
+        env:
+          TEAM: D2LY2ZKN5Y
+        run: |
+          # Jede hochgeladene Datei braucht eine eigene Build-Nummer: Version als Zahl, dahinter die Nummer des Laufs
+          echo "ASC_BUILD=$BUILD.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd-store" \
+            -archivePath "$RUNNER_TEMP/Netzblick.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="$TEAM" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD.$GITHUB_RUN_NUMBER" \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -E ' error: |error: ' "$RUNNER_TEMP/archive.log" | head -n 60
+              tail -n 80 "$RUNNER_TEMP/archive.log"
+              exit 1
+            }
+          tail -n 5 "$RUNNER_TEMP/archive.log"
+
+      - name: Signieren und IPA für den App Store erzeugen
+        if: steps.asc.outputs.ok == 'true'
+        env:
+          TEAM: D2LY2ZKN5Y
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Netzblick.xcarchive" \
+            -exportPath "$RUNNER_TEMP/store" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" \
+            > "$RUNNER_TEMP/export.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/export.log"; exit 1; }
+          tail -n 8 "$RUNNER_TEMP/export.log"
+          ls -la "$RUNNER_TEMP/store"
+
+      - name: Zu TestFlight hochladen
+        if: steps.asc.outputs.ok == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          IPA="$(ls "$RUNNER_TEMP"/store/*.ipa | head -1)"
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          ! grep -qiE 'ERROR ITMS|Failed to upload|error:' "$RUNNER_TEMP/upload.log"
+          echo "::notice::Netzblick $VERSION ($ASC_BUILD) ist zu App Store Connect hochgeladen."
+
+      - name: Schlüssel entfernen
+        if: always()
+        run: rm -rf ~/.appstoreconnect
+
       - name: In den privaten Entwurf legen
         if: env.TAG != ''
         env:
@@ -122,4 +222,4 @@ jobs:
           (cd ../out && shasum -a 256 *.ipa) >> s.txt
           mv s.txt SHA256SUMS.txt && cat SHA256SUMS.txt
           gh release upload "$DRAFT" SHA256SUMS.txt --clobber
-          gh release edit "$DRAFT" --title "Android und iPhone $VERSION (privat)"
+          gh release edit "$DRAFT" --title "Stores $VERSION (privat)"
