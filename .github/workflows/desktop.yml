@@ -125,6 +125,47 @@ jobs:
           esac
           ls -la src-tauri/binaries
 
+      # macOS: mit „Developer ID“ signieren und von Apple beglaubigen lassen (Notarisierung), wenn die Secrets da sind
+      # (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD aus scripts/mac-zertifikat.ps1; dazu der Schlüssel für
+      # App Store Connect wie beim iPhone). Ohne Secrets bleibt es bei der Ad-hoc-Signatur.
+      - name: Signatur für macOS vorbereiten
+        if: matrix.name == 'macOS'
+        shell: bash
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PW: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          if [ -z "$CERT" ] || [ -z "$CERT_PW" ]; then
+            echo "::notice::Kein Developer-ID-Zertifikat hinterlegt: macOS wird nur ad hoc signiert."
+            exit 0
+          fi
+          echo "$CERT" | base64 -d > "$RUNNER_TEMP/devid.p12"
+          NAME="$(/usr/bin/openssl pkcs12 -in "$RUNNER_TEMP/devid.p12" -nokeys -clcerts -passin env:CERT_PW 2>/dev/null \
+            | /usr/bin/openssl x509 -noout -subject -nameopt multiline,utf8,-esc_msb | sed -n 's/^ *commonName *= *//p')"
+          rm -f "$RUNNER_TEMP/devid.p12"
+          case "$NAME" in "Developer ID Application:"*) ;; *) echo "::error::APPLE_CERTIFICATE ist kein Developer-ID-Zertifikat (oder das Kennwort passt nicht)"; exit 1 ;; esac
+          echo "Signiert als: $NAME"
+          {
+            echo "APPLE_CERTIFICATE=$CERT"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PW"
+            echo "APPLE_SIGNING_IDENTITY=$NAME"
+          } >> "$GITHUB_ENV"
+          if [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$KEY" ]; then
+            mkdir -p "$RUNNER_TEMP/asc"
+            printf '%s\n' "$KEY" > "$RUNNER_TEMP/asc/AuthKey_$KEY_ID.p8"
+            {
+              echo "APPLE_API_KEY=$KEY_ID"
+              echo "APPLE_API_ISSUER=$ISSUER"
+              echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$KEY_ID.p8"
+            } >> "$GITHUB_ENV"
+            echo "Beglaubigung durch Apple: ja"
+          else
+            echo "::warning::Schlüssel für App Store Connect fehlt: signiert, aber nicht beglaubigt."
+          fi
+
       - name: Programm bauen
         shell: bash
         env:
@@ -142,6 +183,19 @@ jobs:
             echo "Ohne Update-Dateien (kein Schlüssel)"
             npx tauri build ${{ matrix.args }} --config ki.conf.json
           fi
+
+      - name: Signatur prüfen (macOS)
+        if: matrix.name == 'macOS' && env.APPLE_SIGNING_IDENTITY != ''
+        shell: bash
+        run: |
+          APP="$(ls -d src-tauri/target/*/release/bundle/macos/Netzblick.app | head -1)"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dvv "$APP" 2>&1 | grep -E 'Authority|TeamIdentifier|flags' | head -n 6
+          if [ -n "${APPLE_API_KEY:-}" ]; then
+            xcrun stapler validate "$APP"
+            spctl --assess --type execute --verbose=2 "$APP"
+          fi
+          rm -rf "$RUNNER_TEMP/asc"
 
       - name: Dateien benennen
         id: files
