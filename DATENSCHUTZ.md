@@ -1,8 +1,8 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 15. Dezember 2026
+Stand: 16. Dezember 2026
 
-Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
+Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android, iPhone und iPad und als Programm für Windows, macOS und Linux. Sie zeigt die Smart-Meter-Daten an, die Netz Burgenland in seinem Verbrauchsdatenportal bereitstellt, sowie Anlagen-, Vertrags- und Abrechnungsdaten aus dem Kundenportal von Netz Burgenland.
 Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie fließen.
 
 ## Kurz gesagt
@@ -45,6 +45,7 @@ Für die Verarbeitung deiner Daten auf den Servern von Netz Burgenland gilt dere
 Für das Programm gilt dasselbe wie für die App, mit diesen Unterschieden:
 
 - Zugangsdaten werden bei „Angemeldet bleiben“ im **Schlüsselbund des Betriebssystems** gespeichert: Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund bzw. unter Linux der Secret Service (z. B. GNOME-Schlüsselbund oder KWallet). Gibt es unter Linux keinen solchen Dienst, speichert Netzblick die Zugangsdaten nicht.
+- **iPhone und iPad:** Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund des Geräts (nur auf diesem Gerät, nicht in Backups). „Portal erkunden“ nutzt ein eigenes Fenster mit flüchtigem Speicher: Cookies und Anmeldung im Portal sind weg, sobald du es schließt. Die App kommt über den App Store bzw. TestFlight; Apple erfährt dabei, was es bei jeder App erfährt (Installation, Absturzberichte, wenn du sie teilst).
 - Einstellungen und Zwischenspeicher liegen im Benutzerordner des Programms auf deinem Computer.
 - Einmal am Tag fragt das Programm bei **api.github.com** nach, ob es eine neue Version gibt. Dabei sieht GitHub wie jeder Webserver deine IP-Adresse; Daten über dich oder deinen Zähler werden nicht übertragen.
 - Exportierte Dateien speicherst du selbst an einem Ort deiner Wahl.

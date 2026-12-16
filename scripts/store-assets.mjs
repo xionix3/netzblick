@@ -64,7 +64,21 @@ await render(`<div style="width:1024px;height:500px;background:#142231;position:
 const PHONE = { width: 360, height: 640, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 const TABLET = { width: 1280, height: 720, deviceScaleFactor: 1.5, isMobile: false, hasTouch: true };
 const M = 'AT0090000000000000000000000012345';
-const shots = [
+// Apple (App Store Connect): STORE=apple → docs/store/apple, iPhone 6,3 Zoll 1206 × 2622 und iPad 13 Zoll 2064 × 2752
+const APPLE = process.env.STORE === 'apple';
+const IPHONE = { width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+const IPAD = { width: 1032, height: 1376, deviceScaleFactor: 2, isMobile: false, hasTouch: true };
+if (APPLE) await mkdir(resolve(out, 'apple'), { recursive: true });
+const shots = APPLE ? [
+  ['?demo=1&period=month&price=14.9&sel=all', 'apple/iphone-1.png', null, IPHONE],
+  ['?demo=1&page=costs&price=14.9', 'apple/iphone-2.png', '.costs-out > .kpis--page', IPHONE, 'Alle Monate'],
+  ['?demo=1&page=spot', 'apple/iphone-3.png', '#pageBody > section.panel', IPHONE, 'Typischer Tagesverlauf'],
+  ['?demo=1&page=power', 'apple/iphone-4.png', null, IPHONE, 'im Jahr fürs Netz'],
+  ['?demo=1&period=year&date=2025-06-01&theme=dark&price=14.9', 'apple/iphone-5.png', null, IPHONE],
+  ['?demo=1&period=month&price=14.9&sel=all&chart=bar', 'apple/ipad-1.png', null, IPAD],
+  ['?demo=1&page=costs&price=14.9', 'apple/ipad-2.png', null, IPAD, 'Alle Monate'],
+  ['?demo=1&page=spot', 'apple/ipad-3.png', null, IPAD, 'Typischer Tagesverlauf'],
+] : [
   ['?demo=1&period=month&price=14.9&sel=all', 'phone-1.png', null, PHONE],
   [`?demo=1&period=month&date=2026-07-01&sel=${M}`, 'phone-2.png', '#powerPanel', PHONE, 'Höchste Viertelstunde'],
   ['?demo=1&page=costs&price=14.9', 'phone-3.png', '.costs-out > .kpis--page', PHONE, 'Alle Monate'],
