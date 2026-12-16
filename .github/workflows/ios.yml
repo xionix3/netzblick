@@ -135,10 +135,13 @@ jobs:
           grep -q 'BEGIN PRIVATE KEY' ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 || { echo "::error::APPLE_API_KEY ist nicht der Inhalt einer .p8-Datei"; exit 1; }
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
+      # Das Archiv muss signiert sein (ein unsigniertes exportiert Xcode zwar, Apple lehnt es dann aber ab: 90035)
       - name: Archiv bauen (für den App Store)
         if: steps.asc.outputs.ok == 'true'
         env:
           TEAM: D2LY2ZKN5Y
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           # Jede hochgeladene Datei braucht eine eigene Build-Nummer: Version als Zahl, dahinter die Nummer des Laufs
           echo "ASC_BUILD=$BUILD.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
@@ -149,8 +152,11 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dd-store" \
             -archivePath "$RUNNER_TEMP/Netzblick.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="$TEAM" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD.$GITHUB_RUN_NUMBER" \
             > "$RUNNER_TEMP/archive.log" 2>&1 || {
               grep -E ' error: |error: ' "$RUNNER_TEMP/archive.log" | head -n 60
@@ -189,6 +195,8 @@ jobs:
             > "$RUNNER_TEMP/export.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/export.log"; exit 1; }
           tail -n 8 "$RUNNER_TEMP/export.log"
           ls -la "$RUNNER_TEMP/store"
+          # womit signiert wurde (Zertifikat und Profil), ohne Schlüssel
+          grep -A1 -E '<key>(certificate|profile|team)</key>' -r "$RUNNER_TEMP/store/DistributionSummary.plist" | grep -E 'string|key' | sort -u | head -n 20 || true
 
       - name: Zu TestFlight hochladen
         if: steps.asc.outputs.ok == 'true'
