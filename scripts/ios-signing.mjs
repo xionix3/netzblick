@@ -4,7 +4,9 @@
 //           App-Store-Profil ausstellen und legt beides in einen eigenen Schlüsselbund.
 //   cleanup widerruft das Zertifikat, löscht das Profil und den Schlüsselbund.
 // Der Signaturschlüssel lebt also nur für die Dauer eines Laufs. Zugang: Schlüssel für App Store Connect (Admin).
-// Umgebung: ASC_KEY_ID, ASC_ISSUER, ASC_KEY_FILE (.p8), BUNDLE_ID, RUNNER_TEMP
+// Mit PLATFORM=mac dasselbe für den Mac App Store: dazu ein zweites Zertifikat für das Installationspaket (.pkg);
+// das Profil liegt dann als Datei bereit (MAC_PROFILE_FILE), die Namen der Zertifikate in SIGN_APP und SIGN_INSTALLER.
+// Umgebung: ASC_KEY_ID, ASC_ISSUER, ASC_KEY_FILE (.p8), BUNDLE_ID, RUNNER_TEMP, PLATFORM (leer = iPhone, mac)
 import { createSign, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +18,9 @@ const TMP = process.env.RUNNER_TEMP || '/tmp';
 const DIR = join(TMP, 'signing');
 const STATE = join(DIR, 'state.json');
 const KEYCHAIN = join(DIR, 'netzblick.keychain-db');
-const PROFILE_PREFIX = 'Netzblick CI';
+const MAC = process.env.PLATFORM === 'mac';
+// eigener Name je Plattform: die Läufe für iPhone und Mac räumen einander sonst die Profile weg
+const PROFILE_PREFIX = MAC ? 'Netzblick Mac CI' : 'Netzblick CI';
 const b64u = (b) => Buffer.from(b).toString('base64url');
 const sh = (cmd, args, opt = {}) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', ...opt });
 
@@ -56,25 +60,40 @@ async function setup() {
   if (!bundle) throw new Error(`App-ID ${BUNDLE_ID} ist im Entwicklerkonto nicht registriert`);
 
   // Schlüssel und Zertifikatsanfrage nur hier auf dem Runner
-  const key = join(DIR, 'key.pem'), csr = join(DIR, 'csr.pem'), cer = join(DIR, 'cert.cer');
-  sh('/usr/bin/openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=Netzblick CI/C=AT']);
-  const cert = (await api('POST', '/certificates', { type: 'certificates', attributes: { certificateType: 'DISTRIBUTION', csrContent: readFileSync(csr, 'utf8') } })).data;
-  state.certificate = cert.id; save();
-  writeFileSync(cer, Buffer.from(cert.attributes.certificateContent, 'base64'));
-  console.log(`Zertifikat: ${cert.attributes.name} (${cert.attributes.certificateType}), gültig bis ${cert.attributes.expirationDate}`);
+  const made = [];
+  const issue = async (label, certificateType) => {
+    const key = join(DIR, `${label}-key.pem`), csr = join(DIR, `${label}-csr.pem`), cer = join(DIR, `${label}.cer`);
+    sh('/usr/bin/openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=Netzblick CI/C=AT']);
+    const c = (await api('POST', '/certificates', { type: 'certificates', attributes: { certificateType, csrContent: readFileSync(csr, 'utf8') } })).data;
+    (state.certificates ||= []).push(c.id); save();
+    writeFileSync(cer, Buffer.from(c.attributes.certificateContent, 'base64'));
+    console.log(`Zertifikat: ${c.attributes.name} (${c.attributes.certificateType}), gültig bis ${c.attributes.expirationDate}`);
+    const subject = sh('/usr/bin/openssl', ['x509', '-inform', 'DER', '-in', cer, '-noout', '-subject', '-nameopt', 'multiline,utf8,-esc_msb']);
+    const cn = (subject.match(/commonName\s*=\s*(.+)/) || [])[1]?.trim();
+    made.push({ key, csr, cer });
+    return { id: c.id, cn };
+  };
+  const cert = await issue('app', 'DISTRIBUTION');
+  const installer = MAC ? await issue('installer', 'MAC_INSTALLER_DISTRIBUTION') : null;
 
   const name = `${PROFILE_PREFIX} ${process.env.GITHUB_RUN_ID || Date.now()}`;
   const profile = (await api('POST', '/profiles', {
     type: 'profiles',
-    attributes: { name, profileType: 'IOS_APP_STORE' },
+    attributes: { name, profileType: MAC ? 'MAC_APP_STORE' : 'IOS_APP_STORE' },
     relationships: { bundleId: { data: { type: 'bundleIds', id: bundle.id } }, certificates: { data: [{ type: 'certificates', id: cert.id }] } },
   })).data;
   state.profile = profile.id; state.profileName = name; state.profileUuid = profile.attributes.uuid; save();
-  for (const d of [join(homedir(), 'Library/MobileDevice/Provisioning Profiles'), join(homedir(), 'Library/Developer/Xcode/UserData/Provisioning Profiles')]) {
-    mkdirSync(d, { recursive: true });
-    const f = join(d, `${profile.attributes.uuid}.mobileprovision`);
-    writeFileSync(f, Buffer.from(profile.attributes.profileContent, 'base64'));
-    (state.files ||= []).push(f);
+  if (MAC) {
+    // wird ins Programm eingebettet (Contents/embedded.provisionprofile), siehe scripts/macstore.sh
+    state.profileFile = join(DIR, 'embedded.provisionprofile');
+    writeFileSync(state.profileFile, Buffer.from(profile.attributes.profileContent, 'base64'));
+  } else {
+    for (const d of [join(homedir(), 'Library/MobileDevice/Provisioning Profiles'), join(homedir(), 'Library/Developer/Xcode/UserData/Provisioning Profiles')]) {
+      mkdirSync(d, { recursive: true });
+      const f = join(d, `${profile.attributes.uuid}.mobileprovision`);
+      writeFileSync(f, Buffer.from(profile.attributes.profileContent, 'base64'));
+      (state.files ||= []).push(f);
+    }
   }
   save();
   console.log(`Profil: ${name} (${profile.attributes.uuid})`);
@@ -84,21 +103,27 @@ async function setup() {
   sh('security', ['create-keychain', '-p', pw, KEYCHAIN]);
   sh('security', ['set-keychain-settings', '-lut', '3600', KEYCHAIN]);
   sh('security', ['unlock-keychain', '-p', pw, KEYCHAIN]);
-  sh('security', ['import', key, '-k', KEYCHAIN, '-T', '/usr/bin/codesign', '-T', '/usr/bin/security']);
-  sh('security', ['import', cer, '-k', KEYCHAIN, '-T', '/usr/bin/codesign']);
+  for (const m of made) {
+    sh('security', ['import', m.key, '-k', KEYCHAIN, '-T', '/usr/bin/codesign', '-T', '/usr/bin/security', '-T', '/usr/bin/productbuild']);
+    sh('security', ['import', m.cer, '-k', KEYCHAIN, '-T', '/usr/bin/codesign', '-T', '/usr/bin/productbuild']);
+  }
   sh('security', ['set-key-partition-list', '-S', 'apple-tool:,apple:', '-s', '-k', pw, KEYCHAIN]);
   const before = sh('security', ['list-keychains', '-d', 'user']).split('\n').map((l) => l.trim().replace(/^"|"$/g, '')).filter(Boolean);
   sh('security', ['list-keychains', '-d', 'user', '-s', KEYCHAIN, ...before]);
-  rmSync(key, { force: true }); rmSync(csr, { force: true });
-  console.log(sh('security', ['find-identity', '-v', '-p', 'codesigning', KEYCHAIN]).trim());
-  if (process.env.GITHUB_ENV) writeFileSync(process.env.GITHUB_ENV, `SIGN_PROFILE=${name}\n`, { flag: 'a' });
+  for (const m of made) { rmSync(m.key, { force: true }); rmSync(m.csr, { force: true }); }
+  console.log(sh('security', ['find-identity', '-v', ...(MAC ? [] : ['-p', 'codesigning']), KEYCHAIN]).trim());
+  if (MAC && (!cert.cn || !installer.cn)) throw new Error('Name eines Zertifikats nicht lesbar');
+  const env = MAC
+    ? `SIGN_APP=${cert.cn}\nSIGN_INSTALLER=${installer.cn}\nMAC_PROFILE_FILE=${state.profileFile}\n`
+    : `SIGN_PROFILE=${name}\n`;
+  if (process.env.GITHUB_ENV) writeFileSync(process.env.GITHUB_ENV, env, { flag: 'a' });
 }
 
 async function cleanup() {
   if (!existsSync(STATE)) { console.log('nichts aufzuräumen'); return; }
   const state = JSON.parse(readFileSync(STATE, 'utf8'));
   if (state.profile) await api('DELETE', `/profiles/${state.profile}`).then(() => console.log('Profil gelöscht')).catch((e) => console.log('Profil: ' + e.message));
-  if (state.certificate) await api('DELETE', `/certificates/${state.certificate}`).then(() => console.log('Zertifikat widerrufen')).catch((e) => console.log('Zertifikat: ' + e.message));
+  for (const id of state.certificates || []) await api('DELETE', `/certificates/${id}`).then(() => console.log('Zertifikat widerrufen')).catch((e) => console.log('Zertifikat: ' + e.message));
   for (const f of state.files || []) rmSync(f, { force: true });
   try { sh('security', ['delete-keychain', KEYCHAIN]); } catch { /* gab es nicht */ }
   rmSync(DIR, { recursive: true, force: true });

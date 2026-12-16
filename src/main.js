@@ -1834,8 +1834,8 @@ async function checkForUpdate({ manual = false } = {}) {
   try {
     if (manual) toast('Suche nach neuer Version …');
     const native = await updater.check().catch(() => ({ supported: false }));
-    // Aus dem Microsoft Store installiert: der Store aktualisiert, Netzblick sucht nicht selbst
-    if (native.store) { if (manual) toast('Neue Versionen kommen über den Microsoft Store.'); return; }
+    // Aus dem Microsoft Store oder Mac App Store installiert: der Store aktualisiert, Netzblick sucht nicht selbst
+    if (native.store) { if (manual) toast(/Mac/i.test(navigator.userAgent) ? 'Neue Versionen kommen über den App Store.' : 'Neue Versionen kommen über den Microsoft Store.'); return; }
     let version, url = null, notes = '';
     if (native.supported) {
       if (!native.update) { if (manual) toast(`Du hast die neueste Version (${APP_VERSION}).`); return; }

@@ -114,8 +114,13 @@ fn secret_remove(key: String) -> Result<(), String> {
 /// Öffentlicher Schlüssel, mit dem Updates signiert sein müssen (aus tauri.conf.json, siehe build.rs)
 const UPDATER_PUBKEY: Option<&str> = option_env!("NETZBLICK_UPDATER_PUBKEY");
 
-/// Läuft das Programm als Paket aus dem Microsoft Store? Pakete liegen unter …\WindowsApps\; der Store aktualisiert sie.
+/// Kommt das Programm aus einem Store, der es selbst aktualisiert?
+/// Windows: Pakete aus dem Microsoft Store liegen unter …\WindowsApps\.
+/// macOS: Programme aus dem Mac App Store laufen in der Sandbox (das System setzt dann APP_SANDBOX_CONTAINER_ID).
 fn store_build() -> bool {
+    if cfg!(target_os = "macos") {
+        return std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
+    }
     cfg!(windows)
         && std::env::current_exe()
             .map(|p| p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\"))
@@ -143,7 +148,7 @@ struct UpdateInfo {
 }
 
 /// Neue Version suchen. Fehler „unsupported“: dann zeigt die Oberfläche den Download-Link.
-/// Fehler „store“: der Microsoft Store aktualisiert das Programm, die Oberfläche sucht nicht selbst.
+/// Fehler „store“: der Store (Microsoft Store, Mac App Store) aktualisiert das Programm, die Oberfläche sucht nicht selbst.
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<Option<UpdateInfo>, String> {
     if store_build() {
