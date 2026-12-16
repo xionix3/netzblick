@@ -114,8 +114,8 @@ jobs:
 
       # ── TestFlight ─────────────────────────────────────────────────────────────────────────────────────────────
       # Nur wenn der Schlüssel für App Store Connect hinterlegt ist (Secrets APPLE_API_KEY_ID, APPLE_API_ISSUER_ID,
-      # APPLE_API_KEY = Inhalt der .p8-Datei). Signiert wird mit einem von Apple verwalteten Zertifikat (Cloud Signing),
-      # es liegt also kein Zertifikat und kein privater Signaturschlüssel in GitHub.
+      # APPLE_API_KEY = Inhalt der .p8-Datei). In GitHub liegt kein Zertifikat und kein Signaturschlüssel:
+      # beides entsteht je Lauf neu und wird danach widerrufen.
       # Bei einem Release und bei Push auf ios/testflight…; andere ios/-Branches bauen nur.
       - name: Schlüssel für App Store Connect bereitstellen
         id: asc
@@ -135,16 +135,26 @@ jobs:
           grep -q 'BEGIN PRIVATE KEY' ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 || { echo "::error::APPLE_API_KEY ist nicht der Inhalt einer .p8-Datei"; exit 1; }
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
-      # Das Archiv muss signiert sein (ein unsigniertes exportiert Xcode zwar, Apple lehnt es dann aber ab: 90035)
+      # Das Archiv muss mit einem Vertriebszertifikat signiert sein. Automatische Signatur scheitert ohne registriertes
+      # Gerät, ein unsigniertes Archiv lehnt Apple beim Upload ab (90035). Darum: Zertifikat und Profil für diesen
+      # einen Lauf bei Apple holen (scripts/ios-signing.mjs); am Ende wird beides wieder widerrufen.
+      - name: Zertifikat und Profil für diesen Lauf holen
+        if: steps.asc.outputs.ok == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: ASC_KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" node scripts/ios-signing.mjs setup
+
       - name: Archiv bauen (für den App Store)
         if: steps.asc.outputs.ok == 'true'
         env:
           TEAM: D2LY2ZKN5Y
-          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           # Jede hochgeladene Datei braucht eine eigene Build-Nummer: Version als Zahl, dahinter die Nummer des Laufs
           echo "ASC_BUILD=$BUILD.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          # Signatur nur für das App-Ziel festlegen (als Schalter beim Aufruf gälte sie auch für die Pakete)
+          sed -i '' "s/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGN_IDENTITY = \"Apple Distribution\"; DEVELOPMENT_TEAM = $TEAM; PROVISIONING_PROFILE_SPECIFIER = \"$SIGN_PROFILE\";/" ios/App/App.xcodeproj/project.pbxproj
+          grep -c 'CODE_SIGN_STYLE = Manual' ios/App/App.xcodeproj/project.pbxproj
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
             -scheme App \
@@ -152,11 +162,6 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dd-store" \
             -archivePath "$RUNNER_TEMP/Netzblick.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER" \
-            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD.$GITHUB_RUN_NUMBER" \
             > "$RUNNER_TEMP/archive.log" 2>&1 || {
               grep -E ' error: |error: ' "$RUNNER_TEMP/archive.log" | head -n 60
@@ -164,13 +169,12 @@ jobs:
               exit 1
             }
           tail -n 5 "$RUNNER_TEMP/archive.log"
+          codesign -dvv "$RUNNER_TEMP/Netzblick.xcarchive/Products/Applications/App.app" 2>&1 | grep -E 'Authority|TeamIdentifier|Identifier' | head -n 6
 
-      - name: Signieren und IPA für den App Store erzeugen
+      - name: IPA für den App Store erzeugen
         if: steps.asc.outputs.ok == 'true'
         env:
           TEAM: D2LY2ZKN5Y
-          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           cat > "$RUNNER_TEMP/export.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -179,7 +183,9 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>at.xionix.netzblick</key><string>$SIGN_PROFILE</string></dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
           </dict></plist>
@@ -188,15 +194,9 @@ jobs:
             -archivePath "$RUNNER_TEMP/Netzblick.xcarchive" \
             -exportPath "$RUNNER_TEMP/store" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER" \
             > "$RUNNER_TEMP/export.log" 2>&1 || { tail -n 120 "$RUNNER_TEMP/export.log"; exit 1; }
-          tail -n 8 "$RUNNER_TEMP/export.log"
+          tail -n 4 "$RUNNER_TEMP/export.log"
           ls -la "$RUNNER_TEMP/store"
-          # womit signiert wurde (Zertifikat und Profil), ohne Schlüssel
-          grep -A1 -E '<key>(certificate|profile|team)</key>' -r "$RUNNER_TEMP/store/DistributionSummary.plist" | grep -E 'string|key' | sort -u | head -n 20 || true
 
       - name: Zu TestFlight hochladen
         if: steps.asc.outputs.ok == 'true'
@@ -213,9 +213,15 @@ jobs:
           fi
           echo "::notice::Netzblick $VERSION ($ASC_BUILD) ist zu App Store Connect hochgeladen."
 
-      - name: Schlüssel entfernen
+      - name: Zertifikat widerrufen, Profil und Schlüssel entfernen
         if: always()
-        run: rm -rf ~/.appstoreconnect
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          F="$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          if [ -n "$ASC_KEY_ID" ] && [ -f "$F" ]; then ASC_KEY_FILE="$F" node scripts/ios-signing.mjs cleanup || true; fi
+          rm -rf ~/.appstoreconnect
 
       - name: In den privaten Entwurf legen
         if: env.TAG != ''
