@@ -197,8 +197,12 @@ jobs:
           ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           IPA="$(ls "$RUNNER_TEMP"/store/*.ipa | head -1)"
+          # altool meldet Fehler nicht immer über den Rückgabewert: Ausgabe mitprüfen
+          set -o pipefail
           xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee "$RUNNER_TEMP/upload.log"
-          ! grep -qiE 'ERROR ITMS|Failed to upload|error:' "$RUNNER_TEMP/upload.log"
+          if grep -qE 'ERROR|Failed to upload|ExitFailure' "$RUNNER_TEMP/upload.log"; then
+            echo "::error::Upload zu App Store Connect fehlgeschlagen"; exit 1
+          fi
           echo "::notice::Netzblick $VERSION ($ASC_BUILD) ist zu App Store Connect hochgeladen."
 
       - name: Schlüssel entfernen
