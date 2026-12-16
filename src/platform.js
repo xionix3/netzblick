@@ -139,11 +139,11 @@ export async function shareFile(filename, text, mime, dialogTitle = 'Teilen') {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-/* ------------------------------------------------------------ Portal erkunden (Android und Desktop) */
+/* ------------------------------------------------------------ Portal erkunden (Android, iPhone und Desktop) */
 // Eigenes Fenster mit der Seite eines Netzbetreibers; ein eingeschleustes Skript notiert den Aufbau der Abrufe.
-// Android: PortalScoutPlugin.java. Desktop: scout_open und scout_finish in src-tauri/src/main.rs.
+// Android: PortalScoutPlugin.java. iPhone: native/portal-scout. Desktop: scout_open und scout_finish in src-tauri/src/main.rs.
 const PortalScout = registerPlugin('PortalScout');
-export const scoutAvailable = (isNative && !isIOS) || isDesktop;
+export const scoutAvailable = isNative || isDesktop;
 let scoutEnd = null;
 
 /** Fenster öffnen und warten, bis die Testerin fertig ist → {records, nav} (records schon ohne Inhalte) */

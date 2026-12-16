@@ -1,0 +1,12 @@
+{
+  "name": "netzblick-portal-scout",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Netzblick: Portal erkunden unter iOS (Android: PortalScoutPlugin.java im App-Projekt)",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}
