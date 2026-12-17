@@ -1,7 +1,7 @@
 {
- "date": "2026-12-16",
- "ok": 58,
- "failed": 5,
+ "date": "2026-12-17",
+ "ok": 59,
+ "failed": 4,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -79,8 +79,9 @@
    "problems": []
   },
   "ewg-franz": {
-   "ok": false,
-   "error": "fetch failed"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
   },
   "ewr-reutte": {
    "ok": true,
@@ -113,9 +114,8 @@
    "problems": []
   },
   "gutmann": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "hofer": {
    "ok": true,
@@ -133,12 +133,14 @@
    "problems": []
   },
   "kittelmuehle": {
-   "ok": false,
-   "error": "fetch failed"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
   },
   "kwg": {
-   "ok": false,
-   "error": "fetch failed"
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
   },
   "lidl": {
    "ok": true,
@@ -177,7 +179,7 @@
   },
   "naturkraft": {
    "ok": true,
-   "tariffs": 5,
+   "tariffs": 3,
    "problems": []
   },
   "oekostrom": {
@@ -246,8 +248,9 @@
    "problems": []
   },
   "stw-judenburg": {
-   "ok": false,
-   "error": "fetch failed"
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
   },
   "stw-kapfenberg": {
    "ok": true,
@@ -270,9 +273,8 @@
    "problems": []
   },
   "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
   },
   "verbund": {
    "ok": false,
@@ -309,9 +311,8 @@
    "problems": []
   },
   "wuesterstrom": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   }
  },
  "feedin": {
@@ -325,8 +326,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": true,
-    "values": 112
+    "ok": false,
+    "error": "fetch failed"
    }
   },
   "offers": {
