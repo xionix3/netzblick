@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-17T11:16:53.694Z",
+ "updated": "2026-12-17T11:48:34.403Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -21,7 +21,7 @@
    "name": "Gutmann",
    "web": "https://www.gutmann.cc",
    "areas": null,
-   "lastOk": "2026-12-16"
+   "lastOk": "2026-12-17"
   },
   "stw-klagenfurt": {
    "id": "stw-klagenfurt",
@@ -148,14 +148,14 @@
     "tirol",
     "innsbruck"
    ],
-   "lastOk": "2026-12-16"
+   "lastOk": "2026-12-17"
   },
   "verbund": {
    "id": "verbund",
    "name": "VERBUND",
    "web": "https://www.verbund.com/de/privat/strom/verbund-strom",
    "areas": null,
-   "lastOk": "2026-12-14"
+   "lastOk": "2026-12-17"
   },
   "vkw": {
    "id": "vkw",
@@ -437,7 +437,7 @@
    "name": "wüsterstrom",
    "web": "https://www.wuesterstrom.at/tarifuebersicht/",
    "areas": null,
-   "lastOk": "2026-12-16"
+   "lastOk": "2026-12-17"
   },
   "evu-mureck": {
    "id": "evu-mureck",
@@ -898,7 +898,7 @@
      "gp": 2,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-12-01",
      "src": "https://wechseln.gutmann.cc/downloads/informationsblatt-floater-oekostrom",
@@ -908,7 +908,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX-Terminmarkt",
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "gutmann/oekostrom-spot": {
    "id": "gutmann/oekostrom-spot",
@@ -923,7 +923,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-06-01",
      "src": "https://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-spot",
@@ -932,7 +932,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "oekostrom/oeko-fair": {
    "id": "oekostrom/oeko-fair",
@@ -1891,7 +1891,7 @@
   "naturkraft/oekostrom-garant": {
    "id": "naturkraft/oekostrom-garant",
    "supplier": "naturkraft",
-   "name": "ÖkoStrom Garant 8.0",
+   "name": "ÖkoStrom Garant 9.0",
    "kind": "fixed",
    "periods": [
     {
@@ -1905,13 +1905,24 @@
      "validFrom": "2026-12-02",
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
+     "to": "2026-12-16"
+    },
+    {
+     "ap": 22.8,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-17",
+      "2026-12-17"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-17",
      "to": null
     }
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-16",
-   "ended": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "naturkraft/oekostrom-aktiv": {
    "id": "naturkraft/oekostrom-aktiv",
@@ -1939,7 +1950,7 @@
   "naturkraft/naturstrom-garant": {
    "id": "naturkraft/naturstrom-garant",
    "supplier": "naturkraft",
-   "name": "NaturStrom Garant 8.0",
+   "name": "NaturStrom Garant 9.0",
    "kind": "fixed",
    "periods": [
     {
@@ -1952,13 +1963,24 @@
      ],
      "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
      "from": "2026-12-02",
+     "to": "2026-12-16"
+    },
+    {
+     "ap": 23.4,
+     "gp": 6,
+     "bindung": 12,
+     "seen": [
+      "2026-12-17",
+      "2026-12-17"
+     ],
+     "src": "https://www.naturkraft.at/oekostromtarife/oekostrom-beziehen",
+     "from": "2026-12-17",
      "to": null
     }
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-16",
-   "ended": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "naturkraft/naturstrom-aktiv": {
    "id": "naturkraft/naturstrom-aktiv",
@@ -2406,7 +2428,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2416,7 +2438,7 @@
    ],
    "eco": true,
    "note": "April bis September 10 bis 16 Uhr 7,68 ct",
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "tiwag/comfort-privat": {
    "id": "tiwag/comfort-privat",
@@ -2464,7 +2486,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2473,7 +2495,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "tiwag/flex-privat": {
    "id": "tiwag/flex-privat",
@@ -2501,7 +2523,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2510,7 +2532,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "verbund/v-strom-oesterreich": {
    "id": "verbund/v-strom-oesterreich",
@@ -2542,12 +2564,25 @@
      "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
      "from": "2026-11-01",
      "approx": true,
+     "to": "2026-12-14"
+    },
+    {
+     "ap": 19.2,
+     "gp": 5.99,
+     "bindung": 12,
+     "ap1": 15.6,
+     "seen": [
+      "2026-12-17",
+      "2026-12-17"
+     ],
+     "src": "https://www.verbund.com/de/privat/strom/verbund-strom",
+     "from": "2026-12-15",
      "to": null
     }
    ],
    "eco": true,
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-14"
+   "lastObs": "2026-12-17"
   },
   "vkw/strom-duo": {
    "id": "vkw/strom-duo",
@@ -3768,7 +3803,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-10-06",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-west",
@@ -3784,7 +3819,7 @@
     "innsbruck",
     "vorarlberg"
    ],
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "gutmann/oekostrom-ost": {
    "id": "gutmann/oekostrom-ost",
@@ -3797,7 +3832,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-10-06",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-ost",
@@ -3825,7 +3860,7 @@
     "kaernten",
     "klagenfurt"
    ],
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "hofer/fix": {
    "id": "hofer/fix",
@@ -5129,7 +5164,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5138,7 +5173,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "wuesterstrom/one-12": {
    "id": "wuesterstrom/one-12",
@@ -5152,7 +5187,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5161,7 +5196,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "wuesterstrom/spot": {
    "id": "wuesterstrom/spot",
@@ -5177,7 +5212,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-16"
+      "2026-12-17"
      ],
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/07/wuesterstrom_Spot_privat_072026.pdf",
      "from": "2026-12-02",
@@ -5185,7 +5220,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-16"
+   "lastObs": "2026-12-17"
   },
   "burgenlandenergie/optima-waerme": {
    "id": "burgenlandenergie/optima-waerme",

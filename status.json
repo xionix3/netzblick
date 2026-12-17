@@ -1,7 +1,7 @@
 {
  "date": "2026-12-17",
- "ok": 59,
- "failed": 4,
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -113,10 +113,6 @@
    "tariffs": 2,
    "problems": []
   },
-  "gutmann": {
-   "ok": false,
-   "error": "fetch failed"
-  },
   "hofer": {
    "ok": true,
    "tariffs": 3,
@@ -175,11 +171,6 @@
   "myelectric": {
    "ok": true,
    "tariffs": 1,
-   "problems": []
-  },
-  "naturkraft": {
-   "ok": true,
-   "tariffs": 3,
    "problems": []
   },
   "oekostrom": {
@@ -272,14 +263,6 @@
    "tariffs": 3,
    "problems": []
   },
-  "tiwag": {
-   "ok": false,
-   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
-  },
-  "verbund": {
-   "ok": false,
-   "error": "keine Tarife erkannt"
-  },
   "vkw": {
    "ok": true,
    "tariffs": 3,
@@ -310,9 +293,30 @@
    "tariffs": 4,
    "problems": []
   },
+  "gutmann": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "naturkraft": {
+   "ok": true,
+   "tariffs": 5,
+   "problems": []
+  },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "verbund": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "wuesterstrom": {
-   "ok": false,
-   "error": "fetch failed"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   }
  },
  "feedin": {
