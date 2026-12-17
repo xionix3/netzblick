@@ -12,7 +12,8 @@ export default {
   sources: ['https://www.verbund.com/de/privat/strom/verbund-strom'],
   parse(pages) {
     const t = pages[0].text;
-    const ap = /\nArbeitspreis\s*\n?\s*\|\s*([\d,]+)\s*\|\s*([\d,]+)\s*\|/i.exec(t);
+    // Die Zeile hieß bis 12/2026 „Arbeitspreis“, seither „Strompreis“
+    const ap = /\n(?:Arbeitspreis|Strompreis)\s*\n?\s*\|\s*([\d,]+)\s*\|\s*([\d,]+)\s*\|/i.exec(t);
     const disc = /rabattierter Arbeitspreis im 1\. Jahr\s*\n(?:\s*0\s*\n)?\s*\|\s*([\d,]+)\s*\|/i.exec(t);
     const gp = numberAfter(t, /\nGrundpreis\s*\n/, { within: 30, max: 50 });
     if (!ap || gp == null || !/€\/Monat/.test(t)) return [];
