@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17",
+ "date": "2026-12-18",
  "ok": 63,
  "failed": 0,
  "suppliers": {
@@ -113,6 +113,11 @@
    "tariffs": 2,
    "problems": []
   },
+  "gutmann": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
   "hofer": {
    "ok": true,
    "tariffs": 3,
@@ -171,6 +176,11 @@
   "myelectric": {
    "ok": true,
    "tariffs": 1,
+   "problems": []
+  },
+  "naturkraft": {
+   "ok": true,
+   "tariffs": 5,
    "problems": []
   },
   "oekostrom": {
@@ -263,6 +273,16 @@
    "tariffs": 3,
    "problems": []
   },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
+  "verbund": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
+  },
   "vkw": {
    "ok": true,
    "tariffs": 3,
@@ -293,26 +313,6 @@
    "tariffs": 4,
    "problems": []
   },
-  "gutmann": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "naturkraft": {
-   "ok": true,
-   "tariffs": 5,
-   "problems": []
-  },
-  "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "verbund": {
-   "ok": true,
-   "tariffs": 1,
-   "problems": []
-  },
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
@@ -330,8 +330,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": false,
-    "error": "fetch failed"
+    "ok": true,
+    "values": 112
    }
   },
   "offers": {
