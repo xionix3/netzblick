@@ -208,7 +208,7 @@ function showLoginForm() {
 }
 
 /* ---- Datei-Import: für Netzbetreiber, bei denen sich Netzblick noch nicht selbst anmelden kann */
-const PROJECT_MAIL = 'netzblick@geister-it.at';
+const PROJECT_MAIL = 'info@netzblick.at';
 let importStore = null;
 let importLeftover = null;
 async function getImportStore() {

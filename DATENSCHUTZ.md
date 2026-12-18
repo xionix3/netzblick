@@ -103,4 +103,4 @@ Fragen zu den Daten im Portal (Auskunft, Berichtigung, Löschung) richtest du an
 
 Patrick Schlögl (geister-it)
 
-E-Mail: [netzblick@geister-it.at](mailto:netzblick@geister-it.at)
+E-Mail: [info@netzblick.at](mailto:info@netzblick.at)

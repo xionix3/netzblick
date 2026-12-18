@@ -428,7 +428,7 @@ export function renderInfo(body, ctx) {
         h('img', { class: 'maker-logo maker-logo--sm', src: 'brand/geister-it.webp', alt: 'Logo von geister-it', width: '56', height: '56' }),
         h('div', {},
           h('p', { class: 'panel-text' }, 'geister-it'),
-          h('p', { class: 'panel-text' }, h('a', { href: 'mailto:netzblick@geister-it.at', class: 'link' }, 'netzblick@geister-it.at')),
+          h('p', { class: 'panel-text' }, h('a', { href: 'mailto:info@netzblick.at', class: 'link' }, 'info@netzblick.at')),
           h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal('https://www.geister-it.at') }, icon('external'), 'www.geister-it.at')))),
     // body.append ist das native append: null würde als Text „null“ erscheinen, darum als Liste einfügen
     ...(isDesktop && DONATE.length ? [section('Netzblick unterstützen', 'Netzblick ist kostenlos, ohne Werbung und ohne Tracking. Wenn es dir hilft, freue ich mich über einen Kaffee.',
@@ -1664,6 +1664,6 @@ export function renderContact(body) {
   body.append(section('Themen', null,
     h('ul', { class: 'plain-list plain-list--links' }, ...C.topics.map((t) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(t.url) }, icon('external'), t.label))))));
   body.append(section('Fragen zur App', 'Netzblick ist nicht von Netz Burgenland. Für Fragen und Fehler in der App:',
-    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal('mailto:netzblick@geister-it.at') }, icon('mail'), 'netzblick@geister-it.at')));
+    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal('mailto:info@netzblick.at') }, icon('mail'), 'info@netzblick.at')));
   body.append(h('p', { class: 'fineprint fineprint--page', text: `Angaben von netzburgenland.at, Stand ${STAND}.` }));
 }
