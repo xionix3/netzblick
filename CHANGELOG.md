@@ -5,6 +5,13 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.21.1] – 2026-12-20
+
+### Geändert
+- **Datenschutz neu gefasst.** Die Erklärung gilt jetzt erkennbar für alle Stromnetze in Österreich (Netz Burgenland mit Anmeldung, alle anderen über die Datei), beschreibt jedes Gerät in einem eigenen Abschnitt und nennt die Stores. Sie steht auf [netzblick.at](https://netzblick.at/#datenschutz); die Seite „Info“ verlinkt dorthin.
+- **Info: Karte „Datenschutz“ passt zum Modus.** Mit importierter Datei steht dort, dass die Werte am Gerät bleiben, statt eines Hinweises auf die Portale von Netz Burgenland.
+- **Kontakt:** info@netzblick.at für Feedback, Berichte und Lizenzanfragen.
+
 ### Neu
 - **macOS: Paket für den Mac App Store.** Dasselbe Programm in der Sandbox; der App Store aktualisiert es, im Store-Paket sucht Netzblick nicht selbst nach neuen Versionen. Der direkte Download bleibt.
 

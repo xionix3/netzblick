@@ -213,8 +213,8 @@ export const OUTAGE = {
   source: 'https://netzburgenland.at/service/stoerungs-und-pannendienst/',
 };
 
-/** Vollständige Datenschutzerklärung (öffentlicher Gist, Inhalt wie DATENSCHUTZ.md) */
-export const PRIVACY_URL = 'https://gist.github.com/xionix3/f85c9898dc518f80e8a40bceea5199b2';
+/** Vollständige Datenschutzerklärung auf der Website (Inhalt wie DATENSCHUTZ.md; derselbe Text liegt zusätzlich im öffentlichen Gist für die Stores) */
+export const PRIVACY_URL = 'https://netzblick.at/#datenschutz';
 
 /**
  * Unterstützen: nur im Desktop-Programm. In der Android-App verbieten die Google-Play-Regeln

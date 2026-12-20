@@ -434,18 +434,24 @@ export function renderInfo(body, ctx) {
     ...(isDesktop && DONATE.length ? [section('Netzblick unterstützen', 'Netzblick ist kostenlos, ohne Werbung und ohne Tracking. Wenn es dir hilft, freue ich mich über einen Kaffee.',
       h('div', { class: 'btn-row' }, ...DONATE.map((d, i) => h('button', { class: i === 0 ? 'btn btn--primary' : 'btn btn--ghost', type: 'button', onclick: () => openExternal(d.url) }, i === 0 ? icon('coffee') : null, d.label))))] : []),
     section('Woher die Daten kommen', null, list(
-      'Messwerte und Zählerstände: Smart-Meter-Portal von Netz Burgenland (smartmeter.netzburgenland.at)',
-      'Anlagen, Verträge und Abrechnungen: Kundenportal von Netz Burgenland (portal.netzburgenland.at)',
+      ...(ctx.state.imported
+        ? ['Messwerte: aus der Datei, die du aus dem Portal deines Netzbetreibers geladen hast. Sie bleibt auf diesem Gerät.']
+        : ['Messwerte und Zählerstände: Smart-Meter-Portal von Netz Burgenland (smartmeter.netzburgenland.at)',
+          'Anlagen, Verträge und Abrechnungen: Kundenportal von Netz Burgenland (portal.netzburgenland.at)']),
       'Börsenpreise: Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur | SMARD.de, CC BY 4.0',
     )),
     section('Datenschutz', null, list(
-      isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses iPhones, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
-      'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland. Für die Börsenpreise fragt Netzblick bei Energy-Charts nur Preiszone und Zeitraum ab, keine Daten über dich.',
+      ...(ctx.state.imported
+        ? ['Deine importierten Messwerte bleiben auf diesem Gerät. Netzblick meldet sich dafür bei keinem Portal an.']
+        : [isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
+          'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland.']),
+      'Börsenpreise, Tarifliste und Sonnendaten sind öffentliche Daten. Beim Laden wird nichts über dich übertragen.',
+      'Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest. Messwerte, Zählpunkte und Zugangsdaten sind nie dabei.',
       'KI-Chat (falls eingeschaltet): Das Sprachmodell wird einmalig von Hugging Face geladen, dabei sieht Hugging Face nur deine IP-Adresse. Fragen und Antworten werden nur auf deinem Gerät gerechnet.',
-      'Es gibt keinen eigenen Server, keine Werbung und keine Analyse.',
-      'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',
+      'Es gibt keinen Server für deine Daten, keine Werbung und keine Analyse.',
+      ctx.state.imported ? '„Import beenden“ löscht die importierten Werte von diesem Gerät.' : 'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',
     ),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(PRIVACY_URL) }, icon('external'), 'Vollständige Datenschutzerklärung')),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(PRIVACY_URL) }, icon('external'), 'Vollständige Datenschutzerklärung auf netzblick.at')),
     section('Quellen und Hinweis', null,
       h('p', { class: 'panel-text', text: `${GOV_DISCLAIMER} Kosten und Hochrechnungen sind Schätzungen.` }),
       sourceList(OFFICIAL_SOURCES)),
