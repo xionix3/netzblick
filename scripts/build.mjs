@@ -8,6 +8,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, 'www');
 // Version: aus der Umgebung (Release-Workflow setzt sie aus dem Git-Tag) oder aus package.json
 const version = process.env.APP_VERSION || JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
+// Paket für einen Store, der eigene Regeln hat (NETZBLICK_STORE=mac: Mac App Store): ohne Update-Suche und ohne Spendenlinks
+const store = process.env.NETZBLICK_STORE || '';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(resolve(out, 'fonts'), { recursive: true });
 mkdirSync(resolve(out, 'brand'), { recursive: true });
@@ -20,7 +22,7 @@ await build({
   target: ['chrome80'],
   outfile: resolve(out, 'app.js'),
   legalComments: 'eof',
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __STORE__: JSON.stringify(store) },
   logLevel: 'info',
 });
 
@@ -37,4 +39,4 @@ const fonts = {
 for (const [name, src] of Object.entries(fonts)) copyFileSync(resolve(root, 'node_modules', src), resolve(out, 'fonts', name));
 // Logo von geister-it (Startbildschirm, Info)
 for (const f of ['geister-it.webp', 'geist.webp', 'geist-kopf.webp']) copyFileSync(resolve(root, 'www-src/brand', f), resolve(out, 'brand', f));
-console.log(`www/ fertig (Version ${version})`);
+console.log(`www/ fertig (Version ${version}${store ? `, Store: ${store}` : ''})`);

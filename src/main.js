@@ -28,7 +28,7 @@ import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore } from './spot.js';
-import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
+import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, STORE, setGridArea } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
@@ -1831,6 +1831,8 @@ async function sheetClosed() {
  */
 async function checkForUpdate({ manual = false } = {}) {
   if (APP_VERSION === 'dev' || !isDesktop) return;
+  // Paket für den Mac App Store: dort aktualisiert der Store, Netzblick sucht nicht
+  if (STORE === 'mac') { if (manual) toast('Neue Versionen kommen über den App Store.'); return; }
   try {
     if (manual) toast('Suche nach neuer Version …');
     const native = await updater.check().catch(() => ({ supported: false }));

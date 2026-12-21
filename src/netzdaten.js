@@ -216,11 +216,16 @@ export const OUTAGE = {
 /** Vollständige Datenschutzerklärung auf der Website (Inhalt wie DATENSCHUTZ.md; derselbe Text liegt zusätzlich im öffentlichen Gist für die Stores) */
 export const PRIVACY_URL = 'https://netzblick.at/#datenschutz';
 
+/* global __STORE__ */
+/** Paket für den Mac App Store ('mac', beim Bauen gesetzt: scripts/build.mjs), sonst leer */
+export const STORE = typeof __STORE__ !== 'undefined' ? __STORE__ : '';
+
 /**
- * Unterstützen: nur im Desktop-Programm. In der Android-App verbieten die Google-Play-Regeln
- * Links zu Zahlungen außerhalb von Google Play, auch zu Seiten, die dorthin führen.
+ * Unterstützen: nur in den Desktop-Programmen von GitHub und aus dem Microsoft Store. In der Android-App verbieten
+ * die Google-Play-Regeln Links zu Zahlungen außerhalb von Google Play, im Mac App Store die Regeln von Apple;
+ * das Paket für den Mac App Store enthält die Links deshalb gar nicht.
  */
-export const DONATE = [
+export const DONATE = typeof __STORE__ !== 'undefined' && __STORE__ === 'mac' ? [] : [
   { id: 'paypal', label: 'Kaffee spendieren über PayPal', url: 'https://paypal.me/geisterit' },
   { id: 'github', label: 'Über GitHub Sponsors', url: 'https://github.com/sponsors/xionix3' },
 ];

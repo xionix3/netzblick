@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+#[cfg(feature = "selbstupdate")]
 use tauri_plugin_updater::UpdaterExt;
 
 mod ki;
@@ -112,15 +113,14 @@ fn secret_remove(key: String) -> Result<(), String> {
 /* ------------------------------------------------------------------ Updates im Programm */
 
 /// Öffentlicher Schlüssel, mit dem Updates signiert sein müssen (aus tauri.conf.json, siehe build.rs)
+#[cfg(feature = "selbstupdate")]
 const UPDATER_PUBKEY: Option<&str> = option_env!("NETZBLICK_UPDATER_PUBKEY");
 
 /// Kommt das Programm aus einem Store, der es selbst aktualisiert?
+/// Mac App Store: eigenes Paket, gebaut ohne „selbstupdate“ (der Code zum Suchen und Installieren ist dort gar nicht enthalten).
 /// Windows: Pakete aus dem Microsoft Store liegen unter …\WindowsApps\.
-/// macOS: Programme aus dem Mac App Store laufen in der Sandbox (das System setzt dann APP_SANDBOX_CONTAINER_ID).
+#[cfg(feature = "selbstupdate")]
 fn store_build() -> bool {
-    if cfg!(target_os = "macos") {
-        return std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
-    }
     cfg!(windows)
         && std::env::current_exe()
             .map(|p| p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\"))
@@ -128,6 +128,7 @@ fn store_build() -> bool {
 }
 
 /// Selbst aktualisieren geht mit Schlüssel und unter Linux nur als AppImage (ein .deb-Paket aktualisiert die Paketverwaltung)
+#[cfg(feature = "selbstupdate")]
 fn updater_supported() -> bool {
     if UPDATER_PUBKEY.map_or(true, |k| k.trim().is_empty()) {
         return false;
@@ -138,6 +139,7 @@ fn updater_supported() -> bool {
     true
 }
 
+#[cfg(feature = "selbstupdate")]
 #[derive(Default)]
 struct PendingUpdate(Mutex<Option<tauri_plugin_updater::Update>>);
 
@@ -149,6 +151,7 @@ struct UpdateInfo {
 
 /// Neue Version suchen. Fehler „unsupported“: dann zeigt die Oberfläche den Download-Link.
 /// Fehler „store“: der Store (Microsoft Store, Mac App Store) aktualisiert das Programm, die Oberfläche sucht nicht selbst.
+#[cfg(feature = "selbstupdate")]
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<Option<UpdateInfo>, String> {
     if store_build() {
@@ -164,11 +167,25 @@ async fn update_check(app: tauri::AppHandle, pending: tauri::State<'_, PendingUp
 }
 
 /// Gefundene Version herunterladen (Signatur wird geprüft), installieren und neu starten
+#[cfg(feature = "selbstupdate")]
 #[tauri::command]
 async fn update_install(app: tauri::AppHandle, pending: tauri::State<'_, PendingUpdate>) -> Result<(), String> {
     let update = pending.0.lock().map_err(|e| e.to_string())?.take().ok_or("Keine neue Version gefunden")?;
     update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
     app.restart();
+}
+
+/// Paket für den Mac App Store: kein eigenes Update, der Store aktualisiert.
+#[cfg(not(feature = "selbstupdate"))]
+#[tauri::command]
+async fn update_check() -> Result<Option<UpdateInfo>, String> {
+    Err("store".into())
+}
+
+#[cfg(not(feature = "selbstupdate"))]
+#[tauri::command]
+async fn update_install() -> Result<(), String> {
+    Err("store".into())
 }
 
 /* ------------------------------------------------------------------ Dateien und Links */
@@ -309,15 +326,19 @@ async fn scout_finish(app: tauri::AppHandle) -> Result<ScoutResult, String> {
 }
 
 fn main() {
+    #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(PendingUpdate::default())
         .manage(Scout::default())
         .manage(ki::Ki::default());
-    if let Some(key) = UPDATER_PUBKEY.filter(|k| !k.trim().is_empty()) {
-        builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
+    #[cfg(feature = "selbstupdate")]
+    {
+        builder = builder.manage(PendingUpdate::default());
+        if let Some(key) = UPDATER_PUBKEY.filter(|k| !k.trim().is_empty()) {
+            builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
+        }
     }
     builder
         .setup(|app| {

@@ -82,13 +82,21 @@ jobs:
           cp build-ki-arm/netzblick-ki src-tauri/binaries/netzblick-ki-aarch64-apple-darwin
           cp build-ki-x64/netzblick-ki src-tauri/binaries/netzblick-ki-x86_64-apple-darwin
           lipo -create build-ki-arm/netzblick-ki build-ki-x64/netzblick-ki -output src-tauri/binaries/netzblick-ki-universal-apple-darwin
-          echo '{"bundle":{"externalBin":["binaries/netzblick-ki"]}}' > ki.conf.json
+          echo '{"bundle":{"externalBin":["binaries/netzblick-ki"]},"plugins":{"updater":null}}' > ki.conf.json
 
       # Nur das Programm (.app), ohne Update-Dateien und ohne Developer-ID-Signatur: signiert wird unten für den Store
       - name: Programm bauen
         env:
           APP_VERSION: ${{ env.VERSION }}
-        run: npx tauri build --target universal-apple-darwin --bundles app --config ki.conf.json
+          NETZBLICK_STORE: mac
+        run: |
+          # Ohne „selbstupdate“: der Code zum Suchen und Installieren neuer Versionen ist im Store-Paket nicht enthalten
+          npx tauri build --target universal-apple-darwin --bundles app --config ki.conf.json -- --no-default-features
+          APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/Netzblick.app"
+          # Nachweis: weder Update-Adresse noch Spendenlinks im Paket
+          if grep -rqa -e 'latest.json' -e 'paypal.me' -e 'github.com/sponsors' "$APP"; then
+            echo "::error::Store-Paket enthält Update-Adresse oder Spendenlinks"; grep -rla -e 'latest.json' -e 'paypal.me' -e 'github.com/sponsors' "$APP"; exit 1
+          fi
 
       - name: Schlüssel für App Store Connect bereitstellen
         id: asc
