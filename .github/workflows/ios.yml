@@ -70,8 +70,11 @@ jobs:
       - name: Oberfläche bauen und ins iOS-Projekt kopieren
         env:
           APP_VERSION: ${{ env.VERSION }}
+          NETZBLICK_STORE: ios
         run: |
           npm run build
+          # Nachweis: keine Spendenlinks im Paket für den App Store
+          if grep -q -e 'paypal.me' -e 'github.com/sponsors' www/app.js; then echo "::error::App-Store-Paket enthält Spendenlinks"; exit 1; fi
           npx cap sync ios
 
       - name: App bauen (ohne Signatur)

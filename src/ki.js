@@ -11,7 +11,8 @@ export { MODEL };
 
 const KiPlugin = isNative && !isIOS ? registerPlugin('Ki') : null;
 // Vorführung im Browser (?ki=demo): tut so, als gäbe es die KI, für Oberflächentests ohne Modell
-const DEMO = !KiPlugin && !isDesktop && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ki') === 'demo';
+/* global __STORE__ */
+const DEMO = !(typeof __STORE__ !== 'undefined' && __STORE__) && !KiPlugin && !isDesktop && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ki') === 'demo';
 const available = !!KiPlugin || isDesktop || DEMO;
 /** Vorführung im Browser (?ki=demo) */
 export const kiIsDemo = DEMO;
