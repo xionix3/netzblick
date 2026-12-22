@@ -437,7 +437,7 @@ await scenario('Leistung: eigenes Diagramm unter dem Verbrauch, Monat in Viertel
   actions: async (page) => {
     await waitText(page, /Höchste Viertelstunde/);
     // Tarifklasse aus dem Kundenportal kommt nach: Übersicht wird neu gerechnet
-    await waitText(page, /Unterbrechbar: laut Entwurf ohne Leistungspreis/, 15000);
+    await waitText(page, /Unterbrechbar: laut Verordnung ohne Leistungspreis/, 15000);
     await page.evaluate(() => document.querySelector('#powerPanel').scrollIntoView());
   },
   checks: async (s, page) => {
@@ -1375,7 +1375,7 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     await page.waitForFunction(() => document.querySelector('#pageTitle').textContent === 'Kosten', { timeout: 8000 });
     await sleep(500);
     const costs = await page.$eval('#pageBody', (el) => el.innerText);
-    check(/Netzentgelte: Netzbereich Wien/.test(costs) && /2026 laut Verordnung/.test(costs), `Hinweis zum Netzbereich fehlt: ${costs.slice(0, 300)}`);
+    check(/Netzentgelte: Netzbereich Wien/.test(costs) && /2026 und 2027 laut Verordnung/.test(costs), `Hinweis zum Netzbereich fehlt: ${costs.slice(0, 300)}`);
     check(!/\bnull\b|undefined|NaN/.test(costs), 'null/undefined/NaN auf der Kostenseite');
     // die übrigen Auswertungen laufen mit den importierten Werten, ohne Kundenportal
     for (const [id, title] of [['savings', 'Sparen'], ['power', 'Leistung'], ['tariff', 'Strompreis'], ['spot', 'Börsenpreis'], ['geist', 'Frag den Geist'], ['info', 'Info']]) {

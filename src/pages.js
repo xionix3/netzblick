@@ -1371,20 +1371,20 @@ export function renderPower(body, ctx) {
     h('ul', { class: 'tips' },
       h('li', {}, h('b', { text: 'E-Auto: ' }), `Eine 11-kW-Wallbox liegt allein schon über ${limit} kW. Mit weniger Leistung laden oder dann, wenn sonst wenig läuft.`),
       h('li', {}, h('b', { text: 'Große Geräte nacheinander: ' }), 'Herd und Backofen, Geschirrspüler, Waschmaschine, Trockner, Durchlauferhitzer oder Sauna nicht gleichzeitig.'),
-      h('li', {}, h('b', { text: 'Wärmepumpe und Heizstab: ' }), 'Auf einem eigenen, unterbrechbaren Zählpunkt fällt laut Entwurf kein Leistungspreis an.'),
+      h('li', {}, h('b', { text: 'Wärmepumpe und Heizstab: ' }), 'Auf einem eigenen, unterbrechbaren Zählpunkt fällt laut Verordnung kein Leistungspreis an.'),
       h('li', {}, h('b', { text: 'Flexible Entnahme: ' }), `Ab etwa ${num(FLEX.minFixedKw + FLEX.minFlexKw, 0)} kW Spitze kannst du einen Teil der Leistung einschränken lassen und zahlst dafür weniger. Mehr dazu weiter unten.`)),
     h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.showUsage(null, makePeriod('month', new Date()), { power: true }) }, icon('gauge'), 'Viertelstunden dieses Monats ansehen')));
 
   /* ---- 5) Flexible Entnahme */
   const flexBox = h('div', {}, h('p', { class: 'hint', text: 'Rechne …' }));
   const minKw = FLEX.minFixedKw + FLEX.minFlexKw;
-  body.append(section('Flexible Entnahme', `Für Haushalte mit Spitzen ab etwa ${num(minKw, 0)} kW, zum Beispiel mit Wallbox. Preis aus dem Entwurf der E-Control für 2027.`,
+  body.append(section('Flexible Entnahme', `Für Haushalte mit Spitzen ab etwa ${num(minKw, 0)} kW, zum Beispiel mit Wallbox. Regeln und Abschlag laut Verordnungen der E-Control.`,
     flexBox,
     h('ul', { class: 'tips' },
       h('li', {}, h('b', { text: 'So funktioniert es: ' }), `Du vereinbarst mit deinem Netzbetreiber, dass er einen Teil deiner Leistung zweimal täglich für je ${num(FLEX.windowHours, 0)} Stunden einschränken darf. Für diesen Teil zahlst du nur ${num(FLEX.priceShare * 100, 0)} % des Leistungspreises: ${euro(gross(lp.low * FLEX.priceShare))} statt ${euro(gross(lp.low))} je kW und Monat.`),
       h('li', {}, h('b', { text: 'Mindestens: ' }), `Der flexible Teil muss mindestens ${num(FLEX.minFlexKw, 0)} kW groß sein, und mindestens ${num(FLEX.minFixedKw, 0)} kW bleiben dir immer.`),
       h('li', {}, h('b', { text: 'Bindung: ' }), `Die Vereinbarung gilt grundsätzlich ${num(FLEX.years, 0)} Jahre. Der Netzbetreiber darf dafür deine Viertelstundenwerte verarbeiten.`),
-      h('li', {}, h('b', { text: 'Achtung: ' }), `Liegst du in einem eingeschränkten Zeitraum über deinem festen Anteil, wird es laut Entwurf teuer: das ${num(FLEX.penaltyFactor, 0)}-Fache des Leistungspreises zusätzlich. Es lohnt sich also nur, wenn Wallbox oder Wärmepumpe in diesen Stunden sicher pausieren.`),
+      h('li', {}, h('b', { text: 'Achtung: ' }), `Liegst du in einem eingeschränkten Zeitraum über deinem festen Anteil, wird es teuer: das ${num(FLEX.penaltyFactor, 0)}-Fache des Leistungspreises zusätzlich. Es lohnt sich also nur, wenn Wallbox oder Wärmepumpe in diesen Stunden sicher pausieren.`),
       h('li', {}, h('b', { text: 'Ab wann: ' }), `Netzbetreiber müssen die Vereinbarung spätestens ab ${dateNum(FLEX.offerBy)} anbieten. Frag bei deinem Netzbetreiber nach, wann die Zeiträume liegen und wie er es umsetzt.`)),
     h('ul', { class: 'plain-list' }, ...FLEX.sources.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, icon('external'), src.label))))));
 

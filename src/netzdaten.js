@@ -13,17 +13,17 @@ export const STAND = '29.11.2026';
  *  metering  Messentgelt in Euro je Monat (Drehstrom / Wechselstrom)
  *  Klassen: nm = nicht gemessene Leistung (Haushalt), u = unterbrechbar (z. B. Wärmepumpe)
  *
- * 2027: Übergangsentgelt bis zur Umstellung (SNE-T-V 2027, Begutachtungsentwurf der E-Control vom 29.10.2026,
- *  § 5 Abs. 2, Bereich Burgenland, nicht gemessene Leistung): Pauschale 82,80 Euro pro Jahr, darin ist das bisherige
- *  Messentgelt enthalten (metering daher 0); SNAP und WiNAP gleich hoch.
+ * 2027: bis zur Umstellung (SNE-T-V 2027, Beschluss vom 17.12.2026, § 5 Abs. 1 Z 6, nicht gemessene Leistung):
+ *  Pauschale 690 Cent im Monat, also 82,80 Euro pro Jahr; ein Messentgelt wird nicht mehr verordnet (metering daher 0);
+ *  SNAP und WiNAP gleich hoch.
  *
- * Ab 1.1.2028 Leistungspreis statt Pauschale (siehe POWER_TARIFF). Netz Burgenland stellt laut Verordnungsentwurf
- *  der E-Control vom 19.11.2026 mit den meisten Netzbereichen am 1. Jänner 2028 um (Kärnten 1.7.2027, Salzburg 1.10.2027).
+ * Ab 1.1.2028 Leistungspreis statt Pauschale (siehe POWER_TARIFF). Netz Burgenland stellt mit den meisten Netzbereichen
+ *  2028 um (Kärnten und Klagenfurt 1.7.2027, Salzburg 1.10.2027; Pressemitteilung der E-Control vom 21.12.2026).
  *  lpKw    Euro je kW und Monat: low für den Anteil bis 10 kW, high für den Anteil darüber
  *  winap   Winter-Niedertarif in Cent/kWh (1.10.–31.3., 23–5 Uhr), ab 1.10.2027
  *  Die Preise 2028 sind noch nicht verordnet. Bis dahin rechnet Netzblick mit dem neuen System aus dem Entwurf
  *  der SNE-T-V 2027 (§ 5 Abs. 1 Z 6 lit. a, Bereich Burgenland) als Annahme (assumed).
- *  Die endgültige SNE-T-V 2027 erscheint Mitte Dezember 2026, die Preise 2028 im Herbst 2027; dann hier nachziehen.
+ *  Die Preise 2028 kommen im Herbst 2027; dann hier nachziehen.
  */
 // Netzebene 7 je Netzbereich. Reihenfolge der Zahlen steht jeweils dabei, alles netto.
 // 2026: SNE-V 2018 – Novelle 2026, BGBl. II Nr. 305/2025, § 5 Abs. 1 Z 6 und § 6 (Netzverlust).
@@ -44,34 +44,37 @@ const AREA_2026 = {
   wien: [6.98, 5.58, 4.21, 3.37, 0.7],
   kleinwalsertal: [17.73, 14.18, 8.7, 6.96, 0.401],
 };
-// 2027, Übergangsregelung: Entwurf der SNE-T-V 2027, § 5 Abs. 2 Z 1 und § 11 (Netzverlust). Gleiche Reihenfolge wie 2026;
+// 2027, noch mit Pauschale: SNE-T-V 2027 (Beschluss der Regulierungskommission der E-Control vom 17.12.2026),
+// § 5 Abs. 1 Z 6 (nicht gemessene Leistung, unterbrechbar) und § 11 lit. b (Netzverlust). Gleiche Reihenfolge wie 2026;
 // der Nieder-Arbeitspreis gilt im Sommer und ab 1.10.2027 auch im Winter.
 const AREA_2027 = {
-  burgenland: [8.44, 6.75, 6.1, 4.88, 0],
-  kaernten: [10.58, 8.46, 6.4, 5.12, 0.652],
-  klagenfurt: [6.28, 5.02, 4.79, 3.83, 0.627],
-  noe: [7.53, 6.02, 6.8, 5.44, 0.265],
-  ooe: [6.44, 5.15, 4.9, 3.92, 0.559],
-  linz: [5.98, 4.78, 5.7, 4.56, 0.314],
-  salzburg: [6.42, 5.14, 4.5, 3.6, 0.494],
-  steiermark: [8.31, 6.65, 6.42, 5.14, 0.336],
-  graz: [5.4, 4.32, 4.11, 3.29, 0.707],
-  tirol: [6.68, 5.34, 5.8, 4.64, 0.514],
-  innsbruck: [8.32, 6.66, 5.45, 4.36, 0.623],
-  vorarlberg: [4.2, 3.36, 3.95, 3.16, 0.495],
-  wien: [6.61, 5.29, 4.9, 3.92, 0.588],
+  burgenland: [8.43, 6.74, 6.1, 4.88, 0],
+  kaernten: [10.52, 8.42, 6.39, 5.11, 0.667],
+  klagenfurt: [6.26, 5.01, 4.79, 3.83, 0.629],
+  noe: [7.52, 6.02, 6.8, 5.44, 0.269],
+  ooe: [6.42, 5.14, 4.85, 3.88, 0.559],
+  linz: [5.96, 4.77, 5.7, 4.56, 0.306],
+  salzburg: [6.4, 5.12, 4.49, 3.59, 0.494],
+  steiermark: [8.29, 6.63, 6.42, 5.14, 0.346],
+  graz: [5.36, 4.29, 4.1, 3.28, 0.707],
+  tirol: [6.66, 5.33, 5.82, 4.66, 0.514],
+  innsbruck: [8.31, 6.65, 5.45, 4.36, 0.612],
+  vorarlberg: [4.21, 3.37, 3.95, 3.16, 0.487],
+  wien: [6.58, 5.26, 4.88, 3.9, 0.588],
   kleinwalsertal: [16.67, 13.34, 9.6, 7.68, 0.35],
 };
-// Neues System mit Leistungspreis: Entwurf der SNE-T-V 2027, § 5 Abs. 1 Z 6.
+// Neues System mit Leistungspreis. Verordnet ist es erst für Kärnten, Klagenfurt (beide ab 1.7.2027) und Salzburg
+// (ab 1.10.2027): SNE-T-V 2027, § 5 Abs. 2. Alle anderen Bereiche stellen 2028 um, ihre Preise sind noch nicht verordnet;
+// dort steht als Annahme der Begutachtungsentwurf der SNE-T-V 2027 vom 29.10.2026 (§ 5 Abs. 1 Z 6).
 //   [Arbeitspreis, Nieder-Arbeitspreis (Sommer und Winter)] in Cent/kWh, [Leistungspreis bis 10 kW, darüber] in Euro je kW und Monat
 const AREA_NEW = {
   burgenland: [6.6, 5.28, 3.4, 5.1],
-  kaernten: [7.83, 6.26, 3.51, 5.27],
-  klagenfurt: [5.7, 4.56, 2.5, 3.75],
+  kaernten: [7.79, 6.23, 3.51, 5.27],
+  klagenfurt: [5.68, 4.54, 2.5, 3.75],
   noe: [6.11, 4.89, 2.61, 3.92],
   ooe: [5.41, 4.33, 2.41, 3.62],
   linz: [5.28, 4.22, 2.57, 3.86],
-  salzburg: [5.19, 4.15, 2.1, 3.15],
+  salzburg: [5.18, 4.14, 2.1, 3.15],
   steiermark: [6.59, 5.27, 3.21, 4.82],
   graz: [5.17, 4.14, 2.28, 3.42],
   tirol: [4.98, 3.98, 2.45, 3.68],
@@ -90,6 +93,7 @@ function areaTable(id) {
       metering: { three: 2.4, single: 1.0 },
     },
     2027: {
+      // Netzpreise verordnet; „draft“ bleibt, weil Steuern und Abgaben für 2027 noch mit den Werten von 2026 gerechnet werden
       draft: true,
       nm: { lp: 82.8, ap: b[0], snap: b[1], winap: b[1], loss: b[4] },
       u: { lp: 0, ap: b[2], snap: b[3], winap: b[3], loss: b[4] },
@@ -147,12 +151,13 @@ export const POWER_YEAR = 2028;
 export const POWER_TARIFF = {
   since: new Date(POWER_YEAR, 0, 1),
   limitKw: 10,
-  status: 'Preise aus dem Entwurf der E-Control für 2027, für 2028 noch nicht verordnet',
-  when: 'Netz Burgenland stellt laut Entwurf der E-Control vom 19.11.2026 am 1. Jänner 2028 um. 2027 gilt noch eine Pauschale.',
+  status: 'Preise für 2028 noch nicht verordnet, bis dahin Annahme aus dem Entwurf der E-Control vom Oktober 2026',
+  when: 'Netz Burgenland stellt 2028 um, Kärnten und Klagenfurt schon am 1. Juli 2027, Salzburg am 1. Oktober 2027. 2027 gilt im Burgenland noch die Pauschale.',
   sources: [
     { label: 'Umstellung je Netzbereich: Leistungspreise ab 2028 (ORF, 19.11.2026)', url: 'https://orf.at/stories/3448651/' },
     { label: 'Fragen und Antworten zur neuen Tarifstruktur (E-Control)', url: 'https://www.e-control.at/konsumenten/faq-neue-tarifstruktur' },
-    { label: 'Entwurf SNE-T-V 2027 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/snt-v-2027-begutachtungsentwurf-pdf' },
+    { label: 'Tarifverordnung SNE-T-V 2027, Beschluss vom 17.12.2026 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/sne-t-v-2027_beschluss_samt_erlaeuterungen-pdf' },
+    { label: 'Entwurf SNE-T-V 2027 vom Oktober 2026 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/snt-v-2027-begutachtungsentwurf-pdf' },
   ],
 };
 
@@ -163,9 +168,9 @@ export const POWER_TARIFF = {
  *   flexibler Anteil mindestens 4 kW, auf Netzebene 7 bleiben mindestens 4 kW fest (also ab 8 kW Leistung),
  *   zwei Zeiträume von je zwei Stunden täglich, Vereinbarung grundsätzlich auf zehn Jahre,
  *   Viertelstundenwerte müssen dafür verarbeitet werden dürfen, anzubieten spätestens ab 1. Oktober 2027.
- * Preis: Entwurf der SNE-T-V 2027, § 10 Abs. 1 lit. a: in jedem Netzbereich 25 % des Leistungspreises bis 10 kW
- *   (Burgenland 85,00 Cent/kW bei 340 Cent/kW). Wer im eingeschränkten Zeitraum über dem festen Anteil liegt,
- *   zahlt laut Entwurf (§ 10 Abs. 3) das Zehnfache des Leistungspreises zusätzlich.
+ * Preis: SNE-T-V 2027 (Beschluss vom 17.12.2026), § 10: 25 % des Leistungspreises bis 10 kW
+ *   (Kärnten 87,75 bei 351 Cent/kW, Klagenfurt 62,50 bei 250, Salzburg 52,50 bei 210). Wer im eingeschränkten Zeitraum
+ *   über dem festen Anteil liegt, zahlt nach § 10 Abs. 3 das Zehnfache des Leistungspreises zusätzlich.
  */
 export const FLEX = {
   minFlexKw: 4,
@@ -178,6 +183,7 @@ export const FLEX = {
   penaltyFactor: 10,
   sources: [
     { label: 'Systemnutzungsentgelte-Grundsatzverordnung, § 10 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/v_sne_01_26__verordnung_zum_beschluss-pdf' },
+    { label: 'Tarifverordnung SNE-T-V 2027, § 10 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/sne-t-v-2027_beschluss_samt_erlaeuterungen-pdf' },
     { label: 'Stromnetztarife: Informationen der E-Control', url: 'https://www.stromnetztarife.at' },
   ],
 };

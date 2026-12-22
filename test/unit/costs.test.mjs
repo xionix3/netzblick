@@ -188,11 +188,11 @@ test('Kosten 2027: Winter-Niedertarif erst ab 1. Oktober 2027, 23–5 Uhr', () =
   assert.equal(inWinapWindow(new Date(2028, 2, 31, 2, 0)), true);
   assert.equal(inWinapWindow(new Date(2028, 3, 1, 2, 0)), false);
   const night = meterCost([{ t: new Date(2027, 10, 2, 23, 15), v: 1 }], { fine: true });
-  near(night.grid.usage, 0.0675);
+  near(night.grid.usage, 0.0674);
   assert.equal(night.winapKwh, 1);
-  near(night.winapSaving, (0.0844 - 0.0675) * 1.2);
+  near(night.winapSaving, (0.0843 - 0.0674) * 1.2);
   const jan = meterCost([{ t: new Date(2027, 0, 2, 23, 15), v: 1 }], { fine: true });
-  near(jan.grid.usage, 0.0844);
+  near(jan.grid.usage, 0.0843);
   const night28 = meterCost([{ t: new Date(2028, 0, 5, 1, 0), v: 1 }], { fine: true });
   near(night28.grid.usage, 0.0528);
 });
@@ -206,7 +206,7 @@ test('Kosten 2027: Übergang mit Pauschale samt Messentgelt, noch kein Leistungs
   assert.equal(c.grid.metering, 0);
   assert.equal(c.draft, true);
   const kwh = pts.reduce((a, p) => a + p.v, 0);
-  near(c.grid.usage, (kwh * 8.44) / 100, 1e-9);
+  near(c.grid.usage, (kwh * 8.43) / 100, 1e-9);
   assert.equal(POWER_TARIFF.since.getTime(), new Date(2028, 0, 1).getTime());
 });
 

@@ -340,7 +340,7 @@ function peakSection(ctx, mp, data) {
         h('td', { text: `${time(x.t)}–${time(new Date(x.t.getTime() + 900000))}` }),
         h('td', { class: `num${x.kw > limit ? ' is-over' : ''}`, text: kw(x.kw) })))))));
   }
-  if (interruptible) kids.push(h('p', { class: 'note', text: 'Unterbrechbarer Zählpunkt: laut Entwurf ohne Leistungspreis.' }));
+  if (interruptible) kids.push(h('p', { class: 'note', text: 'Unterbrechbarer Zählpunkt: laut Verordnung ohne Leistungspreis.' }));
   else {
     kids.push(dl(
       row(`Leistungspreis ab ${POWER_YEAR}`, `ca. ${euro(charge * scale)} im Jahr mit diesen Spitzen`),

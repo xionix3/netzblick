@@ -968,7 +968,7 @@ function FOREIGN_GRID_TEXT() {
   if (!state.gridKnown) return `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${o.name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
   const since = o.powerSince ? new Date(`${o.powerSince}T00:00:00`) : null;
   const odd = since && since.getTime() !== POWER_TARIFF.since.getTime();
-  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 laut Verordnung, 2027 und der Leistungspreis laut Entwurf der E-Control. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
+  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 und 2027 laut Verordnung, der Leistungspreis ab 2028 als Annahme aus dem Entwurf der E-Control. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
 }
 
 function renderPage() {
@@ -2582,7 +2582,7 @@ function renderPowerGauges(d) {
     if (!s.best) return h('div', { class: 'gauge' }, h('div', { class: 'gauge-head' }, name, h('span', { class: 'gauge-name', text: 'keine Viertelstundenwerte' })));
     const over = s.over > 0 && !s.interruptible;
     let text = s.interruptible
-      ? 'Unterbrechbarer Zählpunkt: laut Entwurf ohne Leistungspreis.'
+      ? 'Unterbrechbarer Zählpunkt: laut Verordnung ohne Leistungspreis.'
       : over
         ? `Über ${limit} kW: ${d.v.fine ? `${num(s.over, 0)} Viertelstunde${s.over === 1 ? '' : 'n'}` : `${num(s.over, 0)} von ${num(s.units, 0)} Monaten`}.`
         : `Unter ${limit} kW, gut so.`;
@@ -2623,7 +2623,7 @@ function renderPowerBox(d) {
     list.append(h('li', { class: s.over && !s.interruptible ? 'is-over' : '' },
       s.over && !s.interruptible ? icon('warn') : null,
       h('span', {}, name, 'Höchste Viertelstunde ', h('b', { text: kw(s.best.kw) }), ` ${when}. ${overText}`,
-        s.interruptible ? ' Unterbrechbar: laut Entwurf ohne Leistungspreis.' : '')));
+        s.interruptible ? ' Unterbrechbar: laut Verordnung ohne Leistungspreis.' : '')));
   }
   box.append(list,
     h('p', { class: 'note', text: `Ab Jänner ${POWER_YEAR} zählt fürs Netz auch die höchste Viertelstunde jedes Monats, je Zählpunkt: bis ${limit} kW ${euro(gross(lp.low))}, darüber ${euro(gross(lp.high))} je kW und Monat (brutto, ${POWER_TARIFF.status}).` }),

@@ -27,7 +27,7 @@ test('Netzentgelte: alle 14 Netzbereiche, in sich stimmig', () => {
   }
 });
 
-test('Netzentgelte: Werte aus der Verordnung 2026 und dem Entwurf 2027 (Stichproben)', () => {
+test('Netzentgelte: Werte aus den Verordnungen 2026 und 2027 (Stichproben)', () => {
   const a = GRID_BY_AREA;
   assert.deepEqual(a.wien[2026].nm, { lp: 54, ap: 6.98, snap: 5.58, loss: 0.7 });
   assert.deepEqual(a.noe[2026].nm, { lp: 54, ap: 8.79, snap: 7.03, loss: 0.384 });
@@ -37,16 +37,16 @@ test('Netzentgelte: Werte aus der Verordnung 2026 und dem Entwurf 2027 (Stichpro
   assert.equal(a.steiermark[2026].nm.ap, 8.82);
   assert.equal(a.ooe[2026].nm.ap, 6.29);
   assert.equal(a.kleinwalsertal[2026].nm.ap, 17.73);
-  assert.equal(a.wien[2027].nm.ap, 6.61);
-  assert.equal(a.noe[2027].nm.ap, 7.53);
-  assert.equal(a.steiermark[2027].nm.ap, 8.31);
-  assert.equal(a.ooe[2027].nm.ap, 6.44);
+  assert.equal(a.wien[2027].nm.ap, 6.58);
+  assert.equal(a.noe[2027].nm.ap, 7.52);
+  assert.equal(a.steiermark[2027].nm.ap, 8.29);
+  assert.equal(a.ooe[2027].nm.ap, 6.42);
   assert.deepEqual(a.wien[2028].nm.lpKw, { low: 2.46, high: 3.69 });
   assert.deepEqual(a.kaernten[2028].nm.lpKw, { low: 3.51, high: 5.27 });
   // Netz Burgenland unverändert
   assert.deepEqual(a.burgenland[2025].nm, { lp: 48, ap: 7.26, snap: null, loss: 0 });
   assert.deepEqual(a.burgenland[2026].nm, { lp: 54, ap: 8.46, snap: 6.77, loss: 0 });
-  assert.deepEqual(a.burgenland[2027].nm, { lp: 82.8, ap: 8.44, snap: 6.75, winap: 6.75, loss: 0 });
+  assert.deepEqual(a.burgenland[2027].nm, { lp: 82.8, ap: 8.43, snap: 6.74, winap: 6.74, loss: 0 });
   assert.deepEqual(a.burgenland[2028].nm, { lp: 0, ap: 6.6, snap: 5.28, winap: 5.28, loss: 0, lpKw: { low: 3.4, high: 5.1 } });
   assert.deepEqual(a.burgenland[2028].u, { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0, lpKw: null });
 });
