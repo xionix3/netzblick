@@ -343,13 +343,13 @@ function peakSection(ctx, mp, data) {
   if (interruptible) kids.push(h('p', { class: 'note', text: 'Unterbrechbarer Zählpunkt: laut Verordnung ohne Leistungspreis.' }));
   else {
     kids.push(dl(
-      row(`Leistungspreis ab ${POWER_YEAR}`, `ca. ${euro(charge * scale)} im Jahr mit diesen Spitzen`),
+      row(`Leistungspreis ab ${POWER_TARIFF.fromShort}`, `ca. ${euro(charge * scale)} im Jahr mit diesen Spitzen`),
       aboveCharge > 0.5 ? row(`davon über ${limit} kW`, `ca. ${euro(aboveCharge * scale)}`) : null,
     ));
   }
   kids.push(infoOnly(h('p', { class: 'note', text: 'Spitzen entstehen, wenn große Verbraucher gleichzeitig laufen: Auto laden, Herd und Backrohr, Durchlauferhitzer, Heizstab, Sauna. Was sich verschieben lässt, versetzt starten; die Wallbox lässt sich meist auf weniger Leistung stellen.' })));
   kids.push(h('button', { class: 'pill pill--link', type: 'button', onclick: () => ctx.goto('power') }, 'Monatsspitzen und Leistungspreis im Detail'));
-  return section(`Spitzen über ${limit} kW`, `Ab ${POWER_YEAR} kostet jedes kW über ${limit} kW in der höchsten Viertelstunde eines Monats mehr.`, ...kids);
+  return section(`Spitzen über ${limit} kW`, `Ab ${POWER_TARIFF.fromText} kostet jedes kW über ${limit} kW in der höchsten Viertelstunde eines Monats mehr.`, ...kids);
 }
 
 /** Wochentag × Stunde: wie oft die Grenze überschritten wurde (Farbe plus Zahl im Tooltip-Text) */

@@ -5,10 +5,13 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.21.2] – 2026-12-22
+
 ### Neu
 - **Leistung: flexible Entnahme.** Die Seite Leistung erklärt die flexible Entnahme (ein Teil der Leistung wird zweimal täglich für je zwei Stunden eingeschränkt, dafür kostet er nur 25 % des Leistungspreises) und schätzt aus deinen Monatsspitzen, ob sie für dich in Frage kommt und was sie im Jahr bringt. Regeln aus der Grundsatzverordnung der E-Control, Abschlag und Überschreitungsregel aus der Tarifverordnung 2027.
 
 ### Geändert
+- **Kärnten, Klagenfurt, Salzburg: Leistungspreis schon 2027.** In diesen Netzbereichen rechnet Netzblick die Umstellung jetzt zum verordneten Termin (Kärnten und Klagenfurt 1. Juli 2027, Salzburg 1. Oktober 2027): bis dahin Pauschale, danach Leistungspreis und neuer Arbeitspreis. Die Texte nennen den jeweiligen Termin.
 - **Netzentgelte 2027 laut Verordnung.** Die Netzpreise 2027 aller 14 Netzbereiche stammen jetzt aus der beschlossenen Tarifverordnung der E-Control vom 17. Dezember 2026 statt aus dem Entwurf (Netz Burgenland: 8,43 statt 8,44 Cent/kWh netto). Kärnten, Klagenfurt und Salzburg haben die verordneten Preise für das neue System; für alle anderen Bereiche bleibt der Leistungspreis ab 2028 eine Annahme aus dem Entwurf.
 - **App Store und Mac App Store:** Die Pakete für die Stores von Apple enthalten keine Spendenlinks und keine Update-Suche mehr; im Mac-App-Store-Paket ist der Code für eigene Updates nicht mehr eingebaut.
 

@@ -130,6 +130,7 @@ export function setGridArea(id) {
   const known = Object.prototype.hasOwnProperty.call(GRID_BY_AREA, id);
   GRID_AREA = known ? id : 'burgenland';
   GRID = GRID_BY_AREA[GRID_AREA];
+  applyPowerSwitch(GRID_AREA);
   return known;
 }
 
@@ -148,11 +149,22 @@ export const WINAP_WINDOW = { fromMonth: 9, toMonth: 2, fromHour: 23, toHour: 5,
  * Verordnungsentwurf der E-Control vom 19.11.2026 zu den Umstellungsterminen je Netzbereich.
  */
 export const POWER_YEAR = 2028;
+/** Netzbereiche, die schon 2027 umstellen (SNE-T-V 2027, § 5 Abs. 2). Alle anderen: 1. Jänner POWER_YEAR. */
+export const POWER_SWITCH = { kaernten: new Date(2027, 6, 1), klagenfurt: new Date(2027, 6, 1), salzburg: new Date(2027, 9, 1) };
+const MONTH_NAMES = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+/**
+ * since, early, fromText, fromShort, status und when gelten für den gewählten Netzbereich (setGridArea):
+ *   since: Tag der Umstellung, early: schon 2027 und damit verordnet,
+ *   fromText: „Jänner 2028“ oder „Juli 2027“, fromShort: „2028“ oder „Juli 2027“.
+ */
 export const POWER_TARIFF = {
   since: new Date(POWER_YEAR, 0, 1),
+  early: false,
+  fromText: `Jänner ${POWER_YEAR}`,
+  fromShort: String(POWER_YEAR),
   limitKw: 10,
-  status: 'Preise für 2028 noch nicht verordnet, bis dahin Annahme aus dem Entwurf der E-Control vom Oktober 2026',
-  when: 'Netz Burgenland stellt 2028 um, Kärnten und Klagenfurt schon am 1. Juli 2027, Salzburg am 1. Oktober 2027. 2027 gilt im Burgenland noch die Pauschale.',
+  status: '',
+  when: '',
   sources: [
     { label: 'Umstellung je Netzbereich: Leistungspreise ab 2028 (ORF, 19.11.2026)', url: 'https://orf.at/stories/3448651/' },
     { label: 'Fragen und Antworten zur neuen Tarifstruktur (E-Control)', url: 'https://www.e-control.at/konsumenten/faq-neue-tarifstruktur' },
@@ -160,6 +172,22 @@ export const POWER_TARIFF = {
     { label: 'Entwurf SNE-T-V 2027 vom Oktober 2026 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/snt-v-2027-begutachtungsentwurf-pdf' },
   ],
 };
+
+function applyPowerSwitch(id) {
+  const early = POWER_SWITCH[id] || null;
+  const since = early || new Date(POWER_YEAR, 0, 1);
+  POWER_TARIFF.since = since;
+  POWER_TARIFF.early = !!early;
+  POWER_TARIFF.fromText = `${MONTH_NAMES[since.getMonth()]} ${since.getFullYear()}`;
+  POWER_TARIFF.fromShort = early ? POWER_TARIFF.fromText : String(POWER_YEAR);
+  POWER_TARIFF.status = early
+    ? 'Preise laut Tarifverordnung der E-Control für 2027'
+    : `Preise für ${POWER_YEAR} noch nicht verordnet, bis dahin Annahme aus dem Entwurf der E-Control vom Oktober 2026`;
+  POWER_TARIFF.when = early
+    ? `Dein Netzbereich stellt am 1. ${POWER_TARIFF.fromText} um. Bis dahin gilt noch die Pauschale.`
+    : `${id === 'burgenland' ? 'Netz Burgenland' : 'Dein Netzbereich'} stellt ${POWER_YEAR} um, Kärnten und Klagenfurt schon am 1. Juli 2027, Salzburg am 1. Oktober 2027. Bis dahin gilt noch die Pauschale.`;
+}
+applyPowerSwitch('burgenland');
 
 /* ------------------------------------------------------------------ Flexible Entnahme
  * Wer dem Netzbetreiber erlaubt, einen Teil der Leistung zeitweise einzuschränken, zahlt für diesen Teil

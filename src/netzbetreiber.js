@@ -5,7 +5,8 @@
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
 // Recherche zu Portalen und Schnittstellen: netzblick-intern/NETZBETREIBER.md
 //
-// powerSince: Umstellung auf den Leistungspreis laut Verordnungsentwurf der E-Control vom 19.11.2026.
+// powerSince: Umstellung auf den Leistungspreis. Kärnten, Klagenfurt und Salzburg laut SNE-T-V 2027 (Beschluss vom 17.12.2026),
+// die anderen laut Verordnungsentwurf der E-Control vom 19.11.2026.
 
 export const DEFAULT_OPERATOR = 'burgenland';
 
@@ -26,7 +27,7 @@ export const OPERATORS = [
   { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', portal: 'https://portal.e-netze.at/', powerSince: '2028-01-01' },
   { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', portal: 'https://webportal.stromnetz-graz.at/', powerSince: '2028-01-01' },
   { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', portal: 'https://services.kaerntennetz.at/meinPortal/', powerSince: '2027-07-01' },
-  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', powerSince: '2028-01-01' },
+  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', powerSince: '2027-07-01' },
   { id: 'tirol', name: 'TINETZ', area: 'Tirol', code: 'AT005000', land: 'tirol', portal: 'https://netzkundenportal.tinetz.at/', powerSince: '2028-01-01' },
   { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', code: 'AT005100', land: 'tirol', powerSince: '2028-01-01' },
   { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', code: 'AT006000', land: 'vorarlberg', portal: 'https://webportal.vorarlbergnetz.at/', powerSince: '2028-01-01' },

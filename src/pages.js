@@ -1039,7 +1039,7 @@ export function renderTariff(body, ctx) {
         g.metering.three > 0 ? priceRow('Messentgelt', [`${euro(gross(g.metering.three))} / Monat`, `${euro(gross(g.metering.three))} / Monat`], `Drehstrom; Wechselstrom ${euro(gross(g.metering.single))}`) : priceRow('Messentgelt', ['in der Pauschale', '–'], g.nm.lpKw ? 'entfällt mit dem Leistungspreis' : 'seit 2027 in der Pauschale enthalten')))),
     assign.length && pods.length ? h('p', { class: 'hint', text: `Deine Zählpunkte: ${assign.join(', ')}.` }) : null,
     gy < POWER_YEAR ? h('div', { class: 'notice notice--quiet' }, icon('gauge'),
-      h('div', { class: 'notice-text' }, h('b', { text: `Ab Jänner ${POWER_YEAR} kommt der Leistungspreis.` }), h('span', { text: `Die Pauschale fällt weg, dafür zählt die höchste Viertelstunde jedes Monats: bis ${POWER_TARIFF.limitKw} kW ${euro(gross(GRID[POWER_YEAR].nm.lpKw.low))}, darüber ${euro(gross(GRID[POWER_YEAR].nm.lpKw.high))} je kW und Monat (Entwurf).` })),
+      h('div', { class: 'notice-text' }, h('b', { text: `Ab ${POWER_TARIFF.fromText} kommt der Leistungspreis.` }), h('span', { text: `Die Pauschale fällt weg, dafür zählt die höchste Viertelstunde jedes Monats: bis ${POWER_TARIFF.limitKw} kW ${euro(gross(GRID[POWER_YEAR].nm.lpKw.low))}, darüber ${euro(gross(GRID[POWER_YEAR].nm.lpKw.high))} je kW und Monat (Entwurf).` })),
       h('div', { class: 'notice-actions' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.goto('power') }, 'Deine Spitzen ansehen'))) : null)));
 
   /* ---- 5) Steuern und Abgaben */
@@ -1343,7 +1343,7 @@ export function renderPower(body, ctx) {
   const lp = g27.nm.lpKw;
   const gross = (x) => x * (1 + VAT);
   const mps = state.mps.filter((m) => m.flows.consumption);
-  body.append(h('p', { class: 'page-lead', text: `Ab Jänner ${POWER_YEAR} zahlst du fürs Netz auch nach Leistung. Es zählt die höchste Viertelstunde jedes Monats, für jeden Zählpunkt extra. 2027 bleibt es noch bei der Pauschale.` }));
+  body.append(h('p', { class: 'page-lead', text: `Ab ${POWER_TARIFF.fromText} zahlst du fürs Netz auch nach Leistung. Es zählt die höchste Viertelstunde jedes Monats, für jeden Zählpunkt extra. 2027 bleibt es noch bei der Pauschale.` }));
 
   /* ---- 1) Monatsspitzen */
   const peaksBox = h('div', {}, h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Monatsspitzen …'));
@@ -1351,11 +1351,11 @@ export function renderPower(body, ctx) {
 
   /* ---- 2) Vergleich */
   const cmpBox = h('div', {}, h('p', { class: 'hint', text: 'Rechne …' }));
-  body.append(section(`Netzkosten: 2026 und ab ${POWER_YEAR}`, 'Deine letzten 12 Monate, einmal mit den Netzpreisen 2026 und einmal mit dem neuen Leistungspreis. Brutto, ohne Niedertarife, Steuern und Abgaben.', cmpBox));
+  body.append(section(`Netzkosten: 2026 und ab ${POWER_TARIFF.fromShort}`, 'Deine letzten 12 Monate, einmal mit den Netzpreisen 2026 und einmal mit dem neuen Leistungspreis. Brutto, ohne Niedertarife, Steuern und Abgaben.', cmpBox));
 
   /* ---- 3) So wird gerechnet */
   const u = g27.u;
-  body.append(section(`So rechnet Netz Burgenland ab ${POWER_YEAR}`, `Netzebene 7, brutto inklusive 20 % USt. ${POWER_TARIFF.status}.`,
+  body.append(section(`So rechnet Netz Burgenland ab ${POWER_TARIFF.fromShort}`, `Netzebene 7, brutto inklusive 20 % USt. ${POWER_TARIFF.status}.`,
     dl(
       row(`Leistungspreis bis ${limit} kW`, `${euro(gross(lp.low))} je kW und Monat`),
       row(`Anteil über ${limit} kW`, `${euro(gross(lp.high))} je kW und Monat`),
@@ -1467,7 +1467,7 @@ function renderPeaks(box, data, { from, thisMonth, limit, lp, gross }) {
       kpiTile('Höchste Spitze', best ? kw(best.kw) : '–', best && best.t ? `${dateNum(best.t)}, ${time(best.t)} Uhr` : 'letzte 12 Monate'),
       kpiTile(`Über ${limit} kW`, done.length ? (over ? `${over} von ${done.length}` : 'nie') : '–', over ? 'Monaten' : `in ${done.length} Monaten`),
       kpiTile('Dieser Monat bisher', cur && cur.kw != null ? kw(cur.kw) : '–', cur && cur.t ? `${dateNum(cur.t)}, ${time(cur.t)} Uhr` : MONTHS_LONG[thisMonth.getMonth()]),
-      kpiTile(`Leistungspreis ab ${POWER_YEAR}`, x.interruptible ? 'keiner' : yearLp == null ? '–' : `${euro(gross(yearLp))}`, x.interruptible ? 'unterbrechbarer Zählpunkt' : 'im Jahr mit diesen Spitzen'));
+      kpiTile(`Leistungspreis ab ${POWER_TARIFF.fromShort}`, x.interruptible ? 'keiner' : yearLp == null ? '–' : `${euro(gross(yearLp))}`, x.interruptible ? 'unterbrechbarer Zählpunkt' : 'im Jahr mit diesen Spitzen'));
     const rows = [...x.peaks].reverse().map((p) => h('tr', { class: p.kw != null && p.kw > limit ? 'is-over' : '' },
       h('td', { text: monthYear(p.start) }),
       h('td', { class: 'num' }, p.kw != null && p.kw > limit ? h('span', { class: 'over-mark', title: `über ${limit} kW`, 'aria-label': `über ${limit} kW` }, '▲ ') : null, p.kw == null ? '–' : kw(p.kw)),
@@ -1512,7 +1512,7 @@ function renderPowerCompare(box, data, kwhs, { thisMonth, lp, gross, ctx }) {
   box.append(
     h('p', { class: 'big-label' }, h('b', { text: Math.abs(diff) < 1 ? 'Etwa gleich viel' : `Rund ${euro(Math.abs(diff))} ${diff < 0 ? 'weniger' : 'mehr'}` }), ' im Jahr fürs Netz, wenn deine Spitzen so bleiben.'),
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--costs' },
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }), h('th', { scope: 'col', class: 'num', text: '2026' }), h('th', { scope: 'col', class: 'num', text: `ab ${POWER_YEAR}` }), h('th', { scope: 'col', class: 'num', text: 'Unterschied' }))),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }), h('th', { scope: 'col', class: 'num', text: '2026' }), h('th', { scope: 'col', class: 'num', text: `ab ${POWER_TARIFF.fromShort}` }), h('th', { scope: 'col', class: 'num', text: 'Unterschied' }))),
       h('tbody', {}, ...rows))),
     h('p', { class: 'note', text: `Jedes kW weniger Monatsspitze spart ${euro(gross(lp.low))} im Monat, über ${POWER_TARIFF.limitKw} kW ${euro(gross(lp.high))}.${partial ? ' Für Monate ohne Viertelstundenwerte rechnet Netzblick mit der höchsten bekannten Spitze.' : ''}` }));
 }

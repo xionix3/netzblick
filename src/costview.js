@@ -73,7 +73,9 @@ export function costNotes(c, { filtered = false, community = false, spotError = 
   if (filtered) notes.push('Mit Filter nur die mengenabhängigen Kosten, ohne Pauschalen.');
   if (c.snapUnknown) notes.push('Den Sommer-Niedertarif (April bis September, 10–16 Uhr) kann Netzblick nur mit Viertelstundenwerten rechnen; wo sie fehlen, gilt der normale Arbeitspreis.');
   if (c.winapUnknown) notes.push('Den Winter-Niedertarif (ab Oktober 2027, 23–5 Uhr) rechnet Netzblick nur mit Viertelstundenwerten.');
-  if (c.draft) notes.push('Netzpreise 2027 laut Verordnung der E-Control, Steuern und Abgaben für 2027 noch mit den Werten von 2026. Ab Jänner 2028 mit Leistungspreis: Diese Preise sind noch nicht verordnet, Netzblick rechnet bis dahin mit dem Entwurf vom Oktober 2026.');
+  if (c.draft) notes.push(POWER_TARIFF.early
+    ? `Netzpreise 2027 laut Verordnung der E-Control, ab ${POWER_TARIFF.fromText} mit Leistungspreis. Steuern und Abgaben für 2027 noch mit den Werten von 2026.`
+    : 'Netzpreise 2027 laut Verordnung der E-Control, Steuern und Abgaben für 2027 noch mit den Werten von 2026. Ab Jänner 2028 mit Leistungspreis: Diese Preise sind noch nicht verordnet, Netzblick rechnet bis dahin mit dem Entwurf vom Oktober 2026.');
   if (c.peakUnknown) notes.push('Für einen Monat fehlt die höchste Viertelstunde, dieser Leistungspreis ist nicht enthalten.');
   if (c.approx) notes.push('Für Zeiträume ohne eigenes Preisblatt verwendet Netzblick die nächstgelegenen bekannten Preise.');
   if (community) notes.push('Strom aus deiner Energiegemeinschaft rechnet die Gemeinschaft ab. Die Portale liefern den Anteil nicht, darum zählt hier aller Strom als Netzbezug.');

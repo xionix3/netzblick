@@ -968,7 +968,7 @@ function FOREIGN_GRID_TEXT() {
   if (!state.gridKnown) return `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${o.name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
   const since = o.powerSince ? new Date(`${o.powerSince}T00:00:00`) : null;
   const odd = since && since.getTime() !== POWER_TARIFF.since.getTime();
-  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 und 2027 laut Verordnung, der Leistungspreis ab 2028 als Annahme aus dem Entwurf der E-Control. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
+  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 und 2027 laut Verordnung, ${POWER_TARIFF.early ? `der Leistungspreis ab ${POWER_TARIFF.fromText} ebenfalls` : 'der Leistungspreis ab 2028 als Annahme aus dem Entwurf der E-Control'}. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
 }
 
 function renderPage() {
@@ -2592,8 +2592,8 @@ function renderPowerGauges(d) {
       if (ps.band) text = `${text} Meist zwischen ${ps.band.from} und ${ps.band.to} Uhr.`;
     }
     const more = s.interruptible ? null
-      : over ? ` Ab Jänner ${POWER_YEAR} kostet jedes kW darüber ${euro(gross(lp.high))} statt ${euro(gross(lp.low))} im Monat.`
-        : ` Ab Jänner ${POWER_YEAR} kostet jedes kW über ${limit} kW mehr.`;
+      : over ? ` Ab ${POWER_TARIFF.fromText} kostet jedes kW darüber ${euro(gross(lp.high))} statt ${euro(gross(lp.low))} im Monat.`
+        : ` Ab ${POWER_TARIFF.fromText} kostet jedes kW über ${limit} kW mehr.`;
     return h('div', { class: `gauge${over ? ' is-over' : ''}` },
       h('div', { class: 'gauge-head' }, name, h('span', {}, 'Höchste Viertelstunde ', h('b', { text: kw(s.best.kw) }))),
       h('div', { class: 'gauge-track', role: 'img', 'aria-label': `${kw(s.best.kw)} von ${limit} kW Grenze` },
@@ -2626,8 +2626,8 @@ function renderPowerBox(d) {
         s.interruptible ? ' Unterbrechbar: laut Verordnung ohne Leistungspreis.' : '')));
   }
   box.append(list,
-    h('p', { class: 'note', text: `Ab Jänner ${POWER_YEAR} zählt fürs Netz auch die höchste Viertelstunde jedes Monats, je Zählpunkt: bis ${limit} kW ${euro(gross(lp.low))}, darüber ${euro(gross(lp.high))} je kW und Monat (brutto, ${POWER_TARIFF.status}).` }),
-    h('button', { type: 'button', class: 'link-btn', onclick: () => goto('power') }, icon('gauge'), `Monatsspitzen und Kosten ab ${POWER_YEAR}`));
+    h('p', { class: 'note', text: `Ab ${POWER_TARIFF.fromText} zählt fürs Netz auch die höchste Viertelstunde jedes Monats, je Zählpunkt: bis ${limit} kW ${euro(gross(lp.low))}, darüber ${euro(gross(lp.high))} je kW und Monat (brutto, ${POWER_TARIFF.status}).` }),
+    h('button', { type: 'button', class: 'link-btn', onclick: () => goto('power') }, icon('gauge'), `Monatsspitzen und Kosten ab ${POWER_TARIFF.fromShort}`));
   fillIcons(box);
 }
 

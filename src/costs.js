@@ -1,5 +1,5 @@
 // Kostenmodell Strom: Energie (Lieferant, brutto eingegeben) + Netz Burgenland + Steuern und Abgaben + USt
-import { GRID, SNAP_WINDOW, WINAP_WINDOW, POWER_TARIFF, LEVIES, VAT } from './netzdaten.js';
+import { GRID, SNAP_WINDOW, WINAP_WINDOW, POWER_TARIFF, POWER_YEAR, LEVIES, VAT } from './netzdaten.js';
 import { dynamicPrice } from './spot.js';
 import { normalizeZones, zoneCtAt, zoneIndexAt, zoneMeanCt } from './zones.js';
 
@@ -17,6 +17,16 @@ export function forYear(table, year) {
   const years = Object.keys(table).map(Number).sort((a, b) => a - b);
   const y = Math.min(Math.max(year, years[0]), years[years.length - 1]);
   return { year: y, data: table[y], approx: y !== year };
+}
+
+/**
+ * Netzpreise zu einem Zeitpunkt. Stellt der Netzbereich schon unter dem Jahr 2027 um (Kärnten, Klagenfurt, Salzburg),
+ * gelten ab dem Tag der Umstellung die Preise des neuen Systems, die in der Tabelle unter POWER_YEAR stehen.
+ */
+export function gridAt(t) {
+  const y = t.getFullYear();
+  if (y < POWER_YEAR && t >= POWER_TARIFF.since) return { year: y, data: GRID[POWER_YEAR], approx: false };
+  return forYear(GRID, y);
 }
 
 /** Liegt der Zeitpunkt im Sommer-Niedertarif (1.4.–30.9., 10–16 Uhr)? */
@@ -143,7 +153,7 @@ export function meterCost(points, o = {}) {
   for (const p of points) {
     if (p.v == null) continue;
     const y = p.t.getFullYear();
-    const g = forYear(GRID, y);
+    const g = gridAt(p.t);
     const tariff = g.data[cls];
     if (o.fine && o.finePeaks !== false && tariff.lpKw) {
       const k = monthKey(p.t);
@@ -209,12 +219,21 @@ export function meterCost(points, o = {}) {
   if (o.from && o.to && o.to > o.from) {
     for (const [y, days] of daysByYear(o.from, o.to)) {
       const share = days / daysInYear(y);
-      const g = forYear(GRID, y);
       const l = forYear(LEVIES, y);
-      r.approx = r.approx || g.approx || l.approx;
-      r.draft = r.draft || !!g.data.draft;
-      const base = g.data[cls].lp * share;
-      const metering = (g.data.metering[o.meterType === 'single' ? 'single' : 'three'] * 12) * share;
+      // Netz-Pauschale und Messentgelt: bei einer Umstellung unter dem Jahr nur für die Tage davor
+      const a = Math.max(new Date(o.from.getFullYear(), o.from.getMonth(), o.from.getDate()).getTime(), new Date(y, 0, 1).getTime());
+      const b = Math.min(o.to.getTime(), new Date(y + 1, 0, 1).getTime());
+      const sw = POWER_TARIFF.since.getTime();
+      const parts = sw > a && sw < b ? [[a, sw], [sw, b]] : [[a, b]];
+      let base = 0, metering = 0;
+      for (const [pa, pb] of parts) {
+        const g = gridAt(new Date(pa));
+        const ps = parts.length === 1 ? share : Math.round((pb - pa) / DAY) / daysInYear(y);
+        r.approx = r.approx || g.approx || l.approx;
+        r.draft = r.draft || !!g.data.draft;
+        base += g.data[cls].lp * ps;
+        metering += (g.data.metering[o.meterType === 'single' ? 'single' : 'three'] * 12) * ps;
+      }
       const pauschale = l.data.pauschale * share;
       const beitragYear = l.data.beitrag[cls].year * share;
       r.grid.base += base;
@@ -233,7 +252,7 @@ export function meterCost(points, o = {}) {
     }
     // Leistungspreis: je Monat die höchste Viertelstunde, anteilig nach Tagen im Zeitraum
     for (const m of monthsIn(o.from, o.to)) {
-      const g = forYear(GRID, m.start.getFullYear());
+      const g = gridAt(m.start);
       const lpKw = g.data[cls].lpKw;
       if (!lpKw || m.start < POWER_TARIFF.since) continue;
       const kw = finePeaks.has(m.key) ? finePeaks.get(m.key) : o.peaks && o.peaks.get(m.key) != null ? o.peaks.get(m.key) : null;
