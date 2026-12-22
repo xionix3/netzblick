@@ -47,6 +47,25 @@ export function powerCharge(kw, lpKw, limit = POWER_TARIFF.limitKw) {
   return Math.min(p, limit) * lpKw.low + Math.max(p - limit, 0) * lpKw.high;
 }
 
+/**
+ * Flexible Entnahme, grobe Schätzung aus Monatsspitzen (kW): Der Anteil über dem festen Anteil kostet nur
+ * flex.priceShare des Leistungspreises bis 10 kW. Möglich erst, wenn die höchste Spitze den festen Anteil plus
+ * den kleinsten flexiblen Anteil erreicht (4 + 4 = 8 kW).
+ * → { eligible, maxKw, flexKw, regular, withFlex, saving } (Summen über die übergebenen Monate, netto)
+ */
+export function flexEstimate(peaksKw, lpKw, flex, limit = POWER_TARIFF.limitKw) {
+  const ps = (peaksKw || []).filter((k) => k != null && k > 0).map(billingKw);
+  const maxKw = ps.length ? Math.max(...ps) : 0;
+  const eligible = !!lpKw && maxKw >= flex.minFixedKw + flex.minFlexKw;
+  let regular = 0, withFlex = 0;
+  for (const k of ps) {
+    const full = powerCharge(k, lpKw, limit);
+    regular += full;
+    withFlex += k > flex.minFixedKw ? powerCharge(flex.minFixedKw, lpKw, limit) + (k - flex.minFixedKw) * lpKw.low * flex.priceShare : full;
+  }
+  return { eligible, maxKw, flexKw: Math.max(maxKw - flex.minFixedKw, 0), regular, withFlex: eligible ? withFlex : regular, saving: eligible ? regular - withFlex : 0 };
+}
+
 /** Höchste Viertelstunde je Monat aus Viertelstundenwerten (kWh) → Map 'JJJJ-MM' → {kw, t} */
 export function peaksByMonth(points) {
   const out = new Map();

@@ -483,6 +483,9 @@ await scenario('Seite Leistung: Monatsspitzen und Vergleich 2026/2027', {
     expect(/unterbrechbar/.test(s.text), 'unterbrechbarer Zählpunkt nicht erkannt'),
     expect(await page.$$eval('.peak-card', (l) => l.length === 2), 'Karten je Zählpunkt fehlen'),
     expect(await page.$$eval('.chart--peaks canvas', (l) => l.length === 1), 'Diagramm fehlt'),
+    expect(/Flexible Entnahme/.test(s.text) && /1,02 € statt 4,08 €/.test(s.text), 'Flexible Entnahme fehlt'),
+    expect(await page.$$eval('.flex-card', (l) => l.length === 1), 'Schätzung zur flexiblen Entnahme fehlt'),
+    expect(/Ersparnis/.test(s.text) && /wenn du nie überschreitest/.test(s.text), 'Ersparnis fehlt'),
   ],
 });
 await scenario('Seite Kosten: Monate, Zählpunkte, Aufstellung, Jahr wählen', {

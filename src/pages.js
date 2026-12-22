@@ -9,8 +9,8 @@ import { renderFeedinCompare, saveFeedinPeriods, openOfferSheet, loadFeedinMarke
 import { meterLabel, firstDataDate } from './model.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
-import { yearCost, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, powerCharge, tariffClassOf, zonesAt } from './costs.js';
-import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE } from './netzdaten.js';
+import { yearCost, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, powerCharge, flexEstimate, tariffClassOf, zonesAt } from './costs.js';
+import { GRID, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, GOV_DISCLAIMER, ecTypeLabel, DONATE, FLEX } from './netzdaten.js';
 import { dynamicPrice, SPOT_SOURCE } from './spot.js';
 import { currentFactor } from './kundenportal.js';
 import { reminderIcs, reminderTime } from './reminder.js';
@@ -1372,13 +1372,26 @@ export function renderPower(body, ctx) {
       h('li', {}, h('b', { text: 'E-Auto: ' }), `Eine 11-kW-Wallbox liegt allein schon über ${limit} kW. Mit weniger Leistung laden oder dann, wenn sonst wenig läuft.`),
       h('li', {}, h('b', { text: 'Große Geräte nacheinander: ' }), 'Herd und Backofen, Geschirrspüler, Waschmaschine, Trockner, Durchlauferhitzer oder Sauna nicht gleichzeitig.'),
       h('li', {}, h('b', { text: 'Wärmepumpe und Heizstab: ' }), 'Auf einem eigenen, unterbrechbaren Zählpunkt fällt laut Entwurf kein Leistungspreis an.'),
-      h('li', {}, h('b', { text: 'Flexible Leistung: ' }), 'Wer dem Netzbetreiber erlaubt, die Leistung zeitweise zu begrenzen, zahlt dafür einen deutlich niedrigeren Leistungspreis.')),
+      h('li', {}, h('b', { text: 'Flexible Entnahme: ' }), `Ab etwa ${num(FLEX.minFixedKw + FLEX.minFlexKw, 0)} kW Spitze kannst du einen Teil der Leistung einschränken lassen und zahlst dafür weniger. Mehr dazu weiter unten.`)),
     h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.showUsage(null, makePeriod('month', new Date()), { power: true }) }, icon('gauge'), 'Viertelstunden dieses Monats ansehen')));
+
+  /* ---- 5) Flexible Entnahme */
+  const flexBox = h('div', {}, h('p', { class: 'hint', text: 'Rechne …' }));
+  const minKw = FLEX.minFixedKw + FLEX.minFlexKw;
+  body.append(section('Flexible Entnahme', `Für Haushalte mit Spitzen ab etwa ${num(minKw, 0)} kW, zum Beispiel mit Wallbox. Preis aus dem Entwurf der E-Control für 2027.`,
+    flexBox,
+    h('ul', { class: 'tips' },
+      h('li', {}, h('b', { text: 'So funktioniert es: ' }), `Du vereinbarst mit deinem Netzbetreiber, dass er einen Teil deiner Leistung zweimal täglich für je ${num(FLEX.windowHours, 0)} Stunden einschränken darf. Für diesen Teil zahlst du nur ${num(FLEX.priceShare * 100, 0)} % des Leistungspreises: ${euro(gross(lp.low * FLEX.priceShare))} statt ${euro(gross(lp.low))} je kW und Monat.`),
+      h('li', {}, h('b', { text: 'Mindestens: ' }), `Der flexible Teil muss mindestens ${num(FLEX.minFlexKw, 0)} kW groß sein, und mindestens ${num(FLEX.minFixedKw, 0)} kW bleiben dir immer.`),
+      h('li', {}, h('b', { text: 'Bindung: ' }), `Die Vereinbarung gilt grundsätzlich ${num(FLEX.years, 0)} Jahre. Der Netzbetreiber darf dafür deine Viertelstundenwerte verarbeiten.`),
+      h('li', {}, h('b', { text: 'Achtung: ' }), `Liegst du in einem eingeschränkten Zeitraum über deinem festen Anteil, wird es laut Entwurf teuer: das ${num(FLEX.penaltyFactor, 0)}-Fache des Leistungspreises zusätzlich. Es lohnt sich also nur, wenn Wallbox oder Wärmepumpe in diesen Stunden sicher pausieren.`),
+      h('li', {}, h('b', { text: 'Ab wann: ' }), `Netzbetreiber müssen die Vereinbarung spätestens ab ${dateNum(FLEX.offerBy)} anbieten. Frag bei deinem Netzbetreiber nach, wann die Zeiträume liegen und wie er es umsetzt.`)),
+    h('ul', { class: 'plain-list' }, ...FLEX.sources.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, icon('external'), src.label))))));
 
   body.append(section('Quellen', null,
     h('ul', { class: 'plain-list' }, ...POWER_TARIFF.sources.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, icon('external'), src.label))))));
 
-  if (!mps.length) { peaksBox.textContent = ''; peaksBox.append(h('p', { class: 'empty', text: 'Keine Zählpunkte mit Verbrauch.' })); cmpBox.textContent = ''; return; }
+  if (!mps.length) { peaksBox.textContent = ''; peaksBox.append(h('p', { class: 'empty', text: 'Keine Zählpunkte mit Verbrauch.' })); cmpBox.textContent = ''; flexBox.textContent = ''; return; }
 
   (async () => {
     const now = new Date();
@@ -1391,6 +1404,7 @@ export function renderPower(body, ctx) {
     }
     if (!body.isConnected) return;
     renderPeaks(peaksBox, data, { from, thisMonth, limit, lp, gross });
+    renderFlex(flexBox, data, { thisMonth, lp, gross });
     const kwhs = [];
     for (const x of data) {
       const r = await state.store.load(x.mp, 'consumption', from, thisMonth, 'daily');
@@ -1402,7 +1416,35 @@ export function renderPower(body, ctx) {
     peaksBox.textContent = '';
     peaksBox.append(h('p', { class: 'empty', text: e instanceof ApiError ? e.message : 'Die Monatsspitzen konnten nicht geladen werden.' }));
     cmpBox.textContent = '';
+    flexBox.textContent = '';
   });
+}
+
+/** Flexible Entnahme: aus den Monatsspitzen der abgeschlossenen Monate schätzen, ob und wie viel sie bringt */
+function renderFlex(box, data, { thisMonth, lp, gross }) {
+  box.textContent = '';
+  const minKw = FLEX.minFixedKw + FLEX.minFlexKw;
+  for (const x of data) {
+    if (x.interruptible) continue;
+    const done = x.peaks.filter((p) => p.start < thisMonth && p.kw != null);
+    if (!done.length) continue;
+    const est = flexEstimate(done.map((p) => p.kw), lp, FLEX);
+    const perYear = (v) => v * (12 / done.length);
+    const title = data.length > 1 ? h('b', { text: `${x.name}: ` }) : null;
+    if (!est.eligible) {
+      box.append(h('p', { class: 'note' }, title, `Deine höchste Spitze war ${kw(est.maxKw)}. Flexible Entnahme kommt erst ab ${num(minKw, 0)} kW in Frage, für dich also derzeit nicht.`));
+      continue;
+    }
+    box.append(h('div', { class: 'flex-card' },
+      data.length > 1 ? h('h3', { class: 'peak-card-title' }, h('span', { class: 'lg-key', style: `background:${x.color}` }), x.name) : null,
+      h('div', { class: 'kpis kpis--page' },
+        kpiTile('Höchste Spitze', kw(est.maxKw), `fest ${num(FLEX.minFixedKw, 0)} kW, flexibel bis ${kw(est.flexKw)}`),
+        kpiTile('Leistungspreis normal', euro(gross(perYear(est.regular))), 'im Jahr mit diesen Spitzen'),
+        kpiTile('Mit flexibler Entnahme', euro(gross(perYear(est.withFlex))), 'im Jahr, grob geschätzt'),
+        kpiTile('Ersparnis', euro(gross(perYear(est.saving))), 'im Jahr, wenn du nie überschreitest')),
+      h('p', { class: 'note', text: `Kommt für dich in Frage: Deine Spitzen erreichen ${num(minKw, 0)} kW. Gerechnet ist der kleinste feste Anteil von ${num(FLEX.minFixedKw, 0)} kW, alles darüber zum verringerten Preis. Wie der Netzbetreiber genau abrechnet, steht erst mit der Vereinbarung fest.` })));
+  }
+  if (!box.childNodes.length) box.append(h('p', { class: 'note', text: 'Noch keine abgeschlossenen Monate mit Viertelstundenwerten.' }));
 }
 
 function renderPeaks(box, data, { from, thisMonth, limit, lp, gross }) {

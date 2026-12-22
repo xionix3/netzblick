@@ -156,6 +156,32 @@ export const POWER_TARIFF = {
   ],
 };
 
+/* ------------------------------------------------------------------ Flexible Entnahme
+ * Wer dem Netzbetreiber erlaubt, einen Teil der Leistung zeitweise einzuschränken, zahlt für diesen Teil
+ * einen verringerten Leistungspreis.
+ * Regeln: SNE-G-V (BGBl. II Nr. 299/2026) § 10 Abs. 2 Z 2 lit. b, Abs. 3 bis 5 und § 32 Abs. 5:
+ *   flexibler Anteil mindestens 4 kW, auf Netzebene 7 bleiben mindestens 4 kW fest (also ab 8 kW Leistung),
+ *   zwei Zeiträume von je zwei Stunden täglich, Vereinbarung grundsätzlich auf zehn Jahre,
+ *   Viertelstundenwerte müssen dafür verarbeitet werden dürfen, anzubieten spätestens ab 1. Oktober 2027.
+ * Preis: Entwurf der SNE-T-V 2027, § 10 Abs. 1 lit. a: in jedem Netzbereich 25 % des Leistungspreises bis 10 kW
+ *   (Burgenland 85,00 Cent/kW bei 340 Cent/kW). Wer im eingeschränkten Zeitraum über dem festen Anteil liegt,
+ *   zahlt laut Entwurf (§ 10 Abs. 3) das Zehnfache des Leistungspreises zusätzlich.
+ */
+export const FLEX = {
+  minFlexKw: 4,
+  minFixedKw: 4,
+  windowsPerDay: 2,
+  windowHours: 2,
+  years: 10,
+  offerBy: new Date(2027, 9, 1),
+  priceShare: 0.25,
+  penaltyFactor: 10,
+  sources: [
+    { label: 'Systemnutzungsentgelte-Grundsatzverordnung, § 10 (E-Control, PDF)', url: 'https://www.e-control.at/documents/d/guest/v_sne_01_26__verordnung_zum_beschluss-pdf' },
+    { label: 'Stromnetztarife: Informationen der E-Control', url: 'https://www.stromnetztarife.at' },
+  ],
+};
+
 /* ------------------------------------------------------------------ Steuern und Abgaben (bundesweit)
  *  eAbgabe   Elektrizitätsabgabe in Cent/kWh. 2026 für Haushalte 0,1 ct (Lastprofil H0), sonst 0,82 ct.
  *            Quelle: Elektrizitätsabgabegesetz idF BGBl. I Nr. 95/2025

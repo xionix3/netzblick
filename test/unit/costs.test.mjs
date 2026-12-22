@@ -1,8 +1,8 @@
 import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { meterCost, sumCosts, yearCost, inSnapWindow, inWinapWindow, daysByYear, forYear, supplierFor, supplierPeriods, supplierTimeline, anyDynamic, tariffClassOf, projectCost, powerCharge, peaksByMonth, monthsIn, billingKw } from '../../src/costs.js';
-import { GRID, LEVIES, POWER_TARIFF } from '../../src/netzdaten.js';
+import { meterCost, sumCosts, yearCost, inSnapWindow, inWinapWindow, daysByYear, forYear, supplierFor, supplierPeriods, supplierTimeline, anyDynamic, tariffClassOf, projectCost, powerCharge, peaksByMonth, monthsIn, billingKw, flexEstimate } from '../../src/costs.js';
+import { GRID, LEVIES, POWER_TARIFF, FLEX } from '../../src/netzdaten.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -268,4 +268,24 @@ test('Tarif-Historie: Wechsel unter dem Jahr, je Tag der damals gültige Preis',
   assert.equal(anyDynamic({ supplier: { all: { ap: 20 } } }, ['x']), false);
   // ohne jeden Preis
   assert.equal(supplierTimeline({}, 'x'), null);
+});
+
+test('Flexible Entnahme: erst ab 8 kW, Anteil über 4 kW zu 25 % des Leistungspreises', () => {
+  const lp = { low: 3.4, high: 5.1 };
+  const klein = flexEstimate([5, 6.2, 7.99], lp, FLEX);
+  assert.equal(klein.eligible, false);
+  assert.equal(klein.saving, 0);
+  near(klein.withFlex, klein.regular);
+  // 9 kW: normal 9 × 3,40; flexibel 4 × 3,40 + 5 × 0,85
+  const neun = flexEstimate([9], lp, FLEX);
+  assert.equal(neun.eligible, true);
+  near(neun.flexKw, 5);
+  near(neun.regular, 30.6);
+  near(neun.withFlex, 13.6 + 4.25);
+  near(neun.saving, 30.6 - 17.85);
+  // 12 kW: normal 34 + 2 × 5,10; flexibel 4 × 3,40 + 8 × 0,85. Monate bis 4 kW bleiben gleich.
+  const zwoelf = flexEstimate([12, 3, null], lp, FLEX);
+  near(zwoelf.regular, 44.2 + 10.2);
+  near(zwoelf.withFlex, 13.6 + 6.8 + 10.2);
+  assert.equal(flexEstimate([], lp, FLEX).eligible, false);
 });

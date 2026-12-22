@@ -5,6 +5,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Leistung: flexible Entnahme.** Die Seite Leistung erklärt die flexible Entnahme (ein Teil der Leistung wird zweimal täglich für je zwei Stunden eingeschränkt, dafür kostet er nur 25 % des Leistungspreises) und schätzt aus deinen Monatsspitzen, ob sie für dich in Frage kommt und was sie im Jahr bringt. Regeln aus der Grundsatzverordnung der E-Control, Preis aus dem Entwurf der Tarifverordnung 2027.
+
+### Geändert
+- **App Store und Mac App Store:** Die Pakete für die Stores von Apple enthalten keine Spendenlinks und keine Update-Suche mehr; im Mac-App-Store-Paket ist der Code für eigene Updates nicht mehr eingebaut.
+
 ## [1.21.1] – 2026-12-20
 
 ### Geändert
