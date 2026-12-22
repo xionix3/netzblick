@@ -1,5 +1,5 @@
 {
- "date": "2026-12-21",
+ "date": "2026-12-22",
  "ok": 63,
  "failed": 0,
  "suppliers": {
@@ -200,7 +200,7 @@
   },
   "salzburgag": {
    "ok": true,
-   "tariffs": 4,
+   "tariffs": 16,
    "problems": []
   },
   "smartenergy": {
