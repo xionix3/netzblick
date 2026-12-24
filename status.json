@@ -1,7 +1,7 @@
 {
- "date": "2026-12-23",
- "ok": 61,
- "failed": 2,
+ "date": "2026-12-24",
+ "ok": 60,
+ "failed": 3,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -148,9 +148,8 @@
    "problems": []
   },
   "linzag": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed"
   },
   "m4energy": {
    "ok": true,
@@ -258,8 +257,9 @@
    "problems": []
   },
   "stw-kitzbuehel": {
-   "ok": false,
-   "error": "https://www.stadtwerke-kitzbuehel.at/de/downloads.html: 403"
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
   },
   "stw-muerzzuschlag": {
    "ok": true,
@@ -302,9 +302,8 @@
    "problems": []
   },
   "wels-strom": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "https://www.eww.at/privat/strom/strompreise/oekostrom-sunshine: 404"
   },
   "wienenergie": {
    "ok": true,
