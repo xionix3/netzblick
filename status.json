@@ -1,7 +1,7 @@
 {
  "date": "2026-12-24",
- "ok": 60,
- "failed": 3,
+ "ok": 61,
+ "failed": 2,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -293,10 +293,6 @@
    "tariffs": 1,
    "problems": []
   },
-  "wels-strom": {
-   "ok": false,
-   "error": "https://www.eww.at/privat/strom/strompreise/oekostrom-sunshine: 404"
-  },
   "wienenergie": {
    "ok": true,
    "tariffs": 4,
@@ -309,11 +305,16 @@
   },
   "kelag": {
    "ok": false,
-   "error": "fetch failed"
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "linzag": {
    "ok": false,
-   "error": "fetch failed"
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+  },
+  "wels-strom": {
+   "ok": true,
+   "tariffs": 1,
+   "problems": []
   }
  },
  "feedin": {

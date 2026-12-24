@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-24T12:03:46.470Z",
+ "updated": "2026-12-24T12:13:53.243Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -490,7 +490,7 @@
    "areas": [
     "eww-wels"
    ],
-   "lastOk": "2026-12-23"
+   "lastOk": "2026-12-24"
   }
  },
  "tariffs": {
@@ -5597,7 +5597,8 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 30.12.2027",
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-23",
+   "ended": "2026-12-23"
   },
   "wels-strom/oekostrom-sunshine": {
    "id": "wels-strom/oekostrom-sunshine",
@@ -5621,7 +5622,8 @@
    ],
    "eco": true,
    "note": "Preisgarantie bis 30.12.2027; April bis September 10 bis 16 Uhr 7,20 ct",
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-23",
+   "ended": "2026-12-23"
   },
   "wels-strom/spot": {
    "id": "wels-strom/spot",
@@ -5637,7 +5639,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-23"
+      "2026-12-24"
      ],
      "validFrom": "2023-10-01",
      "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Wels-Strom-Preisblatt-Spot-Privat-Profi.pdf",
@@ -5646,7 +5648,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-24"
   },
   "energie-ried/power-plus": {
    "id": "energie-ried/power-plus",
