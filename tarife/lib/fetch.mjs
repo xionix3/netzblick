@@ -76,7 +76,11 @@ export async function politeFetch(url, { minGap = 1000, retries = 2, timeout = 3
       if (magic) return { ok: r.ok, status: r.status, url: r.url, type, pdf: true, body };
       return { ok: r.ok, status: r.status, url: r.url, type, pdf: false, text: decode(body, type) };
     } catch (e) {
-      if (attempt >= retries) throw e;
+      if (attempt >= retries) {
+        // „fetch failed“ allein sagt nichts: den Grund dazuschreiben (Zeitüberschreitung, DNS, TLS, Verbindung abgelehnt)
+        const why = e.name === 'TimeoutError' ? `keine Antwort nach ${timeout / 1000} s` : (e.cause && (e.cause.code || e.cause.message)) || '';
+        throw why ? new Error(`${e.message} (${why})`, { cause: e }) : e;
+      }
       await sleep(3000 * (attempt + 1));
     }
   }

@@ -12,7 +12,7 @@ export default {
   areas: ['eww-wels'],
   sources: [
     { url: `${BASE}strom-standard`, render: true, links: /Preisblatt-OEkostrom-Fix/i, linksOnly: true, max: 1 },
-    { url: `${BASE}oekostrom-sunshine`, render: true, links: /Preisblatt-Oekostrom-Sunshine/i, linksOnly: true, max: 1 },
+    // Den Tarif „Ökostrom Sunshine“ bietet die eww seit Dezember 2026 nicht mehr an (Seite gibt 404, kein Link mehr in der Übersicht)
     { url: `${BASE}smart-meter`, render: true, links: /Preisblatt-Spot/i, linksOnly: true, max: 1 },
   ],
   parse(pages) {
