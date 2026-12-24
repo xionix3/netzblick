@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-24T12:13:53.243Z",
+ "updated": "2026-12-24T12:18:34.981Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -7567,6 +7567,30 @@
    ],
    "eco": true,
    "note": "Tag-/Nachttarif, Preise jeden Monat neu",
+   "lastObs": "2026-12-24"
+  },
+  "wels-strom/wels-strom-fix": {
+   "id": "wels-strom/wels-strom-fix",
+   "supplier": "wels-strom",
+   "name": "Wels Strom Fix 27",
+   "kind": "fixed",
+   "periods": [
+    {
+     "ap": 19.68,
+     "gp": 6.16,
+     "bindung": 12,
+     "seen": [
+      "2026-12-24",
+      "2026-12-24"
+     ],
+     "validFrom": "2027-01-01",
+     "src": "https://www.eww.at/fileadmin/user_upload/downloads/strom/tarife/privat/Preisblatt_Wels_Strom_Fix_27.pdf",
+     "from": "2027-01-01",
+     "to": null
+    }
+   ],
+   "eco": true,
+   "note": "Preisgarantie 12 Monate; im ersten Vertragsjahr 16,98 ct",
    "lastObs": "2026-12-24"
   }
  },
