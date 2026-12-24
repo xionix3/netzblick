@@ -128,10 +128,6 @@
    "tariffs": 3,
    "problems": []
   },
-  "kelag": {
-   "ok": false,
-   "error": "fetch failed"
-  },
   "kittelmuehle": {
    "ok": true,
    "tariffs": 2,
@@ -146,10 +142,6 @@
    "ok": true,
    "tariffs": 1,
    "problems": []
-  },
-  "linzag": {
-   "ok": false,
-   "error": "fetch failed"
   },
   "m4energy": {
    "ok": true,
@@ -314,6 +306,14 @@
    "ok": true,
    "tariffs": 3,
    "problems": []
+  },
+  "kelag": {
+   "ok": false,
+   "error": "fetch failed"
+  },
+  "linzag": {
+   "ok": false,
+   "error": "fetch failed"
   }
  },
  "feedin": {
