@@ -11,7 +11,7 @@ export default {
   web: 'https://www.eww.at/privat/strom/strompreise',
   areas: ['eww-wels'],
   sources: [
-    { url: `${BASE}strom-standard`, render: true, links: /Preisblatt-OEkostrom-Fix/i, linksOnly: true, max: 1 },
+    { url: `${BASE}strom-standard`, render: true, links: /Preisblatt[-_](?:OEkostrom-Fix|Wels_Strom_Fix)/i, linksOnly: true, max: 1 },
     // Den Tarif „Ökostrom Sunshine“ bietet die eww seit Dezember 2026 nicht mehr an (Seite gibt 404, kein Link mehr in der Übersicht)
     { url: `${BASE}smart-meter`, render: true, links: /Preisblatt-Spot/i, linksOnly: true, max: 1 },
   ],
@@ -35,6 +35,16 @@ export default {
       if (!gp || !ap) continue;
       const summer = /Arbeitspreis Sommertarif\s+[\d,]+\s*Cent\/kWh\s+([\d,]+)\s*Cent\/kWh\s*\n\s*(April bis September[^\n]*)?/i.exec(t);
       const note = [garantie ? `Preisgarantie bis ${garantie[1]}` : null, sunshine && summer ? `${(summer[2] || 'April bis September').trim().replace(/(\d+)-(\d+) Uhr/, '$1 bis $2 Uhr')} ${summer[1]} ct` : null].filter(Boolean).join('; ');
+      // Seit 2027 heißt der Festpreistarif „Wels Strom Fix 27“: zwölf Monate Bindung und Preisgarantie, im ersten Jahr mit Rabatt
+      const fix = /Produkt:\s*(Wels Strom Fix \d+)/i.exec(t);
+      if (fix) {
+        const bind = /Bindungsfrist:\s*(\d+)\s*Monate/i.exec(t);
+        const dauer = /Dauer der Preisgarantie:\s*(\d+)\s*Monate/i.exec(t);
+        const erstes = /Rabatt im ersten Vertragsjahr[^\n]*\n\s*Arbeitspreis\s*\n\s*[\d,]+\s*Cent\/kWh\s+([\d,]+)\s*Cent\/kWh/i.exec(t);
+        const hinweis = [dauer ? `Preisgarantie ${dauer[1]} Monate` : null, erstes ? `im ersten Vertragsjahr ${erstes[1]} ct` : null].filter(Boolean).join('; ');
+        out.push({ ...base, id: 'wels-strom-fix', name: fix[1], kind: 'fixed', ap: num(ap[1]), gp: num(gp[2]), bindung: bind ? Number(bind[1]) : 0, note: hinweis || undefined });
+        continue;
+      }
       out.push({ ...base, id: sunshine ? 'oekostrom-sunshine' : 'oekostrom-fix', name: sunshine ? 'Ökostrom Sunshine' : 'Ökostrom Fix', kind: 'fixed', ap: num(ap[1]), gp: num(gp[2]), note: note || undefined });
     }
     return out;
