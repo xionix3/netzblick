@@ -17,11 +17,11 @@ export function sourcesOf(a) {
 }
 
 /** → [{id, name, kind: 'fehler'|'weniger'|'verworfen'|'veraltet', text, urls, lastOk}] */
-export function findProblems(status, old, store, adapters, { only = null, maxAge = 3 } = {}) {
+export function findProblems(status, old, store, adapters, { only = null, skip = null, maxAge = 3 } = {}) {
   const out = [];
   const byId = new Map(adapters.map((a) => [a.id, a]));
   for (const [id, s] of Object.entries(status.suppliers || {})) {
-    if (only && !only.has(id)) continue;
+    if ((only && !only.has(id)) || (skip && skip.has(id))) continue;
     const a = byId.get(id) || { id, name: id };
     const base = { id, name: a.name || id, urls: sourcesOf(a), lastOk: store?.suppliers?.[id]?.lastOk || null };
     const prev = old?.suppliers?.[id];
@@ -73,7 +73,8 @@ async function main() {
   const status = await read(join(dir, 'status.json'), { suppliers: {} });
   const old = await read(oldFile, { suppliers: {} });
   const store = await read(join(dir, 'store.json'), null);
-  const problems = findProblems(status, old, store, await loadAdapters(), { only });
+  const skip = opt.skip ? new Set(opt.skip.split(',').filter(Boolean)) : null;
+  const problems = findProblems(status, old, store, await loadAdapters(), { only, skip });
   const out = opt.out || 'meldung';
   await mkdir(out, { recursive: true });
   await writeFile(join(out, 'body.md'), report(problems, { date: status.date, lauf: opt.lauf || null, partial: !!only }));

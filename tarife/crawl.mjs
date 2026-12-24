@@ -1,5 +1,6 @@
 // Tarif-Crawler: liest die Tarife aller Lieferanten (tarife/anbieter/*.mjs) und trägt sie mit Verlauf ein.
-// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--date=JJJJ-MM-TT]
+// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--skip=id,id] [--date=JJJJ-MM-TT]
+// --skip: diese Lieferanten liest ein anderer Lauf (eigener Runner in Österreich); ihr Stand bleibt erhalten.
 // Schreibt <daten-ordner>/store.json (alles, auch für den nächsten Lauf), tarife.json (für die App) und status.json.
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,6 +14,7 @@ const dir = process.argv[2] || 'tarife-daten';
 const opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const today = opt.date || iso(Date.now());
 const only = opt.only ? new Set(opt.only.split(',')) : null;
+const skip = new Set((opt.skip || '').split(',').filter(Boolean));
 
 /** Alle Leser laden */
 export async function loadAdapters() {
@@ -86,12 +88,14 @@ async function main() {
   await mkdir(dir, { recursive: true });
   let store;
   try { store = JSON.parse(await readFile(join(dir, 'store.json'), 'utf8')); } catch { store = emptyStore(); }
-  const adapters = (await loadAdapters()).filter((a) => !only || only.has(a.id));
+  const adapters = (await loadAdapters()).filter((a) => (!only || only.has(a.id)) && !skip.has(a.id));
   const status = { date: today, ok: 0, failed: 0, suppliers: {} };
   // Bei Teil-Läufen (--only) bleibt der Stand der übrigen Lieferanten erhalten
   if (only) {
     try { status.suppliers = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; } catch { /* erster Lauf */ }
     for (const id of only) delete status.suppliers[id];
+  } else if (skip.size) {
+    try { const old = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; for (const id of skip) if (old[id]) status.suppliers[id] = old[id]; } catch { /* erster Lauf */ }
   }
   for (const a of adapters) {
     store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
@@ -129,7 +133,7 @@ async function main() {
   if (store.feedin) pub.feedin = feedinPublic(store.feedin);
   await writeFile(join(dir, 'tarife.json'), JSON.stringify(pub));
   const run = { ok: status.ok, failed: status.failed };
-  if (only) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
+  if (only || skip.size) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
   await writeFile(join(dir, 'status.json'), JSON.stringify(status, null, 1));
   await closeBrowser();
   console.log(`${run.ok} Lieferanten gelesen, ${run.failed} fehlgeschlagen`);

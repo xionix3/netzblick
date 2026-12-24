@@ -68,7 +68,10 @@ jobs:
       - name: Tarife lesen
         env:
           NUR: ${{ github.event.inputs.nur }}
-        run: node tarife/crawl.mjs daten ${NUR:+--only=$NUR}
+          HEIM: ${{ vars.TARIFE_HEIM }}
+        run: |
+          # Lieferanten aus TARIFE_HEIM liest der Job „heim“ (ihre Seiten nehmen von GitHub-Rechnern keine Verbindung an)
+          if [ -n "$NUR" ]; then node tarife/crawl.mjs daten --only=$NUR; else node tarife/crawl.mjs daten ${HEIM:+--skip=$HEIM}; fi
 
       - name: Webarchiv
         if: ${{ github.event.inputs.archiv == 'true' }}
@@ -92,11 +95,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUR: ${{ github.event.inputs.nur }}
+          HEIM: ${{ vars.TARIFE_HEIM }}
           OWNER: ${{ github.repository_owner }}
           OUT: /tmp/meldung
           LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node tarife/melden.mjs daten /tmp/status-alt.json --out=$OUT --lauf=$LAUF ${NUR:+--only=$NUR}
+          if [ -n "$NUR" ]; then node tarife/melden.mjs daten /tmp/status-alt.json --out=$OUT --lauf=$LAUF --only=$NUR; else node tarife/melden.mjs daten /tmp/status-alt.json --out=$OUT --lauf=$LAUF ${HEIM:+--skip=$HEIM}; fi
           bash tarife/melden.sh
 
       - name: Zusammenfassung
@@ -105,3 +109,57 @@ jobs:
           if [ -f daten/status.json ]; then
             node -e "const s=require('./daten/status.json');let o='## Tarife '+s.date+'\n\n'+s.ok+' Lieferanten gelesen, '+s.failed+' fehlgeschlagen\n\n| Lieferant | Ergebnis |\n|---|---|\n';for(const[k,v]of Object.entries(s.suppliers))o+='| '+k+' | '+(v.ok?v.tariffs+' Tarife'+(v.problems.length?' ('+v.problems.length+' verworfen)':''):'Fehler: '+v.error.replace(/\|/g,'/'))+' |\n';require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,o)"
           fi
+
+  # Lieferanten, deren Seiten von GitHub-Rechnern keine Verbindung annehmen (Zeitüberschreitung beim Verbindungsaufbau),
+  # liest ein eigener Runner mit österreichischem Anschluss. Gleicher offener Absender, gleiche Häufigkeit (einmal am Tag).
+  # Einschalten: Repository-Variable TARIFE_HEIM mit den IDs setzen (z. B. „kelag,linzag“) und einen eigenen Runner mit
+  # dem Label „netzblick-tarife“ anmelden. Ohne Variable läuft der Job nicht.
+  heim:
+    needs: crawl
+    if: ${{ always() && vars.TARIFE_HEIM != '' && github.event.inputs.archiv != 'true' && (github.event.inputs.nur == '' || github.event.inputs.nur == vars.TARIFE_HEIM) }}
+    runs-on: [self-hosted, linux, netzblick-tarife]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci --prefix tarife
+
+      - name: Datenzweig holen
+        run: |
+          git config user.name "Netzblick Tarife"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin tarife-daten
+          git worktree add -B tarife-daten daten FETCH_HEAD
+
+      - name: Alten Stand merken
+        run: cp daten/status.json /tmp/status-alt-heim.json
+
+      - name: Tarife lesen
+        env:
+          HEIM: ${{ vars.TARIFE_HEIM }}
+        run: node tarife/crawl.mjs daten --only=$HEIM
+
+      - name: Speichern
+        run: |
+          cd daten
+          git add -A
+          if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
+          git commit -qm "Tarife $(date -u +%F) (eigener Runner)"
+          git push origin tarife-daten
+
+      - name: Admin informieren
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUR: ${{ vars.TARIFE_HEIM }}
+          OWNER: ${{ github.repository_owner }}
+          OUT: /tmp/meldung-heim
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node tarife/melden.mjs daten /tmp/status-alt-heim.json --out=$OUT --lauf=$LAUF --only=$NUR
+          # ohne GitHub-CLI auf dem eigenen Runner nur ins Protokoll schreiben
+          if command -v gh >/dev/null; then bash tarife/melden.sh; else cat $OUT/body.md; fi
