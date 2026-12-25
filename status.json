@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24",
+ "date": "2026-12-25",
  "ok": 61,
  "failed": 2,
  "suppliers": {
@@ -128,6 +128,10 @@
    "tariffs": 3,
    "problems": []
   },
+  "kelag": {
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+  },
   "kittelmuehle": {
    "ok": true,
    "tariffs": 2,
@@ -142,6 +146,10 @@
    "ok": true,
    "tariffs": 1,
    "problems": []
+  },
+  "linzag": {
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "m4energy": {
    "ok": true,
@@ -293,6 +301,11 @@
    "tariffs": 1,
    "problems": []
   },
+  "wels-strom": {
+   "ok": true,
+   "tariffs": 2,
+   "problems": []
+  },
   "wienenergie": {
    "ok": true,
    "tariffs": 4,
@@ -301,19 +314,6 @@
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
-   "problems": []
-  },
-  "kelag": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
-  },
-  "linzag": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
-  },
-  "wels-strom": {
-   "ok": true,
-   "tariffs": 2,
    "problems": []
   }
  },
