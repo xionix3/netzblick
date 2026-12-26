@@ -167,6 +167,7 @@ export function renderSpotPage(body, ctx) {
   const hasDay = (d) => state.spot.series(d, addDays(d, 1)).some((x) => x.p != null);
   const syncNav = () => {
     title.textContent = dayTitle(day, now);
+    title.setAttribute('aria-label', `${title.textContent}, zu heute springen`);
     prev.disabled = day <= SPOT_SINCE;
     next.disabled = day >= tomorrow || (day >= today && !hasDay(tomorrow));
   };

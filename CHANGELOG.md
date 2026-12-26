@@ -5,6 +5,20 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+- **Steuern und Abgaben 2027.** Bisher hätte Netzblick auch 2027 mit den Abgaben von 2026 gerechnet. Ab 1. Jänner 2027 gilt für alle wieder die volle Elektrizitätsabgabe von 1,5 Cent je kWh (netto), Erneuerbaren-Förderpauschale und -Förderbeitrag sind für 2027 ausgesetzt (BGBl. I Nr. 112/2026). Die Kostenaufstellung und die Seite Strompreis sagen das jetzt dazu.
+- **Abrechnung über den Jahreswechsel.** Die voraussichtliche Nachzahlung rechnet Monat für Monat mit den Preisen, die dann gelten. Vorher zählte das ganze Abrechnungsjahr mit den Preisen vom Beginn.
+- **Sparen: Leistungspreis.** Die Seite zählte einen angefangenen Monat zusätzlich und zeigte dadurch mehr als die Seite Leistung. Beide zeigen jetzt denselben Betrag.
+- **Kärnten, Klagenfurt, Salzburg: Jahreskosten.** „Was dich ein Jahr kostet“ rechnet den Leistungspreis ab der Umstellung mit.
+- **Am Monatsersten keine leere Startseite.** Gibt es vom laufenden Monat noch keine Werte, beginnt Netzblick mit dem Vormonat. Ein leerer Zeitraum sagt gleich oben, warum nichts da ist.
+- **Ausfälle verständlich gemeldet.** Sind die Sonnendaten der EU-Kommission (PVGIS) oder die Börsenpreise gerade nicht erreichbar, steht das in klaren Worten da, statt einer technischen Meldung.
+
+### Geändert
+- **Texte für alle Netzbetreiber.** Mit importierter Datei stehen Name, Preise und Quellen deines Netzes da, nicht mehr die von Netz Burgenland.
+- **Leistung.** Verglichen wird mit der Pauschale des laufenden Jahres. Die Umstellungstermine je Netzbereich stehen jetzt im Bundesgesetzblatt (BGBl. II Nr. 372/2026), auch das Kleinwalsertal hat seinen eigenen Termin (1. Juli 2028).
+- **Besser lesbar und bedienbar.** Kräftigere Farben für Links und kleine Texte, größere Tippflächen. Menü und Fenster lassen sich ganz mit der Tastatur bedienen, Vorleseprogramme bekommen Überschriften und Bereiche genannt.
+- **iPhone, iPad und Mac:** Dialoge des Systems erscheinen auf Deutsch.
+
 ## [1.21.2] – 2026-12-22
 
 ### Neu

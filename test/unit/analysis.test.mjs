@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dailyMinimum, baseLoad, baseWindow, solarDays, validWindow, windowHours, NIGHT, peakStats, simulate, paybackYears, perYear, weekdayMon0 } from '../../src/analysis.js';
 import { computeStats } from '../../src/model.js';
-import { parsePvgis, hourOfYear, pvAtFrom, regionFor, yieldPerKwp } from '../../src/pvgis.js';
+import { parsePvgis, hourOfYear, pvAtFrom, regionFor, yieldPerKwp, loadPvYield } from '../../src/pvgis.js';
+import { cachePut } from '../../src/cache.js';
 
 const Q = 900000;
 /** Viertelstunden von from für days Tage, kw(t) → Leistung */
@@ -181,6 +182,23 @@ test('PVGIS: Stundenwerte mehrerer Jahre mitteln, Lücken füllen, 29. Februar w
   const at = pvAtFrom(arr);
   assert.equal(at(new Date(Date.UTC(2024, 1, 29, 10, 15))), 0.125);
   assert.throws(() => parsePvgis({ outputs: { hourly: [] } }));
+});
+
+test('PVGIS: Ausfall mit Hinweisseite statt Daten, ältere Werte vom Gerät gelten weiter', async () => {
+  const region = regionFor('7000');
+  const page = async () => ({ status: 200, data: '<!DOCTYPE html><title>Temporary unavailability of services</title>' });
+  await assert.rejects(loadPvYield(page, { region, angle: 30, orientation: 'S' }), /EU-Kommission.*nicht erreichbar/);
+  await assert.rejects(loadPvYield(async () => { throw new Error('offline'); }, { region, angle: 30, orientation: 'S' }), /nicht erreichbar/);
+  await assert.rejects(loadPvYield(async () => ({ status: 503, data: '' }), { region, angle: 30, orientation: 'S' }), /nicht erreichbar/);
+  // vor mehr als 180 Tagen geladen: lieber die alten Sonnendaten als keine
+  const real = Date.now;
+  try {
+    Date.now = () => real() - 200 * 86400000;
+    cachePut(`pvgis|${region.lat}|${region.lon}|35|0`, new Array(8760).fill(0.125));
+  } finally { Date.now = real; }
+  const old = await loadPvYield(page, { region, angle: 35, orientation: 'S' });
+  assert.equal(old.length, 8760);
+  assert.equal(old[0], 0.125);
 });
 
 test('PVGIS: Region nach Postleitzahl', () => {

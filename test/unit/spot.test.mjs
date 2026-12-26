@@ -61,6 +61,15 @@ test('Börsenpreise: eine Abfrage für alle fehlenden Monate, dann aus dem Speic
   assert.equal(calls.length, 1);
 });
 
+test('Börsenpreise: Störung beim Dienst wird verständlich gemeldet, ohne Dauerabfragen', async () => {
+  localStorage.clear();
+  let n = 0;
+  const store = new SpotStore(async () => { n++; return { status: 503, data: 'No server is available' }; }, { now: () => new Date(2026, 11, 26, 14) });
+  await assert.rejects(store.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)), /gerade nicht erreichbar/);
+  await store.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)); // gleich danach keine neue Abfrage
+  assert.equal(n, 1);
+});
+
 test('Börsenpreise: Dienst ausgelastet → Fehler, kein sofortiger erneuter Versuch', async () => {
   localStorage.clear();
   let n = 0;

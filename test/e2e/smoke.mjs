@@ -1,6 +1,7 @@
 // End-to-End-Test der Oberfläche im Handyformat (Demo-Daten, echter Chrome).
 //   npm run test:e2e          → prüft alle Ansichten
 //   npm run screenshots       → zusätzlich Bilder nach docs/screenshots/
+//   HEUTE=2027-02-03 npm run test:e2e  → mit einem anderen Datum (findet, was nur im laufenden Jahr stimmt)
 // Voraussetzung: vorher `npm run build`. Chrome wird automatisch gesucht (oder CHROME_PATH setzen).
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -8,6 +9,8 @@ import { existsSync } from 'node:fs';
 import { resolve, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { GRID_BY_AREA, LEVIES, VAT } from '../../src/netzdaten.js';
+import { num } from '../../src/format.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const www = resolve(root, 'www');
@@ -54,6 +57,20 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 /* ---------- Test-Helfer ---------- */
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+if (process.env.HEUTE) {
+  // Uhr verstellen, hier und in jeder Seite
+  const shiftClock = (day) => {
+    const Real = Date;
+    const off = new Real(`${day}T12:00:00`).getTime() - Real.now();
+    globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
+  };
+  shiftClock(process.env.HEUTE);
+  const open = browser.newPage.bind(browser);
+  browser.newPage = async () => { const page = await open(); await page.evaluateOnNewDocument(shiftClock, process.env.HEUTE); return page; };
+}
+// Preise des laufenden Jahres, so wie die App sie anzeigt (brutto)
+const THIS_YEAR = Math.min(new Date().getFullYear(), Math.max(...Object.keys(LEVIES).map(Number)));
+const ctGross = (net) => `${num(net * (1 + VAT), 2)} ct`;
 const results = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -415,7 +432,7 @@ await scenario('Kosten: Lieferant, Netz Burgenland, Abgaben und Erinnerung', {
   query: '&period=month&sel=all&price=14.9&remind=' + new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
   shot: 'kosten',
   checks: async (s, page) => [
-    expect(/Netz Burgenland/.test(s.text) && /Erneuerbaren-Förderbeitrag/.test(s.text), 'Kostenaufstellung fehlt'),
+    expect(/Netz Burgenland/.test(s.text) && /Elektrizitätsabgabe/.test(s.text) && /Förderbeitrag/.test(s.text), 'Kostenaufstellung fehlt'),
     expect(/Kosten ca\./.test(s.text), 'Kosten im Kopf fehlen'),
     expect(/Neukundenrabatt bei Musterstrom GmbH endet in 10 Tagen/.test(s.text), 'Erinnerungshinweis fehlt'),
     expect(await page.$eval('#costPanel', (el) => el.querySelectorAll('.stackbar span').length === 3), 'Anteilsbalken fehlt'),
@@ -426,9 +443,10 @@ await scenario('Seite Strompreis mit Netzpreisen und Jahreskosten', {
   actions: async (page) => { await waitText(page, /€ im Jahr/, 15000); },
   checks: (s) => [
     expect(/Sommer-Niedertarif/.test(s.text), 'Niedertarif fehlt'),
-    expect(/10,15 ct/.test(s.text), 'Netznutzung brutto 10,15 ct fehlt'),
+    expect(s.text.includes(ctGross(GRID_BY_AREA.burgenland[THIS_YEAR].nm.ap)), `Netznutzung brutto ${ctGross(GRID_BY_AREA.burgenland[THIS_YEAR].nm.ap)} fehlt`),
     expect(/Erinnerung setzen/.test(s.text), 'Erinnerung fehlt'),
-    expect(/Steuern und Abgaben 2026/.test(s.text), 'Abgaben fehlen'),
+    expect(s.text.includes(`Steuern und Abgaben ${THIS_YEAR}`), 'Abgaben fehlen'),
+    expect(!LEVIES[THIS_YEAR].suspended || s.text.includes(`${THIS_YEAR} ausgesetzt`), 'Hinweis auf ausgesetzte Förderbeiträge fehlt'),
   ],
 });
 await scenario('Leistung: eigenes Diagramm unter dem Verbrauch, Monat in Viertelstunden', {
@@ -473,7 +491,7 @@ await scenario('Leistung im Jahr: Monatsspitzen werden nachgeladen', {
     expect(await page.$$eval('#powerChart canvas', (l) => l.length === 1), 'Diagramm fehlt'),
   ],
 });
-await scenario('Seite Leistung: Monatsspitzen und Vergleich 2026/2027', {
+await scenario('Seite Leistung: Monatsspitzen und Vergleich mit der Pauschale', {
   query: '&page=power',
   shot: 'leistung',
   actions: async (page) => { await waitText(page, /im Jahr fürs Netz/, 20000); },
@@ -500,19 +518,20 @@ await scenario('Seite Kosten: Monate, Zählpunkte, Aufstellung, Jahr wählen', {
       meters: document.querySelectorAll('.meter-cost').length,
       months: document.querySelectorAll('.tbl--months tbody tr').length,
     }));
-    await page.evaluate(() => [...document.querySelectorAll('.chip-row .chip')].find((b) => b.textContent === '2026').click());
-    await waitText(page, /Kosten 2026 bisher/, 30000);
+    const now = new Date().getFullYear();
+    await page.evaluate((y) => [...document.querySelectorAll('.chip-row .chip')].find((b) => b.textContent === y).click(), String(now - 1));
+    await waitText(page, new RegExp(`Kosten ${now - 1}`), 30000);
     await waitText(page, /Alle Monate/, 30000);
     const year = await page.evaluate(() => document.querySelectorAll('.tbl--months tbody tr').length);
     return [
-      expect(first.active === 'Letzte 12 Monate' && first.chips.includes('2026') && first.chips.includes('2025'), `Zeitraum-Auswahl falsch: ${first.chips.join(',')}`),
+      expect(first.active === 'Letzte 12 Monate' && first.chips.includes(String(now)) && first.chips.includes(String(now - 1)), `Zeitraum-Auswahl falsch: ${first.chips.join(',')}`),
       expect(first.chart === 1, 'Monatsdiagramm fehlt'),
       expect(first.meters === 2, 'Kosten je Zählpunkt fehlen'),
       expect(first.months === 13, `12 Monate plus Summe erwartet, sind ${first.months}`),
       expect(/Gerechnet aus Viertelstundenwerten/.test(s.text) && /Sommer-Niedertarif/.test(s.text), 'Niedertarif nicht genau gerechnet'),
-      expect(/Energie \(Lieferant\)/.test(s.text) && /Erneuerbaren-Förderbeitrag/.test(s.text), 'Aufstellung unvollständig'),
+      expect(/Energie \(Lieferant\)/.test(s.text) && /Förderbeitrag/.test(s.text), 'Aufstellung unvollständig'),
       expect(/unterbrechbar/.test(s.text), 'Tarifklasse je Zählpunkt fehlt'),
-      expect(year >= 11 && year <= 13, `Jahr 2026: ${year} Zeilen`),
+      expect(year === 13, `Jahr ${now - 1}: ${year} Zeilen statt 12 Monate und Summe`),
     ];
   },
 });
@@ -1090,7 +1109,7 @@ await scenario('Einspeisung: Seite mit EEG-Abgabe (kommt mit EDA)', {
 await scenario('Hinweise ausschalten: Erklärtexte weg, Werte bleiben', {
   query: '&price=19.9&period=month',
   checks: async (s, page) => {
-    const count = () => page.evaluate(() => [...document.querySelectorAll('.panel-sub, .page-lead, .note, [data-info]')].filter((e) => e.offsetParent !== null && e.textContent.trim()).length);
+    const count = () => page.evaluate(() => [...document.querySelectorAll('.panel-sub, .page-lead, .note, [data-info]')].filter((e) => e.offsetParent !== null && e.textContent.trim() && !e.hasAttribute('data-keep')).length); // data-keep bleibt immer (Ersatzwerte)
     const before = await count();
     if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
     await page.evaluate(() => document.querySelector('.nav-switch .hints-toggle').click());
@@ -1386,8 +1405,9 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
       check(body.trim().length > 80, `Seite ${title} ist leer`);
       const m = /\bnull\b|undefined|NaN/.exec(body);
       check(!m, `null/undefined/NaN auf der Seite ${title}: …${body.slice(Math.max(0, (m || {}).index - 60), ((m || {}).index || 0) + 40)}…`);
-      // Strompreis: Arbeitspreis Netz für Wien (6,98 ct netto = 8,38 ct brutto), nicht der von Netz Burgenland (8,46 netto = 10,15)
-      if (id === 'tariff') check(/8,38/.test(body) && !/10,15/.test(body), `Strompreis zeigt nicht die Netzpreise von Wien: ${body.slice(0, 700)}`);
+      // Strompreis: Arbeitspreis Netz für Wien (2026: 6,98 ct netto = 8,38 ct brutto), nicht der von Netz Burgenland
+      if (id === 'tariff') check(body.includes(ctGross(GRID_BY_AREA.wien[THIS_YEAR].nm.ap)) && !body.includes(ctGross(GRID_BY_AREA.burgenland[THIS_YEAR].nm.ap)), `Strompreis zeigt nicht die Netzpreise von Wien: ${body.slice(0, 700)}`);
+      if (['costs', 'tariff', 'power'].includes(id)) check(/Wiener Netze|Netzbereich Wien/.test(body) && !/von Netz Burgenland(?! oder einem anderen)/.test(body), `${title} nennt noch Netz Burgenland: ${(/.{60}von Netz Burgenland.{40}/.exec(body) || [''])[0]}`);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-${id}.png`, fullPage: true });
     }
 

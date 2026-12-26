@@ -1,4 +1,4 @@
-// Kostenmodell Strom: Energie (Lieferant, brutto eingegeben) + Netz Burgenland + Steuern und Abgaben + USt
+// Kostenmodell Strom: Energie (Lieferant, brutto eingegeben) + Netz + Steuern und Abgaben + USt
 import { GRID, SNAP_WINDOW, WINAP_WINDOW, POWER_TARIFF, POWER_YEAR, LEVIES, VAT } from './netzdaten.js';
 import { dynamicPrice } from './spot.js';
 import { normalizeZones, zoneCtAt, zoneIndexAt, zoneMeanCt } from './zones.js';
@@ -22,11 +22,15 @@ export function forYear(table, year) {
 /**
  * Netzpreise zu einem Zeitpunkt. Stellt der Netzbereich schon unter dem Jahr 2027 um (Kärnten, Klagenfurt, Salzburg),
  * gelten ab dem Tag der Umstellung die Preise des neuen Systems, die in der Tabelle unter POWER_YEAR stehen.
+ * draft: Preise für dieses Jahr sind noch nicht verordnet.
  */
 export function gridAt(t) {
   const y = t.getFullYear();
-  if (y < POWER_YEAR && t >= POWER_TARIFF.since) return { year: y, data: GRID[POWER_YEAR], approx: false };
-  return forYear(GRID, y);
+  if (y < POWER_YEAR && t >= POWER_TARIFF.since) return { year: y, data: GRID[POWER_YEAR], approx: false, draft: false };
+  // Kleinwalsertal stellt erst Mitte 2028 um: bis dahin gilt die Pauschale weiter, gerechnet mit den Preisen von 2027
+  if (y >= POWER_YEAR && t < POWER_TARIFF.since) return { year: y, data: GRID[POWER_YEAR - 1], approx: false, draft: true };
+  const g = forYear(GRID, y);
+  return { ...g, draft: !!g.data.draft };
 }
 
 /** Liegt der Zeitpunkt im Sommer-Niedertarif (1.4.–30.9., 10–16 Uhr)? */
@@ -55,6 +59,18 @@ export function powerCharge(kw, lpKw, limit = POWER_TARIFF.limitKw) {
   if (!lpKw || kw == null || !(kw > 0)) return 0;
   const p = billingKw(kw);
   return Math.min(p, limit) * lpKw.low + Math.max(p - limit, 0) * lpKw.high;
+}
+
+/**
+ * Leistungspreis im Jahr (netto), hochgerechnet aus den Spitzen abgeschlossener Kalendermonate (kW): Mittel je Monat × 12.
+ * above: was der Anteil über der Grenze davon ausmacht. Ohne Spitzen null.
+ */
+export function powerChargeYear(peaksKw, lpKw, limit = POWER_TARIFF.limitKw) {
+  const ps = (peaksKw || []).filter((k) => k != null);
+  if (!ps.length || !lpKw) return null;
+  const perYear = (f) => (ps.reduce((a, k) => a + f(k), 0) * 12) / ps.length;
+  const total = perYear((k) => powerCharge(k, lpKw, limit));
+  return { total, above: total - perYear((k) => powerCharge(Math.min(billingKw(k), limit), lpKw, limit)) };
 }
 
 /**
@@ -163,7 +179,7 @@ export function meterCost(points, o = {}) {
     if (!(p.v > 0)) continue;
     const l = forYear(LEVIES, y);
     r.approx = r.approx || g.approx || l.approx;
-    r.draft = r.draft || !!g.data.draft;
+    r.draft = r.draft || g.draft;
     r.years.add(g.year);
     let ap = tariff.ap;
     if (tariff.snap != null) {
@@ -230,7 +246,7 @@ export function meterCost(points, o = {}) {
         const g = gridAt(new Date(pa));
         const ps = parts.length === 1 ? share : Math.round((pb - pa) / DAY) / daysInYear(y);
         r.approx = r.approx || g.approx || l.approx;
-        r.draft = r.draft || !!g.data.draft;
+        r.draft = r.draft || g.draft;
         base += g.data[cls].lp * ps;
         metering += (g.data.metering[o.meterType === 'single' ? 'single' : 'three'] * 12) * ps;
       }
@@ -347,6 +363,16 @@ export function yearCost(kwh, { year = new Date().getFullYear(), peakKw = null, 
     }
   }
   return meterCost([{ t: mid, v: kwh }], { ...o, fine: true, finePeaks: false, zoneFlat: true, peaks, from: new Date(year, 0, 1), to: new Date(year + 1, 0, 1) });
+}
+
+/**
+ * Netzkosten eines Jahres (brutto) im bisherigen System mit Pauschale, ohne Niedertarife. Für den Vergleich mit dem
+ * Leistungspreis, auch in Netzbereichen, die unter dem Jahr umstellen (dort rechnet yearCost mit beiden Systemen).
+ */
+export function flatGridYear(kwh, year, { tariffClass = 'nm', meterType = 'three' } = {}) {
+  const g = GRID[year];
+  const t = g[tariffClass === 'u' ? 'u' : 'nm'];
+  return ((kwh * (t.ap + t.loss)) / 100 + t.lp + 12 * g.metering[meterType === 'single' ? 'single' : 'three']) * (1 + VAT);
 }
 
 const num = (x) => (x != null && x !== '' && isFinite(x) ? Number(x) : null);

@@ -2,7 +2,8 @@ import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { meterCost, sumCosts, yearCost, inSnapWindow, inWinapWindow, daysByYear, forYear, supplierFor, supplierPeriods, supplierTimeline, anyDynamic, tariffClassOf, projectCost, powerCharge, peaksByMonth, monthsIn, billingKw, flexEstimate } from '../../src/costs.js';
-import { GRID, LEVIES, POWER_TARIFF, FLEX } from '../../src/netzdaten.js';
+import { flatGridYear, gridAt, powerChargeYear } from '../../src/costs.js';
+import { GRID, LEVIES, POWER_TARIFF, FLEX, setGridArea } from '../../src/netzdaten.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
@@ -67,8 +68,8 @@ test('Kosten: unterbrechbarer Tarif, Nicht-Haushalt und Jahre außerhalb der Tab
   const y2025 = meterCost([{ t: new Date(2025, 5, 1, 12), v: 100 }], { fine: true });
   near(y2025.grid.usage, 7.26); // 2025 ohne Niedertarif
   near(y2025.levies.eAbgabe, 1.5);
-  const y2027 = meterCost([{ t: new Date(2027, 0, 15, 12), v: 1 }], { fine: true });
-  assert.equal(y2027.approx, true);
+  const y2029 = meterCost([{ t: new Date(2029, 0, 15, 12), v: 1 }], { fine: true });
+  assert.equal(y2029.approx, true);
   assert.equal(forYear(GRID, 2019).year, 2025);
 });
 
@@ -204,10 +205,60 @@ test('Kosten 2027: Übergang mit Pauschale samt Messentgelt, noch kein Leistungs
   assert.equal(c.peakUnknown, false);
   near(c.grid.base, 82.8 * (31 / 365));
   assert.equal(c.grid.metering, 0);
-  assert.equal(c.draft, true);
+  assert.equal(c.draft, false); // Netzpreise und Abgaben 2027 sind kundgemacht
+  assert.equal(c.approx, false);
   const kwh = pts.reduce((a, p) => a + p.v, 0);
   near(c.grid.usage, (kwh * 8.43) / 100, 1e-9);
   assert.equal(POWER_TARIFF.since.getTime(), new Date(2028, 0, 1).getTime());
+});
+
+test('Abgaben 2027: volle Elektrizitätsabgabe für alle, Förderpauschale und Förderbeitrag ausgesetzt', () => {
+  const y = { from: new Date(2027, 0, 1), to: new Date(2028, 0, 1) };
+  const home = meterCost([{ t: new Date(2027, 2, 1, 12), v: 3500 }], { fine: true, ...y });
+  near(home.levies.eAbgabe, 52.5);
+  assert.equal(home.levies.pauschale, 0);
+  assert.equal(home.levies.beitrag, 0);
+  near(home.leviesGross, 63);
+  const heat = meterCost([{ t: new Date(2027, 2, 1, 12), v: 1000 }], { fine: true, household: false, tariffClass: 'u', ...y });
+  near(heat.levies.total, 15);
+  // 2026 bleibt, wie es war: Haushalt 0,1 Cent, dazu Pauschale und Beitrag
+  const old = meterCost([{ t: new Date(2026, 2, 1, 12), v: 3500 }], { fine: true, from: new Date(2026, 0, 1), to: new Date(2027, 0, 1) });
+  near(old.levies.total, 3.5 + 19.02 + 3.796 + (3500 * 0.62) / 100);
+  // über den Jahreswechsel: jeder Teil mit seinem Jahr
+  const both = meterCost([{ t: new Date(2026, 11, 31, 12), v: 100 }, { t: new Date(2027, 0, 1, 12), v: 100 }], { fine: true, from: new Date(2026, 11, 31), to: new Date(2027, 0, 2) });
+  near(both.levies.eAbgabe, 0.1 + 1.5);
+  near(both.levies.pauschale, 19.02 / 365);
+});
+
+test('Leistungspreis im Jahr: Mittel der abgeschlossenen Monate × 12, egal wie viele es sind', () => {
+  const lp = GRID[2028].nm.lpKw;
+  near(powerChargeYear(Array(12).fill(5), lp).total, 12 * 5 * 3.4);
+  near(powerChargeYear(Array(11).fill(5), lp).total, 12 * 5 * 3.4);
+  near(powerChargeYear(Array(13).fill(5), lp).total, 12 * 5 * 3.4); // früher zählte der 13. Kalendermonat zusätzlich
+  near(powerChargeYear([5, 5], lp).above, 0);
+  near(powerChargeYear([12, 12], lp).total, 12 * (34 + 2 * 5.1));
+  near(powerChargeYear([12, 12], lp).above, 12 * 2 * 5.1);
+  near(powerChargeYear([4, null, 6], lp).total, 12 * 5 * 3.4);
+  assert.equal(powerChargeYear([], lp), null);
+  assert.equal(powerChargeYear([5], null), null);
+});
+
+test('Netzkosten mit Pauschale: gleich wie die Jahresrechnung, auch bei Umstellung unter dem Jahr', () => {
+  for (const o of [{}, { tariffClass: 'u' }, { meterType: 'single' }]) near(flatGridYear(3500, 2026, o), yearCost(3500, { year: 2026, ...o }).gridGross);
+  near(flatGridYear(3500, 2027), yearCost(3500, { year: 2027 }).gridGross);
+  try {
+    setGridArea('kaernten');
+    near(flatGridYear(1000, 2027), (1000 * (0.1052 + 0.00667) + 82.8) * 1.2); // das ganze Jahr Pauschale
+    assert.equal(gridAt(new Date(2027, 7, 1)).draft, false); // verordnet
+    assert.equal(gridAt(new Date(2028, 0, 1)).draft, true); // Preise 2028 noch nicht
+    setGridArea('kleinwalsertal'); // stellt erst am 1. Juli 2028 um
+    assert.equal(POWER_TARIFF.fromText, 'Juli 2028');
+    assert.equal(POWER_TARIFF.early, false);
+    assert.equal(gridAt(new Date(2028, 5, 30, 12)).data.nm.lp, 82.8);
+    assert.deepEqual(gridAt(new Date(2028, 6, 1)).data.nm.lpKw, { low: 5.83, high: 8.75 });
+  } finally {
+    setGridArea('burgenland');
+  }
 });
 
 test('Kosten 2028: Jahreshochrechnung mit gleicher Monatsspitze', () => {

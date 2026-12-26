@@ -76,10 +76,24 @@ export function countUp(el, to, format, ms = 650) {
   requestAnimationFrame(step);
 }
 
+/* ------------------------------------------------------------ Fokus für Tastatur und Vorlesen */
+const canFocus = (el) => !!el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+/** Nach dem Schließen dort weiter, wo man war; gibt es das Element nicht mehr, beim Menüknopf */
+export function focusBack(el) {
+  const target = [el, el && el.id ? $(el.id) : null, ...document.querySelectorAll('[data-menu]')].find(canFocus);
+  if (target) target.focus({ preventScroll: true });
+}
+
 /* ------------------------------------------------------------ Bottom-Sheet */
 let sheetOnClose = null;
 let sheetHideTimer = null;
+let sheetOpener = null;
+/** Alles hinter dem offenen Blatt: weder mit der Tabulatortaste noch beim Vorlesen erreichbar */
+const setBackground = (off) => {
+  for (const el of [...$('sheet').parentElement.children, ...document.querySelectorAll('.geist-fab')]) if (!['sheet', 'scrim', 'toast'].includes(el.id)) el.inert = off;
+};
 export function openSheet(title, body, onClose) {
+  if (!$('sheet').classList.contains('open')) sheetOpener = document.activeElement;
   // ein gerade geschlossenes Blatt darf das neue nicht verstecken
   clearTimeout(sheetHideTimer);
   $('sheetTitle').textContent = title;
@@ -91,12 +105,17 @@ export function openSheet(title, body, onClose) {
   $('sheet').hidden = false;
   requestAnimationFrame(() => { $('sheet').classList.add('open'); $('scrim').classList.add('open'); });
   sheetOnClose = onClose || null;
+  $('sheetTitle').focus({ preventScroll: true });
+  setBackground(true);
 }
 export function closeSheet() {
   if ($('sheet').hidden) return false;
   $('sheet').classList.remove('open');
   $('scrim').classList.remove('open');
   sheetHideTimer = setTimeout(() => { $('sheet').hidden = true; $('scrim').hidden = true; }, 220);
+  setBackground(false);
+  focusBack(sheetOpener);
+  sheetOpener = null;
   const cb = sheetOnClose;
   sheetOnClose = null;
   if (cb) cb();

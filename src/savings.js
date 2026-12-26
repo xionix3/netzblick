@@ -3,7 +3,7 @@
 import { h, icon, toast, row, fillIcons } from './ui.js';
 import * as charts from './charts.js';
 import { baseLoad, baseWindow, validWindow, windowHours, NIGHT, peakStats, simulate, paybackYears } from './analysis.js';
-import { meterCost, powerCharge, tariffClassOf, firstYearEnd } from './costs.js';
+import { meterCost, powerChargeYear, tariffClassOf, firstYearEnd } from './costs.js';
 import { operatorById } from './netzbetreiber.js';
 import { GRID, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS } from './netzdaten.js';
 import { dynamicPrice } from './spot.js';
@@ -179,14 +179,14 @@ export function renderSavings(body, ctx) {
         return;
       }
       status.lastChild.textContent = 'Lade Börsenpreise …';
-      await ctx.ensureSpot(data.from, addDays(data.to, 2), [mp.id], { force: true });
+      const [monthPeaks] = await Promise.all([lastMonthPeaks(ctx, mp), ctx.ensureSpot(data.from, addDays(data.to, 2), [mp.id], { force: true })]);
       if (!box.isConnected) return;
       status.remove();
       const post = [];
       if (data.days < 330) box.append(h('p', { class: 'note', text: `Viertelstundenwerte gibt es erst seit ${dateNum(data.from)} (${num(data.days, 0)} Tage). Jahreswerte sind hochgerechnet.` }));
       box.append(...[
         baseSection(ctx, mp, data, post),
-        peakSection(ctx, mp, data),
+        peakSection(ctx, mp, data, monthPeaks),
         tariffSection(ctx, mp, data),
         cheapSection(ctx, mp),
         pvTeaser(ctx, mp),
@@ -306,18 +306,19 @@ function baseSection(ctx, mp, data, post) {
 }
 
 /* ---- Leistungsspitzen */
-function peakSection(ctx, mp, data) {
+/** Spitzen (kW) der letzten 12 abgeschlossenen Monate, dieselben wie auf der Seite „Leistung“ */
+async function lastMonthPeaks(ctx, mp) {
+  const now = new Date();
+  const list = await ctx.state.store.monthlyPeaks(mp, 'consumption', new Date(now.getFullYear(), now.getMonth() - 12, 1), new Date(now.getFullYear(), now.getMonth(), 1)).catch(() => []);
+  return list.map((m) => m.kw).filter((k) => k != null);
+}
+
+function peakSection(ctx, mp, data, monthPeaks) {
   const limit = POWER_TARIFF.limitKw;
   const st = peakStats(data.points, limit);
   const interruptible = tariffClassOf(ctx.podFor(mp.id)) === 'u';
-  const lp = GRID[POWER_YEAR].nm.lpKw;
-  let charge = 0, aboveCharge = 0;
-  for (const m of st.months) {
-    const c = powerCharge(m.kw, lp) * VAT;
-    charge += c;
-    aboveCharge += c - powerCharge(Math.min(m.kw, limit), lp) * VAT;
-  }
-  const scale = 365 / Math.max(28, data.days);
+  // Der Leistungspreis zählt je Kalendermonat: mit den abgeschlossenen Monaten rechnen, sonst käme ein angefangener dazu
+  const charge = powerChargeYear(monthPeaks.length ? monthPeaks : st.months.map((m) => m.kw), GRID[POWER_YEAR].nm.lpKw, limit);
   const kids = [];
   if (st.over) {
     kids.push(big(num(st.over, 0), st.over === 1 ? 'Viertelstunde' : 'Viertelstunden', `über ${limit} kW an ${num(st.overDays, 0)} ${st.overDays === 1 ? 'Tag' : 'Tagen'}`));
@@ -341,10 +342,10 @@ function peakSection(ctx, mp, data) {
         h('td', { class: `num${x.kw > limit ? ' is-over' : ''}`, text: kw(x.kw) })))))));
   }
   if (interruptible) kids.push(h('p', { class: 'note', text: 'Unterbrechbarer Zählpunkt: laut Verordnung ohne Leistungspreis.' }));
-  else {
+  else if (charge) {
     kids.push(dl(
-      row(`Leistungspreis ab ${POWER_TARIFF.fromShort}`, `ca. ${euro(charge * scale)} im Jahr mit diesen Spitzen`),
-      aboveCharge > 0.5 ? row(`davon über ${limit} kW`, `ca. ${euro(aboveCharge * scale)}`) : null,
+      row(`Leistungspreis ab ${POWER_TARIFF.fromShort}`, `ca. ${euro(charge.total * VAT)} im Jahr mit diesen Spitzen`),
+      charge.above * VAT > 0.5 ? row(`davon über ${limit} kW`, `ca. ${euro(charge.above * VAT)}`) : null,
     ));
   }
   kids.push(infoOnly(h('p', { class: 'note', text: 'Spitzen entstehen, wenn große Verbraucher gleichzeitig laufen: Auto laden, Herd und Backrohr, Durchlauferhitzer, Heizstab, Sauna. Was sich verschieben lässt, versetzt starten; die Wallbox lässt sich meist auf weniger Leistung stellen.' })));
@@ -653,7 +654,8 @@ export function renderPv(body, ctx) {
     } catch (e) {
       if (my !== token) return;
       out.textContent = '';
-      out.append(h('p', { class: 'empty', text: e && e.message ? e.message : 'Die Berechnung ist fehlgeschlagen.' }));
+      out.append(h('p', { class: 'empty', text: e && e.message ? e.message : 'Die Berechnung ist fehlgeschlagen.' }),
+        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => run() }, 'Noch einmal versuchen'));
     }
   }
   if (state.settings.pvCalc) run();

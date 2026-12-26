@@ -13,9 +13,12 @@
 
 </div>
 
-**Netzblick** shows your smart meter data from Netz Burgenland, the distribution grid operator in Burgenland (Austria), clearly on phone, tablet and computer. It covers consumption in quarter hours, days, months and years, and your power peaks for the power-based grid price from 2028. It also shows what your electricity costs, plus your installations, bills and energy communities. You sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login, and Netzblick combines both.
+**Netzblick** shows your smart meter data clearly on phone, tablet and computer: consumption in quarter hours, days, months and years, your power peaks for the new power-based grid price, and what your electricity costs. It works with every electricity grid in Austria:
 
-> Netzblick is a private project by geister-it and **not an official app** of Netz Burgenland. It uses the same interfaces as the web portals. If Netz Burgenland changes them, the app may stop working for a while.
+- **Netz Burgenland:** you sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login; Netzblick combines both and also shows your installations, bills and energy communities.
+- **All other grid operators:** you download the CSV file from your grid operator's portal and open it in Netzblick. Costs use the grid prices of your grid area.
+
+> Netzblick is a private project by geister-it and **not an official app** of Netz Burgenland or any other grid operator. For Netz Burgenland it uses the same interfaces as the web portals. If Netz Burgenland changes them, the app may stop working for a while.
 >
 > **The app itself is in German**, as are the detailed documents in `docs/`. This page summarises everything in English.
 
@@ -84,14 +87,14 @@ All images show demo mode with made-up sample data.
 | **Several meters** | Combine any metering points and toggle them in the chart legend. Without a custom name, each one is called by its metering point number. |
 | **Values and export** | Value table and CSV export (Excel-friendly). Substitute, provisional and missing values are marked. |
 
-### Power (from 2028)
+### Power
 
 | | |
 |---|---|
 | **Power chart** | Its own chart right below consumption: average power of every quarter hour in kW, even for a whole month. For year and all time the highest quarter hour per month. |
-| **10 kW line** | Shown or hidden at the top right of the chart. From January 2028, the part of the monthly peak above 10 kW costs more. The highest peak is marked, and below the chart each meter shows how often it went above 10 kW. |
-| **"Leistung" page** | Monthly peaks of the last 13 months per meter, months above 10 kW, the peak so far this month, yearly power price, grid costs 2026 vs. from 2028, tips. |
-| **Basis** | E-Control's draft tariff regulation 2027 (29 Oct 2026), Burgenland grid area. According to the draft of 19 Nov 2026, Netz Burgenland switches on 1 January 2028; 2027 still has a flat fee (€82.80 net per year, metering included). Prices for 2028 are not set yet, so Netzblick uses the draft values until then. |
+| **10 kW line** | Shown or hidden at the top right of the chart. With the new power price (in most areas from January 2028), the part of the monthly peak above 10 kW costs more. The highest peak is marked, and below the chart each meter shows how often it went above 10 kW. |
+| **"Leistung" page** | Monthly peaks of the last 13 months per meter, months above 10 kW, the peak so far this month, yearly power price, grid costs with the flat fee vs. the power price, flexible withdrawal, tips. |
+| **Basis** | E-Control's tariff regulation 2027 ([BGBl. II 381/2026](https://www.ris.bka.gv.at/eli/bgbl/II/2026/381)) and the switch dates per grid area ([BGBl. II 372/2026](https://www.ris.bka.gv.at/eli/bgbl/II/2026/372)): Carinthia and Klagenfurt switch on 1 July 2027, Salzburg on 1 October 2027, Kleinwalsertal on 1 July 2028, all others on 1 January 2028. Until then there is a flat fee (2027: €82.80 net per year, metering included). Prices for 2028 are not set yet, so Netzblick uses the draft of October 2026 until then. |
 
 ### Exchange price
 
@@ -115,8 +118,8 @@ All images show demo mode with made-up sample data.
 | **Widget** | Android home screen: consumption yesterday and this month, highest quarter hour. |
 | **Feed-in** | Its own menu item. With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. What you give to your energy community follows with the EDA portal. |
 | **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur/SMARD, CC BY 4.0. |
-| **Grid costs** | Calculated from Netz Burgenland's price sheet, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. 2027 with the transitional flat fee, from 2028 with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). Whether a meter is a household or interruptible tariff comes from the customer portal. |
-| **Taxes and levies** | Electricity tax, renewable energy flat fee and renewable energy contribution, 20 % VAT. |
+| **Grid costs** | Calculated from the regulated grid prices of your grid area, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. With the flat fee until the switch, then with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). For Netz Burgenland the customer portal tells whether a meter is on the household or the interruptible tariff; imported files use the household tariff. |
+| **Taxes and levies** | Electricity tax, renewable energy flat fee and renewable energy contribution (both suspended for 2027), 20 % VAT. |
 | **Cost breakdown** | In the overview with shares; cost per day and forecast for the period. "What a year costs you" based on the last 12 months. |
 | **"Kosten" page** | Last 12 months or a calendar year: total and shares, cost per kWh, per month and per day, month-by-month chart (energy, grid, levies), cost per meter, full breakdown, table of all months as CSV. Calculated from quarter-hour values, so low tariffs are exact. |
 | **Reminder** | Notification and in-app hint before a new-customer discount or a minimum term ends; calendar entry; link to E-Control's tariff calculator. |
@@ -124,7 +127,7 @@ All images show demo mode with made-up sample data.
 
 ### Grid operators
 
-On first start you choose your grid operator; besides the large grids, the municipal utilities and small grid operators are listed too (with search). Only **Netz Burgenland** is connected so far; the others are greyed out and will follow later. The tariff list already works for every grid area. The EDA portal for energy communities is planned as a future data source.
+On first start you choose your grid operator; besides the large grids, the municipal utilities and small grid operators are listed too (with search). You can sign in directly at **Netz Burgenland**. For all others you start with the **CSV file from your grid operator's portal**: Netzblick recognises separators, columns, units and time steps by itself, and the values stay on your device. With **“Portal erkunden”** (explore portal) you can help connect your grid operator directly: Netzblick notes how the portal delivers its data, without any values, names or passwords, and you decide whether to send the report. The tariff list works for every grid area. The EDA portal for energy communities is planned as a future data source.
 
 ### Netz Burgenland
 
@@ -141,14 +144,23 @@ On first start you choose your grid operator; besides the large grids, the munic
 
 ## Installation
 
-**Android:** Netzblick is available on [**Google Play**](https://play.google.com/store/apps/details?id=at.xionix.netzblick). It is still in closed testing; until it is released to everyone, only registered testers can get it. Updates come through Google Play; requires Android 7.0 or newer.
+| Device | Where |
+|---|---|
+| **Android** 7.0 or newer | [Google Play](https://play.google.com/store/apps/details?id=at.xionix.netzblick) |
+| **Windows** 10/11 | [Microsoft Store](https://apps.microsoft.com/detail/9P6CZRPD1Z5X) or download, see [Desktop program](#desktop-program) |
+| **macOS** and **Linux** | Download, see [Desktop program](#desktop-program) |
+| **iPhone and iPad** | Submitted, still under review by Apple |
 
-After starting, sign in with the username (or e-mail) and password of your Netz Burgenland account. If you use a different account for the customer portal, expand "Andere Zugangsdaten für das Kundenportal?".
-No account yet? Register at [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/). To try it out, tap **"Demo mit Beispieldaten ansehen"** on the sign-in screen.
+On first start you choose your grid operator.
+
+- **Netz Burgenland:** sign in with the username (or e-mail) and password of your portal account. If you use a different account for the customer portal, expand "Andere Zugangsdaten für das Kundenportal?". No account yet? Register at [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
+- **All others:** download the CSV file with your consumption values from your grid operator's portal and pick it in Netzblick.
+
+To try it out, tap **"Demo mit Beispieldaten ansehen"**.
 
 ## Desktop program
 
-Netzblick is also available for **Windows, macOS and Linux**, with the same features as the app. As on the phone, requests go straight from your computer to Netz Burgenland, with no other server in between.
+Netzblick is also available for **Windows, macOS and Linux**, with the same features as the app. As on the phone, requests go straight from your computer to the portal, with no other server in between.
 
 Download the right file from [**Releases**](https://github.com/xionix3/netzblick/releases):
 
@@ -159,7 +171,7 @@ Download the right file from [**Releases**](https://github.com/xionix3/netzblick
 | Linux | `Netzblick-X.Y.Z-Linux-x86_64.AppImage` | make it executable (`chmod +x`) and run it |
 | Debian, Ubuntu, Mint | `netzblick_X.Y.Z_amd64.deb` | `sudo apt install ./netzblick_X.Y.Z_amd64.deb` |
 
-**Warning on first start.** The program is not notarised by Microsoft or Apple (that costs money), so the system warns the first time. On **Windows**: "Windows protected your PC" → **More info** → **Run anyway**. On **macOS**: open Netzblick, close the message with **Done**, then **System Settings** → **Privacy & Security** → at the bottom next to Netzblick **Open Anyway** → confirm with your password. Linux shows no warning.
+**Warning on first start.** The Windows download from GitHub is not certified by Microsoft, so Windows warns the first time: "Windows protected your PC" → **More info** → **Run anyway**. There is no warning with the [Microsoft Store](https://apps.microsoft.com/detail/9P6CZRPD1Z5X). On **macOS**, Netzblick is signed and notarised by Apple since 1.21.0 and starts without a warning. Linux shows no warning.
 
 **Updates.** Netzblick checks GitHub at every start (or any time via Info → “Nach neuer Version suchen”). From version 1.8.3 on, one click on **Jetzt aktualisieren** downloads the new version, verifies its signature, installs it and restarts, without any warning; settings and login are kept. The DEB package is updated with the new file as usual; versions up to 1.8.2 need one manual update.
 
@@ -190,23 +202,25 @@ Download the right file from [**Releases**](https://github.com/xionix3/netzblick
 | **Forecast** | Average per day × days of the whole period; shown from 1 day of data (week), 3 days (month) or 14 days (year). |
 | **Average per day** | Consumption ÷ days with values; partial days count proportionally. |
 | **Peak power** | Highest quarter-hour value × 4 = average power in kW during that quarter hour. With several meters, the highest single meter. |
-| **Power price (from 2028)** | Per meter and month the highest quarter hour, rounded to two decimals: up to 10 kW × €3.40, the part above × €5.10 (net, draft). Example 12 kW: 10 × 3.40 + 2 × 5.10 = €44.20 net per month. Interruptible meters pay none. |
+| **Power price** | Per meter and month the highest quarter hour, rounded to two decimals. Netz Burgenland from 2028: up to 10 kW × €3.40, the part above × €5.10 (net, draft). Example 12 kW: 10 × 3.40 + 2 × 5.10 = €44.20 net per month. Interruptible meters pay none. |
 | **Base load** | 10th percentile of quarter-hour power: what is practically always running. A good place to start saving. |
 | **Night 10 pm–6 am** | Share of consumption between 10 pm and 6 am. |
-| **Costs** | **Supplier:** kWh × energy price + base fee pro rata (incl. VAT, as entered). **Netz Burgenland** (grid level 7, net + 20 % VAT): kWh × grid usage price, quarter hours from April to September between 10 am and 4 pm at the summer low tariff, plus the yearly flat fee and the monthly metering fee pro rata. **Levies:** electricity tax per kWh, renewable energy flat fee per year, renewable energy contribution per year and per kWh. Prices live in [`src/netzdaten.js`](src/netzdaten.js). This is an estimate; your bill is what counts. |
-| **Billing year** | Consumption since the end of the last bill × (consumption of the 12 months before ÷ the same span one year earlier), so winter weighs more than summer. From 14 days on. |
+| **Costs** | **Supplier:** kWh × energy price + base fee pro rata (incl. VAT, as entered). **Grid** (grid level 7, net + 20 % VAT): kWh × grid usage price, quarter hours from April to September between 10 am and 4 pm at the summer low tariff, plus the yearly flat fee pro rata (until 2026 also the monthly metering fee). **Levies:** electricity tax per kWh, renewable energy flat fee per year, renewable energy contribution per year and per kWh. Prices live in [`src/netzdaten.js`](src/netzdaten.js). This is an estimate; your bill is what counts. |
+| **Billing year** | Consumption since the end of the last bill × (consumption of the 12 months before ÷ the same span one year earlier), so winter weighs more than summer. From 14 days on. Costs are calculated month by month with the prices valid at the time. |
 
 **Data sources:** quarter-hour values (register 1.8.0, from mid-2023) and daily values per tariff (1.8.1/1.8.2, since the smart meter was installed); Netzblick picks the finest data available. Values arrive about one day late.
 **Status codes:** W = measured, E = substitute, V = provisional, F = missing, G = faulty, M = manual. Everything other than "W" is shown paler or marked in the table.
 
 ## Privacy and security
 
-- Netzblick talks to `smartmeter.netzburgenland.at` and `api.portal.netzburgenland.at` (HTTPS). For the exchange price page and a dynamic tariff it also fetches public exchange prices from `api.energy-charts.info`, without any data about you. No own server, no ads, no tracking.
+- For Netz Burgenland, Netzblick talks to `smartmeter.netzburgenland.at` and `api.portal.netzburgenland.at` (HTTPS). Imported files stay on your device.
+- Public data is fetched without anything about you: exchange prices from `api.energy-charts.info`, the tariff list from `raw.githubusercontent.com`, solar data from `re.jrc.ec.europa.eu`. No server for your data, no ads, no tracking.
+- Feedback and reports (“Portal erkunden”, structure of a file) are only sent when you send them yourself.
 - Data from the customer portal is **read only**.
 - **Credentials** are stored only with "Angemeldet bleiben" (stay signed in), encrypted with AES-256-GCM; the key lives in the Android Keystore.
 - **Values** are cached for offline display. Signing out deletes credentials and cache.
 - Android backups are disabled. Permissions: internet, notifications (only for the reminder), boot completed (so a scheduled reminder survives a restart).
-- **Desktop program:** with "stay signed in", the login is kept in the system keychain (Windows Credential Manager, macOS Keychain, Secret Service on Linux such as GNOME Keyring or KWallet). Once a day the program asks `api.github.com` for a new version, without any data about you.
+- **Desktop program:** with "stay signed in", the login is kept in the system keychain (Windows Credential Manager, macOS Keychain, Secret Service on Linux such as GNOME Keyring or KWallet). On start the program asks GitHub for a new version, without any data about you (in the Microsoft Store and the Mac App Store, the store updates it).
 
 Details in the [privacy policy](DATENSCHUTZ.md) (German).
 
@@ -330,7 +344,7 @@ Every push runs three stages on GitHub ([CI](.github/workflows/ci.yml)):
    - exchange prices and dynamic tariff (quarter hour, hourly mean, daily mean, missing prices)
    - exchange price analysis: neighbouring zones, wait times of the service, time windows, typical day
    - reminder and calendar file, version numbers
-2. **UI test** (`test/e2e/smoke.mjs`, 44 scenarios):
+2. **UI test** (`test/e2e/smoke.mjs`, about 60 scenarios):
    - all periods, dark mode, filters, multi-select, chart types, power chart with 10 kW line
    - simple view, notes switched off, feed-in page, chart tooltip closes
    - costs and reminder, exchange prices with neighbouring countries, every page

@@ -51,6 +51,54 @@ test('Netzentgelte: Werte aus den Verordnungen 2026 und 2027 (Stichproben)', () 
   assert.deepEqual(a.burgenland[2028].u, { lp: 0, ap: 6.1, snap: 4.88, winap: 4.88, loss: 0, lpKw: null });
 });
 
+test('Netzentgelte 2027: alle Bereiche wie in der Tarifverordnung (BGBl. II Nr. 381/2026, § 5 Abs. 1 Z 6 und § 11)', () => {
+  // Bereich: nicht gemessene Leistung AP, SNAP/WiNAP; unterbrechbar AP, SNAP/WiNAP; Netzverlust Netzebene 7
+  const bgbl = `burgenland 8,43 6,74 6,10 4,88 0,000
+    kaernten 10,52 8,42 6,39 5,11 0,667
+    klagenfurt 6,26 5,01 4,79 3,83 0,629
+    noe 7,52 6,02 6,80 5,44 0,269
+    ooe 6,42 5,14 4,85 3,88 0,559
+    linz 5,96 4,77 5,70 4,56 0,306
+    salzburg 6,40 5,12 4,49 3,59 0,494
+    steiermark 8,29 6,63 6,42 5,14 0,346
+    graz 5,36 4,29 4,10 3,28 0,707
+    tirol 6,66 5,33 5,82 4,66 0,514
+    innsbruck 8,31 6,65 5,45 4,36 0,612
+    vorarlberg 4,21 3,37 3,95 3,16 0,487
+    wien 6,58 5,26 4,88 3,90 0,588
+    kleinwalsertal 16,67 13,34 9,60 7,68 0,350`.trim().split('\n').map((l) => l.trim().split(' '));
+  assert.equal(bgbl.length, 14);
+  for (const [id, ...v] of bgbl) {
+    const [ap, snap, uap, usnap, loss] = v.map((x) => Number(x.replace(',', '.')));
+    const g = GRID_BY_AREA[id][2027];
+    assert.deepEqual(g.nm, { lp: 82.8, ap, snap, winap: snap, loss }, id);
+    assert.deepEqual(g.u, { lp: 0, ap: uap, snap: usnap, winap: usnap, loss }, `${id} unterbrechbar`);
+  }
+});
+
+test('Name des Netzbetreibers: für Überschriften, zurück auf Netz Burgenland', () => {
+  try {
+    setGridArea('wien', 'Wiener Netze');
+    assert.equal(daten.GRID_NAME, 'Wiener Netze');
+    assert.ok(!daten.sourcesHere(daten.PRICE_SOURCES).some((s) => /Burgenland/.test(s.label)));
+  } finally {
+    setGridArea('burgenland');
+  }
+  assert.equal(daten.GRID_NAME, 'Netz Burgenland');
+  assert.ok(daten.sourcesHere(daten.PRICE_SOURCES).some((s) => /Preisblatt Strom der Netz Burgenland/.test(s.label)));
+});
+
+test('Umstellungstermin: Netzbetreiber und Rechnung stimmen überein', () => {
+  try {
+    for (const o of OPERATORS) {
+      setGridArea(o.bereich, o.name);
+      assert.equal(new Date(`${o.powerSince}T00:00:00`).getTime(), daten.POWER_TARIFF.since.getTime(), o.name);
+    }
+  } finally {
+    setGridArea('burgenland');
+  }
+});
+
 test('Netzbereich wechseln: die Rechnung nimmt die Preise des gewählten Bereichs', () => {
   try {
     assert.equal(daten.GRID_AREA, 'burgenland');

@@ -174,6 +174,11 @@ export class SpotStore {
         for (const m of missing) this.tried.set(monthKey(m), again);
         throw new SpotError('Der Dienst für Börsenpreise ist gerade ausgelastet. Bitte später erneut versuchen.', { busy: true, retryAfter });
       }
+      if (r.status >= 500) {
+        // Störung beim Dienst: nach drei Minuten wieder fragen dürfen, nicht erst nach einer Viertelstunde
+        for (const m of missing) this.tried.set(monthKey(m), Date.now() - 12 * 60000);
+        throw new SpotError('Der Dienst für Börsenpreise (Energy-Charts) ist gerade nicht erreichbar. Bitte später erneut versuchen.');
+      }
       if (r.status !== 200 || !r.data || !Array.isArray(r.data.unix_seconds)) throw new SpotError(`Börsenpreise nicht verfügbar (HTTP ${r.status}).`);
       const months = parseSpot(r.data);
       const at = Date.now();

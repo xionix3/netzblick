@@ -12,7 +12,7 @@ Wissen:
 - Grundlast senken: Geräte im Standby (Fernseher, Spielkonsole, Drucker, Ladegeräte) per Steckerleiste ganz ausschalten, alte Kühl- und Gefriergeräte tauschen, Heizungs- und Zirkulationspumpen, Aquarien und Server prüfen. Ein Strommessgerät zeigt, was viel braucht.
 - E-Auto: Laden lohnt sich vor allem in günstigen Stunden, mit dynamischem Tarif meist nachts oder mittags, mit eigener PV tagsüber. Ab dem Leistungspreis nicht gleichzeitig mit Herd, Wärmepumpe oder Durchlauferhitzer laden.
 - Dynamischer Tarif: lohnt sich, wenn man Verbrauch in günstige Stunden verlegen kann.
-- Netzkosten legt der Netzbetreiber fest; sparen lässt sich beim Lieferanten (Tarifvergleich in der App) und beim Verbrauch.`;
+- Netzkosten legt die E-Control per Verordnung fest, sie sind bei jedem Lieferanten gleich; sparen lässt sich beim Lieferanten (Tarifvergleich in der App) und beim Verbrauch.`;
 
 /** Daten als kurze Zeilen; ctx aus main.js kiContext() */
 export function contextLines(ctx) {

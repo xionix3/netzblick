@@ -5,8 +5,8 @@
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
 // Recherche zu Portalen und Schnittstellen: netzblick-intern/NETZBETREIBER.md
 //
-// powerSince: Umstellung auf den Leistungspreis. Kärnten, Klagenfurt und Salzburg laut SNE-T-V 2027 (Beschluss vom 17.12.2026),
-// die anderen laut Verordnungsentwurf der E-Control vom 19.11.2026.
+// powerSince: Umstellung auf den Leistungspreis laut Systemnutzungsentgelte-Grundsatzverordnung, § 6 Abs. 3a
+// idF BGBl. II Nr. 372/2026 (Tag nach dem Ende der Pauschale je Netzbereich).
 
 export const DEFAULT_OPERATOR = 'burgenland';
 

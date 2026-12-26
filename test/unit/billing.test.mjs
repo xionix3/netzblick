@@ -38,12 +38,22 @@ test('Abrechnungsjahr: Summe und Hochrechnung mit dem Verlauf des Vorjahres', as
   assert.equal(st.method, 'vorjahr');
   // Vorjahr: 182 Wintertage × 20 + 183 Sommertage × 10; im Herbst nur Wintertage → Hochrechnung = ganzes Vorjahr
   assert.equal(Math.round(st.projection), Math.round(st.prevTotal));
+  // Monat für Monat dieselbe Menge, mit dem Verlauf des Vorjahrs: Jänner 31 × 20, Juli 31 × 10
+  assert.equal(st.months.length, 12);
+  assert.ok(Math.abs(st.months.reduce((a, m) => a + m.v, 0) - st.projection) < 1e-6);
+  const month = (y, m) => st.months.find((x) => x.t.getFullYear() === y && x.t.getMonth() === m).v;
+  assert.equal(Math.round(month(2025, 9)), 31 * 20);
+  assert.equal(Math.round(month(2025, 10)), 30 * 20); // 29 Tage gemessen, der letzte aus dem Vorjahr
+  assert.equal(Math.round(month(2026, 0)), 31 * 20);
+  assert.equal(Math.round(month(2026, 6)), 31 * 10);
 });
 
 test('Abrechnungsjahr: ohne Vorjahr gleichmäßig weitergerechnet, unter 14 Tagen keine Hochrechnung', async () => {
   const st = await billingYearStatus(storeWith(new Date(2025, 10, 30), { noPrev: true }), {}, last, new Date(2025, 11, 1));
   assert.equal(st.method, 'linear');
   assert.equal(Math.round(st.projection), 20 * 365);
+  assert.ok(Math.abs(st.months.reduce((a, m) => a + m.v, 0) - st.projection) < 1e-6);
+  assert.equal(Math.round(st.months[4].v), 28 * 20); // Februar gleichmäßig nach Tagen
   const early = await billingYearStatus(storeWith(new Date(2025, 9, 6)), {}, last, new Date(2025, 9, 7));
   assert.equal(early.projection, null);
   assert.equal(early.covered, 5);

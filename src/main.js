@@ -14,7 +14,7 @@ import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, s
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
-import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, closeSheet, toast, brandMark, spinBrand } from './ui.js';
+import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, focusBack, closeSheet, toast, brandMark, spinBrand } from './ui.js';
 import { peakStats, validWindow, NIGHT } from './analysis.js';
 import { useDemoCatalog, loadCatalog, zoneSourceOf } from './catalog.js';
 import * as savings from './savings.js';
@@ -71,6 +71,8 @@ const state = {
   kpError: null,
   kpPromise: null,
 };
+// Zeitraum, mit dem die App von selbst beginnt (siehe refresh); wer selbst einen wählt, bekommt genau den
+state.startPeriod = state.period;
 if (!state.settings.chartTypes) state.settings.chartTypes = {};
 
 /* ================================================================ Thema */
@@ -504,7 +506,8 @@ async function doLogin(username, password, { remember, demo = false, silent = fa
   state.demo = demo;
   state.imported = !!imp;
   // Netzentgelte: bei importierten Dateien die des gewählten Netzbereichs, sonst Netz Burgenland
-  state.gridKnown = setGridArea(imp ? chosenOperator(state.settings).bereich : 'burgenland');
+  const gridOp = imp ? chosenOperator(state.settings) : null;
+  state.gridKnown = gridOp ? setGridArea(gridOp.bereich, gridOp.name) : setGridArea('burgenland');
   useDemoCatalog(demo);
   // imp: Speicher mit importierten Dateien. Er beantwortet dieselben Anfragen wie das Portal.
   state.api = new PortalApi(demo ? demoHttp : imp ? importHttp(imp, { displayName: `Datei-Import (${chosenOperator(state.settings).name})` }) : http);
@@ -597,7 +600,7 @@ async function logout() {
     delete state.settings.operator;
     saveSettings(state.settings);
     state.imported = false;
-    state.period = makePeriod('month', new Date());
+    state.startPeriod = state.period = makePeriod('month', new Date());
   }
   for (const k of ['username', 'password', 'kpUser', 'kpPass']) await secure.remove(k).catch(() => {});
   try { localStorage.removeItem('nb.accounts'); } catch { /* */ }
@@ -875,17 +878,29 @@ function syncNav() {
 }
 
 const navPermanent = () => window.matchMedia('(min-width: 1024px) and (min-height: 560px)').matches;
+let navOpener = null;
+/** Hinter dem offenen Menü ist nichts mit der Tabulatortaste oder beim Vorlesen erreichbar */
+const setMainInert = (off) => { for (const el of document.querySelectorAll('.main, .geist-fab')) el.inert = off; };
 function openNav() {
   charts.hideTips();
   if (navPermanent()) return;
   const nav = $('nav');
   $('navScrim').hidden = false;
-  requestAnimationFrame(() => { nav.classList.add('open'); $('navScrim').classList.add('open'); });
+  navOpener = document.activeElement;
+  requestAnimationFrame(() => {
+    nav.classList.add('open');
+    $('navScrim').classList.add('open');
+    (nav.querySelector('.nav-item.on') || nav.querySelector('button')).focus({ preventScroll: true });
+    setMainInert(true);
+  });
   if (navMark) { spinBrand(navMark, ['0', '0', '0'], false); requestAnimationFrame(() => requestAnimationFrame(() => spinBrand(navMark, ['1', '8', '0']))); }
 }
-function closeNav() {
+/** back: false, wenn danach eine andere Seite aufgeht; der Fokus geht dann auf ihre Überschrift */
+function closeNav({ back = true } = {}) {
   const nav = $('nav');
   if (!nav || !nav.classList.contains('open')) return false;
+  setMainInert(false);
+  if (back) focusBack(navOpener);
   nav.classList.remove('open');
   $('navScrim').classList.remove('open');
   setTimeout(() => { $('navScrim').hidden = true; }, 220);
@@ -894,7 +909,8 @@ function closeNav() {
 
 const PAGE_TITLES = { settings: 'Einstellungen', geist: 'Frag den Geist', power: 'Leistung', costs: 'Kosten', spot: 'Börsenpreis', plants: 'Anlagen', billing: 'Abrechnung', account: 'Konto', info: 'Info', tariff: 'Strompreis', feedin: 'Einspeisung', savings: 'Sparen', pv: 'PV-Rechner', community: 'Energiegemeinschaft', outage: 'Störung', contact: 'Kontakt' };
 function goto(page) {
-  closeNav();
+  const fromMenu = closeNav({ back: false });
+  if (fromMenu) setTimeout(() => $(state.page === 'usage' ? 'usageTitle' : 'pageTitle').focus({ preventScroll: true }), 0);
   charts.hideTips();
   if (state.page === page && page !== 'usage') { renderPage(); return; }
   state.page = page;
@@ -965,10 +981,8 @@ function gridAreaName() {
 const FOREIGN_GRID_TITLE = () => (state.gridKnown ? `Netzentgelte: Netzbereich ${gridAreaName()}` : `Netzkosten noch nicht für ${chosenOperator(state.settings).name}`);
 function FOREIGN_GRID_TEXT() {
   const o = chosenOperator(state.settings);
-  if (!state.gridKnown) return `Netzentgelte, Abgaben und der Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${o.name} weichen sie ab. Verbrauch, Lastspitzen und der Vergleich der Energiepreise stimmen.`;
-  const since = o.powerSince ? new Date(`${o.powerSince}T00:00:00`) : null;
-  const odd = since && since.getTime() !== POWER_TARIFF.since.getTime();
-  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 und 2027 laut Verordnung, ${POWER_TARIFF.early ? `der Leistungspreis ab ${POWER_TARIFF.fromText} ebenfalls` : 'der Leistungspreis ab 2028 als Annahme aus dem Entwurf der E-Control'}. Ältere Jahre sind mit den Preisen von 2026 gerechnet.${odd ? ` Bei ${o.name} beginnt der Leistungspreis laut Entwurf am ${dateNum(since)}; Netzblick rechnet die Umstellung noch zum 1. Jänner 2028.` : ''} Einige Erklärtexte nennen noch Netz Burgenland.`;
+  if (!state.gridKnown) return `Netzentgelte und Leistungspreis sind noch mit den Werten von Netz Burgenland gerechnet. Bei ${o.name} weichen sie ab. Verbrauch, Lastspitzen, Abgaben und der Vergleich der Energiepreise stimmen.`;
+  return `Gerechnet wird mit den Netzentgelten für ${gridAreaName()}: 2026 und 2027 laut Verordnung, ${POWER_TARIFF.early ? `der Leistungspreis ab ${POWER_TARIFF.fromText} ebenfalls` : `der Leistungspreis ab ${POWER_TARIFF.fromText} als Annahme aus dem Entwurf der E-Control`}. Ältere Jahre sind mit den Preisen von 2026 gerechnet.`;
 }
 
 function renderPage() {
@@ -2028,7 +2042,9 @@ function renderControls() {
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.classList.toggle('on', on);
   });
+  $('usageTitle').textContent = state.flow === 'feedin' ? 'Einspeisung' : 'Verbrauch';
   $('periodTitle').textContent = periodTitle(state.period);
+  $('periodTitle').setAttribute('aria-label', `${periodTitle(state.period)}, Zeitraum wählen`);
   const p = state.period;
   const canShift = p.kind !== 'total';
   $('prevBtn').disabled = !canShift;
@@ -2111,6 +2127,12 @@ async function refresh({ force = false } = {}) {
       peaksFrom: state.flow === 'consumption' ? POWER_TARIFF.since : null,
     }, { force });
     if (seq !== state.loadSeq) return;
+    // Am Monatsersten gibt es vom laufenden Monat noch keine Werte: beim Start dann den Vormonat zeigen, keine leere Seite
+    if (state.period === state.startPeriod && !view.perMp.some((x) => x.cur.points.some((p) => p.v != null))) {
+      const prev = shiftPeriod(state.period, -1);
+      state.startPeriod = null;
+      if (first && first < prev.end) { state.period = prev; renderControls(); return refresh({ force }); }
+    }
     if (state.flow === 'consumption') {
       await ensureZoneCatalog();
       await ensureSpot(state.period.start, state.period.end, viewMps().map((m) => m.id));
@@ -2201,7 +2223,7 @@ function renderBillForecast() {
   renderRatgeber();
 }
 
-/* ---------- Kosten: Lieferant (eingegeben) + Netz Burgenland + Steuern und Abgaben */
+/* ---------- Kosten: Lieferant (eingegeben) + Netz + Steuern und Abgaben */
 const hasSupplierPrice = () => state.mps.some((m) => supplierFor(state.settings, m.id));
 /** Version 1.0/1.1: ein Gesamtpreis inkl. Netz; gilt, bis ein Lieferantenpreis eingetragen ist */
 const legacyActive = () => state.settings.pricePerKwh != null && !hasSupplierPrice();
@@ -2309,6 +2331,11 @@ function renderHero(d) {
     else delta.append(h('span', { class: 'delta-sub', text: `${num(cmpStats.total)} kWh` }));
   } else if (v.comparePeriod && stats.total != null) {
     delta.append(h('span', { class: 'delta-sub', text: `Keine Vergleichswerte für ${periodShortName(v.comparePeriod)}` }));
+  } else if (stats.total == null) {
+    // auch in der einfachen Ansicht gleich sagen, warum hier nichts steht
+    delta.append(h('span', { class: 'delta-text', text: filtered ? 'Mit diesem Filter bleiben keine Werte übrig.'
+      : state.imported ? 'In deinen Dateien gibt es für diesen Zeitraum keine Werte.'
+        : v.period.end > startOfDay(new Date()) ? 'Noch keine Werte. Das Portal liefert sie meist einen Tag später.' : 'Für diesen Zeitraum gibt es keine Werte.' }));
   }
 
   const extra = $('heroExtra');
@@ -3295,7 +3322,7 @@ function openPeriodPicker() {
 function bindDashboard() {
   fillIcons();
   document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', openNav));
-  $('navScrim').addEventListener('click', closeNav);
+  $('navScrim').addEventListener('click', () => closeNav());
   $('meterBtn').addEventListener('click', openMeterSheet);
   $('refreshBtn').addEventListener('click', () => { refresh({ force: true }); loadReadings(); });
   $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); savings.clearFineCache(); renderPage(); });
@@ -3364,6 +3391,7 @@ async function boot() {
 
   if (PARAMS.has('demo') || PREVIEW) {
     if (PARAMS.get('period')) state.period = makePeriod(PARAMS.get('period'), PARAMS.get('date') ? new Date(PARAMS.get('date') + 'T00:00:00') : new Date());
+    if (PARAMS.get('period') && !PARAMS.get('date')) state.startPeriod = state.period;
     if (PARAMS.get('theme')) state.settings.theme = PARAMS.get('theme');
     if (PARAMS.get('price')) { const pr = Number(PARAMS.get('price')); state.settings.supplier = { all: { ap: pr < 2 ? pr * 100 : pr, gp: Number(PARAMS.get('fee') || 3.9) }, meters: {} }; }
     if (PARAMS.get('remind')) state.settings.contract = { supplier: 'Musterstrom GmbH', kind: 'rabatt', end: PARAMS.get('remind'), days: 30 };

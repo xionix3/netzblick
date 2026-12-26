@@ -2,7 +2,7 @@
 // Gemeinsam für die Übersicht (Verbrauch) und die Seite „Kosten“.
 import { h } from './ui.js';
 import { euro, num, kw } from './format.js';
-import { STAND, POWER_TARIFF, VAT } from './netzdaten.js';
+import { STAND, POWER_TARIFF, POWER_YEAR, GRID_NAME, LEVIES, VAT } from './netzdaten.js';
 import { SPOT_SOURCE } from './spot.js';
 
 /** Summe brutto: Energie (falls Lieferantenpreis) + Netz + Steuern und Abgaben */
@@ -12,7 +12,7 @@ export const costTotal = (c) => (c.supplier ? c.supplier.total : 0) + c.gridGros
 export function costParts(c, T) {
   return [
     c.supplier ? { id: 'energy', name: 'Energie (Lieferant)', value: c.supplier.total, color: T.s[0] } : null,
-    { id: 'grid', name: 'Netz Burgenland', value: c.gridGross, color: T.s[1] },
+    { id: 'grid', name: GRID_NAME, value: c.gridGross, color: T.s[1] },
     { id: 'levies', name: 'Steuern und Abgaben', value: c.leviesGross, color: T.s[2] },
   ].filter(Boolean);
 }
@@ -40,7 +40,7 @@ export function costTable(c, T, { apSub = null, meters = 1 } = {}) {
     }
     if (c.supplier.base) rows.push(row(c.supplier.dynamic ? 'Grundgebühr' : 'Grundpreis', c.supplier.base, null));
   }
-  rows.push(head('Netz Burgenland', c.gridGross, T.s[1]));
+  rows.push(head(GRID_NAME, c.gridGross, T.s[1]));
   const lowParts = [];
   if (c.snapKwh > 0) lowParts.push(`${num(c.snapKwh, 0)} kWh im Sommer-Niedertarif`);
   if (c.winapKwh > 0) lowParts.push(`${num(c.winapKwh, 0)} kWh im Winter-Niedertarif`);
@@ -51,16 +51,27 @@ export function costTable(c, T, { apSub = null, meters = 1 } = {}) {
   if (c.grid.loss) rows.push(row('Netzverlust', c.grid.loss * vat, null));
   rows.push(head('Steuern und Abgaben', c.leviesGross, T.s[2]));
   rows.push(row('Elektrizitätsabgabe', c.levies.eAbgabe * vat, null));
-  if (c.levies.pauschale) rows.push(row('Erneuerbaren-Förderpauschale', c.levies.pauschale * vat, null));
-  rows.push(row('Erneuerbaren-Förderbeitrag', c.levies.beitrag * vat, null));
+  // 2027 ausgesetzt: ganz ohne Betrag eine gemeinsame Zeile, bei gemischten Zeiträumen steht die Erklärung in den Hinweisen
+  if (!c.levies.pauschale && !c.levies.beitrag && [...c.years].some(leviesSuspended)) rows.push(row('Förderpauschale und Förderbeitrag', 0, `${[...c.years].filter(leviesSuspended).join(', ')} ausgesetzt`));
+  else {
+    if (c.levies.pauschale) rows.push(row('Erneuerbaren-Förderpauschale', c.levies.pauschale * vat, null));
+    rows.push(row('Erneuerbaren-Förderbeitrag', c.levies.beitrag * vat, null));
+  }
   rows.push(h('tr', { class: 'cost-total' }, h('th', { scope: 'row', text: c.supplier ? 'Summe' : 'Summe ohne Energie' }), h('td', { class: 'num', text: euro(costTotal(c)) })));
   return h('table', { class: 'tbl tbl--costs' }, h('tbody', {}, ...rows));
 }
 
+/** Werden Förderpauschale und Förderbeitrag in diesem Jahr nicht eingehoben? */
+const leviesSuspended = (y) => !!(LEVIES[y] && LEVIES[y].suspended);
+
 /** Hinweise zur Rechnung */
 export function costNotes(c, { filtered = false, community = false, spotError = null } = {}) {
-  const years = [...c.years].sort().join(', ');
-  const notes = [`Alle Beträge inklusive 20 % USt (${euro(c.vat)} auf Netz und Abgaben). Netzpreise laut Preisblatt von Netz Burgenland ${years}, Stand ${STAND}.`];
+  const years = [...c.years].sort();
+  // Preise des neuen Systems ab POWER_YEAR sind noch nicht verordnet; dazu gibt es unten einen eigenen Hinweis
+  const fixed = years.filter((y) => y < POWER_YEAR);
+  const notes = [`Alle Beträge inklusive 20 % USt (${euro(c.vat)} auf Netz und Abgaben).${fixed.length ? ` Netzpreise ${fixed.join(', ')} laut Verordnung der E-Control, Stand ${STAND}.` : ''}`];
+  const off = years.filter(leviesSuspended);
+  if (off.length) notes.push(`Im Jahr ${off.join(', ')} entfallen Erneuerbaren-Förderpauschale und -Förderbeitrag, dafür gilt wieder die volle Elektrizitätsabgabe von 1,5 Cent je kWh (netto).`);
   const sp = c.supplier;
   if (sp && sp.dynamic) {
     notes.push(`Dynamischer Tarif: Börsenpreis EPEX Spot AT plus dein Aufschlag. Börsenpreise: ${SPOT_SOURCE.label}.`);
@@ -74,8 +85,8 @@ export function costNotes(c, { filtered = false, community = false, spotError = 
   if (c.snapUnknown) notes.push('Den Sommer-Niedertarif (April bis September, 10–16 Uhr) kann Netzblick nur mit Viertelstundenwerten rechnen; wo sie fehlen, gilt der normale Arbeitspreis.');
   if (c.winapUnknown) notes.push('Den Winter-Niedertarif (ab Oktober 2027, 23–5 Uhr) rechnet Netzblick nur mit Viertelstundenwerten.');
   if (c.draft) notes.push(POWER_TARIFF.early
-    ? `Netzpreise 2027 laut Verordnung der E-Control, ab ${POWER_TARIFF.fromText} mit Leistungspreis. Steuern und Abgaben für 2027 noch mit den Werten von 2026.`
-    : 'Netzpreise 2027 laut Verordnung der E-Control, Steuern und Abgaben für 2027 noch mit den Werten von 2026. Ab Jänner 2028 mit Leistungspreis: Diese Preise sind noch nicht verordnet, Netzblick rechnet bis dahin mit dem Entwurf vom Oktober 2026.');
+    ? `Die Netzpreise für ${POWER_YEAR} sind noch nicht verordnet, Netzblick rechnet bis dahin mit den Preisen von ${POWER_YEAR - 1}.`
+    : `Ab ${POWER_TARIFF.fromText} mit Leistungspreis: Diese Preise sind noch nicht verordnet, Netzblick rechnet bis dahin mit dem Entwurf vom Oktober 2026.`);
   if (c.peakUnknown) notes.push('Für einen Monat fehlt die höchste Viertelstunde, dieser Leistungspreis ist nicht enthalten.');
   if (c.approx) notes.push('Für Zeiträume ohne eigenes Preisblatt verwendet Netzblick die nächstgelegenen bekannten Preise.');
   if (community) notes.push('Strom aus deiner Energiegemeinschaft rechnet die Gemeinschaft ab. Die Portale liefern den Anteil nicht, darum zählt hier aller Strom als Netzbezug.');

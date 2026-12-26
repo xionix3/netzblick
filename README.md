@@ -13,9 +13,12 @@
 
 </div>
 
-**Netzblick** zeigt deine Smart-Meter-Daten von Netz Burgenland übersichtlich auf Handy, Tablet und Computer: Verbrauch in Viertelstunden, Tagen, Monaten und Jahren, deine Leistungsspitzen für den Leistungspreis ab 2028, was dich der Strom kostet, deine Anlagen, Abrechnungen und Energiegemeinschaften. Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide.
+**Netzblick** zeigt deine Smart-Meter-Daten übersichtlich auf Handy, Tablet und Computer: Verbrauch in Viertelstunden, Tagen, Monaten und Jahren, deine Leistungsspitzen für den neuen Leistungspreis und was dich der Strom kostet. Es funktioniert mit allen Stromnetzen in Österreich:
 
-> Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland. Es nutzt dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
+- **Netz Burgenland:** Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide und zeigt auch deine Anlagen, Abrechnungen und Energiegemeinschaften.
+- **Alle anderen Netzbetreiber:** Du lädst die CSV-Datei aus dem Portal deines Netzbetreibers und öffnest sie in Netzblick. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
+
+> Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland oder einem anderen Netzbetreiber. Bei Netz Burgenland nutzt es dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
 
 ## Inhalt
 
@@ -82,14 +85,14 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | **Mehrere Zählpunkte** | Beliebig kombinierbar, in der Legende ein- und ausblenden. Ohne eigenen Namen heißt jeder Zählpunkt nach seiner Nummer. |
 | **Werte und Export** | Wertetabelle und CSV-Export (Excel-tauglich). Ersatz-, vorläufige und fehlende Werte sind markiert. |
 
-### Leistung (ab 2028)
+### Leistung
 
 | | |
 |---|---|
 | **Leistungsdiagramm** | Eigenes Diagramm direkt unter dem Verbrauch: mittlere Leistung jeder Viertelstunde in kW, auch für einen ganzen Monat. Im Jahr und Gesamt die höchste Viertelstunde je Monat. |
-| **10-kW-Linie** | Oben rechts im Diagramm ein- und ausblendbar. Ab Jänner 2028 kostet der Anteil der Monatsspitze über 10 kW mehr. Die höchste Spitze ist markiert, darunter steht je Zählpunkt, wie oft sie über 10 kW lag. |
-| **Seite „Leistung“** | Monatsspitzen der letzten 13 Monate je Zählpunkt, Monate über 10 kW, Spitze im laufenden Monat, Leistungspreis pro Jahr, Netzkosten 2026 gegen ab 2028, Tipps. |
-| **Grundlage** | Entwurf der Tarifverordnung 2027 der E-Control (29.10.2026), Netzbereich Burgenland. Laut Verordnungsentwurf vom 19.11.2026 stellt Netz Burgenland am 1. Jänner 2028 um; 2027 gilt noch eine Pauschale (82,80 € netto im Jahr, Messentgelt inklusive). Die Preise für 2028 sind noch nicht verordnet, Netzblick rechnet bis dahin mit denen aus dem Entwurf. |
+| **10-kW-Linie** | Oben rechts im Diagramm ein- und ausblendbar. Mit dem Leistungspreis (meist ab Jänner 2028) kostet der Anteil der Monatsspitze über 10 kW mehr. Die höchste Spitze ist markiert, darunter steht je Zählpunkt, wie oft sie über 10 kW lag. |
+| **Seite „Leistung“** | Monatsspitzen der letzten 13 Monate je Zählpunkt, Monate über 10 kW, Spitze im laufenden Monat, Leistungspreis pro Jahr, Netzkosten mit Pauschale gegen Leistungspreis, flexible Entnahme, Tipps. |
+| **Grundlage** | Tarifverordnung 2027 der E-Control ([BGBl. II Nr. 381/2026](https://www.ris.bka.gv.at/eli/bgbl/II/2026/381)) und Umstellungstermine je Netzbereich ([BGBl. II Nr. 372/2026](https://www.ris.bka.gv.at/eli/bgbl/II/2026/372)): Kärnten und Klagenfurt stellen am 1. Juli 2027 um, Salzburg am 1. Oktober 2027, Kleinwalsertal am 1. Juli 2028, alle anderen am 1. Jänner 2028. Bis dahin gilt eine Pauschale (2027: 82,80 € netto im Jahr, Messentgelt inklusive). Die Preise für 2028 sind noch nicht verordnet, Netzblick rechnet bis dahin mit denen aus dem Entwurf vom Oktober 2026. |
 
 ### Börsenpreis
 
@@ -113,8 +116,8 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | **Widget** | Android-Startbildschirm: Verbrauch gestern und im Monat, höchste Viertelstunde. |
 | **Einspeisung** | Eigener Menüpunkt. Mit PV-Anlage: Einspeisetarif fest, nach Börsenpreis oder aus der Liste, ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. **Einspeisetarife im Vergleich:** OeMAG-Marktpreis und die Tarife der Abnehmer (Burgenland Energie, Wien Energie, EVN, Energie AG, Energie Steiermark, aWATTar, Salzburg AG, LINZ AG, vkw) mit ihrer Preisformel und deinen Viertelstundenwerten der letzten 12 Monate durchgerechnet, gefiltert nach Netzgebiet und „ohne Stromvertrag“; Marktwerte (OeMAG, Referenzmarktwert PV, ÖSPI) mit Verlauf. Ohne PV-Anlage: Liste mit aktuellen Preisen. Abgabe an die Energiegemeinschaft folgt mit dem EDA-Portal. |
 | **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
-| **Netzkosten** | Rechnet Netzblick selbst nach dem Preisblatt von Netz Burgenland, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. 2027 mit Übergangspauschale, ab 2028 mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt aus dem Kundenportal. |
-| **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag, 20 % USt. |
+| **Netzkosten** | Rechnet Netzblick selbst nach den verordneten Netzpreisen deines Netzbereichs, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. Bis zur Umstellung mit Pauschale, danach mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt bei Netz Burgenland aus dem Kundenportal, importierte Dateien rechnet Netzblick mit dem Haushaltstarif. |
+| **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag (beide 2027 ausgesetzt), 20 % USt. |
 | **Kostenaufstellung** | In der Übersicht mit Anteilen; Kosten pro Tag und Hochrechnung auf den Zeitraum. „Was dich ein Jahr kostet“ aus den letzten 12 Monaten. |
 | **Seite „Kosten“** | Letzte 12 Monate oder ein Jahr: Summe und Anteile, Kosten je kWh, pro Monat und pro Tag, Diagramm Monat für Monat (Energie, Netz, Abgaben), Kosten je Zählpunkt, vollständige Aufstellung, Tabelle aller Monate als CSV. Gerechnet aus Viertelstundenwerten, die Niedertarife also genau. |
 | **Erinnerung** | Benachrichtigung und Hinweis, bevor Neukundenrabatt oder Vertragsbindung enden; Kalendereintrag; Link zum Tarifkalkulator der E-Control. |
@@ -122,7 +125,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 
 ### Netzbetreiber
 
-Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. Bei allen anderen Netzbetreibern startest du mit der **CSV-Datei aus dem Portal deines Netzbetreibers** (Datei-Import): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Die direkte Anmeldung bei weiteren Netzbetreibern ist in Arbeit. Dabei kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
+Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. Bei allen anderen Netzbetreibern startest du mit der **CSV-Datei aus dem Portal deines Netzbetreibers** (Datei-Import): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Die direkte Anmeldung bei weiteren Netzbetreibern ist in Arbeit. Dabei kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen direkt aus der App oder per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
 
 ### Netz Burgenland
 
@@ -139,14 +142,23 @@ Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind
 
 ## Installation
 
-**Android:** Netzblick gibt es im [**Google Play Store**](https://play.google.com/store/apps/details?id=at.xionix.netzblick). Derzeit läuft noch der geschlossene Test; bis zur Freigabe für alle kommen nur eingetragene Tester an die App. Updates kommen über den Play Store, Voraussetzung ist Android 7.0 oder neuer.
+| Gerät | Woher |
+|---|---|
+| **Android** 7.0 oder neuer | [Google Play Store](https://play.google.com/store/apps/details?id=at.xionix.netzblick) |
+| **Windows** 10/11 | [Microsoft Store](https://apps.microsoft.com/detail/9P6CZRPD1Z5X) oder Download, siehe [Desktop-Programm](#desktop-programm) |
+| **macOS** und **Linux** | Download, siehe [Desktop-Programm](#desktop-programm) |
+| **iPhone und iPad** | Eingereicht, Apple prüft die App noch |
 
-Nach dem Start mit Benutzername (oder E-Mail-Adresse) und Passwort deines Netz-Burgenland-Zugangs anmelden. Hast du im Kundenportal ein anderes Konto, klapp „Andere Zugangsdaten für das Kundenportal?“ auf.
-Noch keinen Zugang? Registrieren kannst du dich unter [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/). Zum Ausprobieren gibt es auf der Anmeldeseite **„Demo mit Beispieldaten ansehen“**.
+Beim ersten Start wählst du deinen Netzbetreiber.
+
+- **Netz Burgenland:** mit Benutzername (oder E-Mail-Adresse) und Passwort deines Portal-Zugangs anmelden. Hast du im Kundenportal ein anderes Konto, klapp „Andere Zugangsdaten für das Kundenportal?“ auf. Noch keinen Zugang? Registrieren kannst du dich unter [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
+- **Alle anderen:** CSV-Datei mit deinen Verbrauchswerten aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen.
+
+Zum Ausprobieren gibt es **„Demo mit Beispieldaten ansehen“**.
 
 ## Desktop-Programm
 
-Netzblick gibt es auch für **Windows, macOS und Linux**, mit denselben Funktionen wie die App. Wie am Handy gehen die Anfragen direkt von deinem Computer an Netz Burgenland, ohne fremden Server dazwischen.
+Netzblick gibt es auch für **Windows, macOS und Linux**, mit denselben Funktionen wie die App. Wie am Handy gehen die Anfragen direkt von deinem Computer an das Portal, ohne fremden Server dazwischen.
 
 Unter [**Releases**](https://github.com/xionix3/netzblick/releases) die passende Datei herunterladen:
 
@@ -202,23 +214,25 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 | **Hochrechnung** | Ø pro Tag × Tage des ganzen Zeitraums; ab 1 Tag Daten (Woche), 3 Tagen (Monat) bzw. 14 Tagen (Jahr). |
 | **Ø pro Tag** | Verbrauch ÷ Tage mit Messwerten; angebrochene Tage zählen anteilig. |
 | **Spitzenleistung** | Höchster Viertelstundenwert × 4 = mittlere Leistung in kW in dieser Viertelstunde. Bei mehreren Zählpunkten der höchste einzelne. |
-| **Leistungspreis (ab 2028)** | Je Zählpunkt und Monat die höchste Viertelstunde, auf zwei Kommastellen gerundet: bis 10 kW × 3,40 €, Anteil darüber × 5,10 € (netto, Entwurf). Beispiel 12 kW: 10 × 3,40 + 2 × 5,10 = 44,20 € netto im Monat. Unterbrechbare Zählpunkte zahlen keinen. |
+| **Leistungspreis** | Je Zählpunkt und Monat die höchste Viertelstunde, auf zwei Kommastellen gerundet. Netz Burgenland ab 2028: bis 10 kW × 3,40 €, Anteil darüber × 5,10 € (netto, Entwurf). Beispiel 12 kW: 10 × 3,40 + 2 × 5,10 = 44,20 € netto im Monat. Unterbrechbare Zählpunkte zahlen keinen. |
 | **Grundlast** | 10-%-Wert der Viertelstundenleistung: was praktisch immer läuft. Ein guter Ansatzpunkt zum Sparen. Mit PV-Anlage nur aus den Nachtstunden von 0 bis 5 Uhr, weil tagsüber die Sonne den Verbrauch deckt; die Stunden lassen sich auf der Seite Sparen selbst wählen. |
 | **Nachts 22–6 Uhr** | Anteil des Verbrauchs zwischen 22 und 6 Uhr. |
-| **Kosten** | **Lieferant:** kWh × Arbeitspreis (im 1. Jahr mit Neukundenrabatt) + Grundpreis anteilig (brutto; exkl. USt eingegebene Preise rechnet Netzblick um). **Netz Burgenland** (Netzebene 7, netto + 20 % USt): kWh × Netznutzung, Viertelstunden von April bis September zwischen 10 und 16 Uhr zum Sommer-Niedertarif, dazu Pauschale pro Jahr und Messentgelt pro Monat anteilig. **Abgaben:** Elektrizitätsabgabe je kWh, Erneuerbaren-Förderpauschale pro Jahr, Erneuerbaren-Förderbeitrag pro Jahr und je kWh. Preise in [`src/netzdaten.js`](src/netzdaten.js). Eine Schätzung, maßgeblich ist deine Rechnung. |
-| **Abrechnungsjahr** | Verbrauch seit Ende der letzten Abrechnung × (Verbrauch der 12 Monate davor ÷ dieselbe Zeitspanne vor einem Jahr). So zählt der Winter mehr als der Sommer. Ab 14 Tagen. |
+| **Kosten** | **Lieferant:** kWh × Arbeitspreis (im 1. Jahr mit Neukundenrabatt) + Grundpreis anteilig (brutto; exkl. USt eingegebene Preise rechnet Netzblick um). **Netz** (Netzebene 7, netto + 20 % USt): kWh × Netznutzung, Viertelstunden von April bis September zwischen 10 und 16 Uhr zum Sommer-Niedertarif, dazu Pauschale pro Jahr anteilig (bis 2026 auch Messentgelt pro Monat). **Abgaben:** Elektrizitätsabgabe je kWh, Erneuerbaren-Förderpauschale pro Jahr, Erneuerbaren-Förderbeitrag pro Jahr und je kWh. Preise in [`src/netzdaten.js`](src/netzdaten.js). Eine Schätzung, maßgeblich ist deine Rechnung. |
+| **Abrechnungsjahr** | Verbrauch seit Ende der letzten Abrechnung × (Verbrauch der 12 Monate davor ÷ dieselbe Zeitspanne vor einem Jahr). So zählt der Winter mehr als der Sommer. Ab 14 Tagen. Die Kosten rechnet Netzblick Monat für Monat mit den Preisen, die dann gelten. |
 
 **Datenquellen:** Viertelstundenwerte (Register 1.8.0, ab Mitte 2023) und Tageswerte je Tarif (1.8.1/1.8.2, seit Einbau des Smart Meters); Netzblick nimmt automatisch die feinsten verfügbaren Daten. Messwerte kommen etwa einen Tag verzögert.
 **Statuscodes:** W = gemessen, E = Ersatzwert, V = vorläufig, F = fehlend, G = gestört, M = manuell. Alles außer „W“ wird blasser dargestellt bzw. in der Tabelle markiert.
 
 ## Datenschutz und Sicherheit
 
-- Netzblick spricht mit `smartmeter.netzburgenland.at` und `api.portal.netzburgenland.at` (HTTPS). Für die Seite „Börsenpreis“ und einen dynamischen Stromtarif kommen die öffentlichen Börsenpreise von `api.energy-charts.info` dazu, ohne Daten über dich. Kein eigener Server, keine Werbung, kein Tracking.
+- Bei Netz Burgenland spricht Netzblick mit `smartmeter.netzburgenland.at` und `api.portal.netzburgenland.at` (HTTPS). Importierte Dateien bleiben auf deinem Gerät.
+- Öffentliche Daten lädt Netzblick ohne Angaben über dich: Börsenpreise von `api.energy-charts.info`, Tarifliste von `raw.githubusercontent.com`, Sonnendaten von `re.jrc.ec.europa.eu`. Kein Server für deine Daten, keine Werbung, kein Tracking.
+- Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest.
 - Vom Kundenportal werden Daten nur **gelesen**.
 - **Zugangsdaten** werden nur bei „Angemeldet bleiben“ gespeichert, verschlüsselt mit AES-256-GCM; der Schlüssel liegt im Android Keystore.
 - **Messwerte** werden für die Offline-Anzeige zwischengespeichert. „Abmelden“ löscht Zugangsdaten und Zwischenspeicher.
 - Android-Backups sind aus. Berechtigungen: Internet, Benachrichtigungen (nur für die Erinnerung), Neustart-Empfang (damit eine geplante Erinnerung bleibt).
-- **Desktop-Programm:** Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund des Systems (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, unter Linux Secret Service wie GNOME-Schlüsselbund oder KWallet). Einmal am Tag fragt das Programm bei `api.github.com` nach einer neuen Version, ohne Daten über dich.
+- **Desktop-Programm:** Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund des Systems (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, unter Linux Secret Service wie GNOME-Schlüsselbund oder KWallet). Beim Start fragt das Programm bei GitHub nach einer neuen Version, ohne Daten über dich (im Microsoft Store und im Mac App Store aktualisiert der Store).
 
 Ausführlich in der [Datenschutzerklärung](DATENSCHUTZ.md).
 
@@ -292,7 +306,7 @@ netzblick/
 │   ├── api.js           Smart-Meter-API: Anmeldung, Messreihen, Spitzenleistung
 │   ├── kundenportal.js  Kundenportal: Profil, Zählpunkte, Energiegemeinschaften, Verträge, Abrechnung
 │   ├── model.js         Laden, Zwischenspeichern, Filtern, Kennzahlen, Aufteilung
-│   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis ab 2028
+│   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis
 │   ├── costview.js      Kostenaufstellung für Übersicht und Seite „Kosten“
 │   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts)
 │   ├── spotstats.js     Auswertung der Börsenpreise: Zeitfenster, Tagesverlauf, Teppich
@@ -352,8 +366,8 @@ flowchart LR
 
 Bei jedem Push laufen auf GitHub drei Stufen ([CI](.github/workflows/ci.yml)):
 
-1. **Unit-Tests** (`test/unit/`, 105 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Leistungspreis ab 2028 mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
-2. **Oberflächentest** (`test/e2e/smoke.mjs`, 44 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, einfache Ansicht, Hinweise aus, Einspeisung, Tooltip schließt, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
+1. **Unit-Tests** (`test/unit/`, rund 190 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Netzpreise aller Netzbereiche gegen die Verordnung, Leistungspreis mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
+2. **Oberflächentest** (`test/e2e/smoke.mjs`, rund 60 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, einfache Ansicht, Hinweise aus, Einspeisung, Tooltip schließt, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
 3. **Android-Build**: baut die Debug-APK.
 
 ## Releases
@@ -363,5 +377,5 @@ Neue Version: Eintrag in [CHANGELOG.md](CHANGELOG.md), Version in `package.json`
 ## Lizenz
 
 © 2026 geister-it, **alle Rechte vorbehalten** ([LICENSE](LICENSE)). Der Quellcode ist öffentlich, damit du nachprüfen kannst, was Netzblick tut; kopieren, weitergeben oder eigene Fassungen veröffentlichen ist ohne Zustimmung nicht erlaubt. Versionen bis 1.8.6 stehen weiterhin unter der MIT-Lizenz.
-Netzblick steht in keiner Verbindung zu Netz Burgenland oder VIVAVIS; genannte Namen gehören ihren Inhabern.
+Netzblick steht in keiner Verbindung zu Netz Burgenland, einem anderen Netzbetreiber oder VIVAVIS; genannte Namen gehören ihren Inhabern.
 Verwendet [Capacitor](https://capacitorjs.com) (MIT), [Tauri](https://tauri.app) (MIT/Apache-2.0), [Apache ECharts](https://echarts.apache.org) (Apache-2.0) und die Schrift [Barlow](https://github.com/jpt/barlow) (SIL OFL 1.1).

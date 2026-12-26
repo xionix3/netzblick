@@ -77,9 +77,12 @@ export function pvgisUrl({ lat, lon, angle, aspect, loss = 14 }) {
   return `https://${PVGIS_HOST}/api/v5_3/seriescalc?${Object.entries(q).map(([k, v]) => `${k}=${v}`).join('&')}`;
 }
 
+/** PVGIS fällt manchmal tagelang aus (zum Beispiel über Weihnachten 2026) und schickt dann eine Hinweisseite statt Daten */
+const PVGIS_DOWN = 'Die Sonnendaten kommen von PVGIS, einem Dienst der EU-Kommission. Er ist gerade nicht erreichbar, das kann auch ein paar Tage dauern. Versuch es später noch einmal.';
+
 /**
  * Stundenerträge für Region, Neigung und Ausrichtung laden (ein Jahr bleibt 180 Tage im Gerät).
- * http: platform.http; → Array[8760] kWh je kWp
+ * Antwortet PVGIS nicht, gelten ältere Werte vom Gerät weiter. http: platform.http; → Array[8760] kWh je kWp
  */
 export async function loadPvYield(http, { region, angle, orientation }) {
   const o = ORIENTATIONS.find((x) => x.id === orientation) || ORIENTATIONS[0];
@@ -87,18 +90,16 @@ export async function loadPvYield(http, { region, angle, orientation }) {
   for (const part of o.parts) {
     const key = `pvgis|${region.lat}|${region.lon}|${angle}|${part.aspect}`;
     const hit = cacheGet(key, 180 * 86400000);
-    let arr;
-    if (hit && hit.fresh && Array.isArray(hit.value) && hit.value.length === 8760) arr = hit.value;
-    else {
-      let res;
+    const known = hit && Array.isArray(hit.value) && hit.value.length === 8760 ? hit.value : null;
+    let arr = known && hit.fresh ? known : null;
+    if (!arr) {
       try {
-        res = await http({ method: 'GET', url: pvgisUrl({ lat: region.lat, lon: region.lon, angle, aspect: part.aspect }), headers: { Accept: 'application/json' } });
-      } catch {
-        throw new Error('PVGIS ist nicht erreichbar. Prüfe die Internetverbindung.');
-      }
-      if (res.status >= 400) throw new Error(`PVGIS hat mit Fehler ${res.status} geantwortet.`);
-      arr = parsePvgis(typeof res.data === 'string' ? JSON.parse(res.data) : res.data);
-      cachePut(key, arr);
+        const res = await http({ method: 'GET', url: pvgisUrl({ lat: region.lat, lon: region.lon, angle, aspect: part.aspect }), headers: { Accept: 'application/json' } });
+        if (res.status < 400) arr = parsePvgis(typeof res.data === 'string' ? JSON.parse(res.data) : res.data);
+      } catch { /* nicht erreichbar oder eine Hinweisseite statt Daten */ }
+      if (arr) cachePut(key, arr);
+      else if (known) arr = known;
+      else throw new Error(PVGIS_DOWN);
     }
     arr.forEach((v, i) => { total[i] += v * part.share; });
   }
