@@ -16,7 +16,7 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Geändert
 - **Texte für alle Netzbetreiber.** Mit importierter Datei stehen Name, Preise und Quellen deines Netzes da, nicht mehr die von Netz Burgenland.
 - **Leistung.** Verglichen wird mit der Pauschale des laufenden Jahres. Die Umstellungstermine je Netzbereich stehen jetzt im Bundesgesetzblatt (BGBl. II Nr. 372/2026), auch das Kleinwalsertal hat seinen eigenen Termin (1. Juli 2028).
-- **Besser lesbar und bedienbar.** Kräftigere Farben für Links und kleine Texte, größere Tippflächen. Menü und Fenster lassen sich ganz mit der Tastatur bedienen, Vorleseprogramme bekommen Überschriften und Bereiche genannt.
+- **Besser lesbar und bedienbar.** Kräftigere Farben für Links und kleine Texte, größere Tippflächen. Menü und Fenster lassen sich ganz mit der Tastatur bedienen, Vorleseprogramme bekommen Überschriften und Bereiche genannt. In den Diagrammen bleiben Beschriftungen auch am Rand und über Säulen lesbar.
 - **iPhone, iPad und Mac:** Dialoge des Systems erscheinen auf Deutsch.
 
 ## [1.21.2] – 2026-12-22

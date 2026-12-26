@@ -400,6 +400,21 @@ export function mainOption(T, cfg) {
   return option;
 }
 
+/** Heller Rand um Beschriftungen, die über Säulen oder Linien stehen können */
+const halo = (T) => ({ textBorderColor: T.surface, textBorderWidth: 3 });
+
+/**
+ * Marke für den höchsten ('max') oder niedrigsten ('min') Wert. Liegt er ganz am Rand des Diagramms,
+ * steht der Text nach innen, sonst wird er abgeschnitten. vals: Werte in der Reihenfolge der Achse
+ */
+export function extremeMark(type, vals, extra = {}) {
+  const sign = type === 'min' ? -1 : 1;
+  const i = vals.reduce((a, v, k) => (v != null && (a < 0 || v * sign > vals[a] * sign) ? k : a), -1);
+  const at = i >= 0 && vals.length > 1 ? i / (vals.length - 1) : 0.5;
+  const label = at > 0.97 ? { align: 'right', offset: [10, 0] } : at < 0.03 ? { align: 'left', offset: [8, 0] } : null;
+  return { type, ...extra, ...(label ? { label } : {}) };
+}
+
 /**
  * Leistungsansicht: Viertelstunden-Leistung (bucket 'quarter') oder Monatsspitzen (bucket 'month') in kW,
  * je Zählpunkt einzeln (der Leistungspreis gilt je Zählpunkt), mit Grenzlinie und markierter Spitze.
@@ -421,8 +436,8 @@ export function powerOption(T, cfg) {
         symbol: 'circle',
         symbolSize: 9,
         itemStyle: { color: s.color, borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 6, color: T.ink, fontFamily: T.font, fontSize: 12, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} kW` },
-        data: si === top ? [{ type: 'max' }] : [],
+        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 12, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} kW` },
+        data: si !== top ? [] : [months ? { type: 'max' } : extremeMark('max', s.data.map((p) => p.v))],
         animation: false,
       },
     };
@@ -450,12 +465,16 @@ export function powerOption(T, cfg) {
     };
   });
   if (limit != null && out.length) {
+    // Beschriftung auf die Seite, auf der nichts über die Linie ragt; sonst hält der Rand sie lesbar
+    const n = axis.length, edge = Math.ceil(n * 0.12);
+    const over = (from, to) => series.some((s) => s.data.slice(from, to).some((p) => p.v != null && p.v > limit));
+    const left = over(n - edge, n) && !over(0, edge);
     out[0].markLine = {
       silent: true,
       symbol: 'none',
       animation: false,
       lineStyle: { color: T.ink2, width: 1.5, type: [6, 4] },
-      label: { show: true, position: 'insideEndTop', color: T.ink2, fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: `${num(limit, 0)} kW` },
+      label: { show: true, position: left ? 'insideStartTop' : 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: `${num(limit, 0)} kW` },
       data: [{ yAxis: limit }],
     };
   }
@@ -548,14 +567,14 @@ export function spotOption(T, cfg) {
       markPoint: {
         symbol: 'circle', symbolSize: 8,
         itemStyle: { color: T.s[0], borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 6, color: T.ink, fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
-        data: [{ type: 'min' }, { type: 'max' }],
+        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
+        data: ['min', 'max'].map((t) => extremeMark(t, pts.map((p) => p.v))),
         animation: false,
       },
       markLine: nowIdx >= 0 ? {
         silent: true, symbol: 'none', animation: false,
         lineStyle: { color: T.ink2, width: 1.5, type: [4, 3] },
-        label: { show: true, position: 'insideEndTop', color: T.ink2, fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' },
+        label: { show: true, position: 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' },
         data: [{ xAxis: nowIdx }],
       } : undefined,
     }],
@@ -621,15 +640,15 @@ export function spotDayOption(T, cfg) {
       markPoint: {
         symbol: 'circle', symbolSize: 7,
         itemStyle: { color: T.ink, borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 5, color: T.ink, fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
-        data: [{ type: 'min', valueDim: 'y' }, { type: 'max', valueDim: 'y' }],
+        label: { show: true, position: 'top', distance: 5, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
+        data: ['min', 'max'].map((t) => extremeMark(t, pts.map((p) => p.v), { valueDim: 'y' })),
         animation: false,
       },
       markLine: {
         silent: true, symbol: 'none', animation: false,
         data: [
-          { yAxis: scale.mid, lineStyle: { color: T.ink2, width: 1, type: [2, 3] }, label: { show: true, position: 'insideStartTop', color: T.ink2, fontFamily: T.font, fontSize: 11, formatter: `Ø ${num(scale.mid, 1)}` } },
-          ...(nowIdx >= 0 ? [{ xAxis: nowIdx, lineStyle: { color: T.ink, width: 1.5, type: [4, 3] }, label: { show: true, position: 'insideEndTop', color: T.ink, fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' } }] : []),
+          { yAxis: scale.mid, lineStyle: { color: T.ink2, width: 1, type: [2, 3] }, label: { show: true, position: 'insideStartTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, formatter: `Ø ${num(scale.mid, 1)}` } },
+          ...(nowIdx >= 0 ? [{ xAxis: nowIdx, lineStyle: { color: T.ink, width: 1.5, type: [4, 3] }, label: { show: true, position: 'insideEndTop', color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' } }] : []),
         ],
       },
     }],

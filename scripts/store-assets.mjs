@@ -61,7 +61,7 @@ await render(`<div style="width:1024px;height:500px;background:#142231;position:
 </div>`, 1024, 500, 'feature-graphic.png');
 
 // Handy-Screenshots 1080 × 1920 (9:16) und Tablet 1920 × 1080 (16:9) aus dem Demo-Modus
-const PHONE = { width: 360, height: 640, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+const PHONE = { width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
 const TABLET = { width: 1280, height: 720, deviceScaleFactor: 1.5, isMobile: false, hasTouch: true };
 const M = 'AT0090000000000000000000000012345';
 // Apple (App Store Connect): STORE=apple → docs/store/apple, iPhone 6,3 Zoll 1206 × 2622 und iPad 13 Zoll 2064 × 2752
