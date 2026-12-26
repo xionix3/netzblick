@@ -117,7 +117,7 @@ All images show demo mode with made-up sample data.
 | **PV calculator** | Is solar or a battery worth it? Your own consumption with PVGIS solar data (EU, 2020–2023 average) for your region: yield, self-consumption, self-sufficiency, payback; with an existing system, a battery from your real feed-in. |
 | **Widget** | Android home screen: consumption yesterday and this month, highest quarter hour. |
 | **Feed-in** | Its own menu item. With a PV system: feed-in tariff fixed or based on the exchange price (share and deduction), also with periods. Revenue in the overview and for the last 12 months. What you give to your energy community follows with the EDA portal. |
-| **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur/SMARD, CC BY 4.0. |
+| **Exchange price today and tomorrow** | With a dynamic tariff: your energy price now, on average, and the cheapest two hours today and tomorrow, as a chart. Exchange prices from Energy-Charts (Fraunhofer ISE), during an outage directly from SMARD.de, data Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Grid costs** | Calculated from the regulated grid prices of your grid area, including the summer low tariff (1 April to 30 September, 10 am–4 pm) taken from the quarter-hour values. With the flat fee until the switch, then with the power price from the monthly peak; winter low tariff from October 2027 (11 pm–5 am). For Netz Burgenland the customer portal tells whether a meter is on the household or the interruptible tariff; imported files use the household tariff. |
 | **Taxes and levies** | Electricity tax, renewable energy flat fee and renewable energy contribution (both suspended for 2027), 20 % VAT. |
 | **Cost breakdown** | In the overview with shares; cost per day and forecast for the period. "What a year costs you" based on the last 12 months. |
@@ -214,7 +214,7 @@ Download the right file from [**Releases**](https://github.com/xionix3/netzblick
 ## Privacy and security
 
 - For Netz Burgenland, Netzblick talks to `smartmeter.netzburgenland.at` and `api.portal.netzburgenland.at` (HTTPS). Imported files stay on your device.
-- Public data is fetched without anything about you: exchange prices from `api.energy-charts.info`, the tariff list from `raw.githubusercontent.com`, solar data from `re.jrc.ec.europa.eu`. No server for your data, no ads, no tracking.
+- Public data is fetched without anything about you: exchange prices from `api.energy-charts.info` (during an outage from `www.smard.de`), the tariff list from `raw.githubusercontent.com`, solar data from `re.jrc.ec.europa.eu`. No server for your data, no ads, no tracking.
 - Feedback and reports (“Portal erkunden”, structure of a file) are only sent when you send them yourself.
 - Data from the customer portal is **read only**.
 - **Credentials** are stored only with "Angemeldet bleiben" (stay signed in), encrypted with AES-256-GCM; the key lives in the Android Keystore.
@@ -291,7 +291,7 @@ netzblick/
 │   ├── model.js         loading, caching, filters, figures, breakdowns
 │   ├── costs.js         cost model: supplier, grid, levies, low tariffs, power price from 2028
 │   ├── costview.js      cost breakdown for the overview and the costs page
-│   ├── spot.js          EPEX Spot exchange prices for Austria and neighbours (Energy-Charts)
+│   ├── spot.js          EPEX Spot exchange prices for Austria and neighbours (Energy-Charts, fallback SMARD)
 │   ├── spotstats.js     exchange price analysis: time windows, typical day, carpet
 │   ├── spotpage.js      "Börsenpreis" page
 │   ├── netzdaten.js     grid prices, levies, outage and contact data (with sources)

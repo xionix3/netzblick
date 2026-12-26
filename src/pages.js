@@ -11,7 +11,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { billingYearStatus, consumptionFor } from './billing.js';
 import { yearCost, flatGridYear, meterCost, sumCosts, supplierFor, supplierPeriods, forYear, gridAt, monthKey, powerCharge, powerChargeYear, flexEstimate, tariffClassOf, zonesAt } from './costs.js';
 import { GRID, GRID_NAME, LEVIES, METERING, VAT, STAND, PRICE_SOURCES, TARIFF_CALCULATOR, OUTAGE, CONTACT, POWER_TARIFF, POWER_YEAR, DYNAMIC_PROVIDERS, PRIVACY_URL, OFFICIAL_SOURCES, sourcesHere, GOV_DISCLAIMER, ecTypeLabel, DONATE, FLEX } from './netzdaten.js';
-import { dynamicPrice, SPOT_SOURCE } from './spot.js';
+import { dynamicPrice, spotSource } from './spot.js';
 import { currentFactor } from './kundenportal.js';
 import { reminderIcs, reminderTime } from './reminder.js';
 import { openCatalogPicker } from './tariffpicker.js';
@@ -450,7 +450,7 @@ export function renderInfo(body, ctx) {
         ? ['Messwerte: aus der Datei, die du aus dem Portal deines Netzbetreibers geladen hast. Sie bleibt auf diesem Gerät.']
         : ['Messwerte und Zählerstände: Smart-Meter-Portal von Netz Burgenland (smartmeter.netzburgenland.at)',
           'Anlagen, Verträge und Abrechnungen: Kundenportal von Netz Burgenland (portal.netzburgenland.at)']),
-      'Börsenpreise: Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur | SMARD.de, CC BY 4.0',
+      'Börsenpreise: Energy-Charts (Fraunhofer ISE), bei einem Ausfall direkt SMARD.de. Daten: Bundesnetzagentur | SMARD.de, CC BY 4.0',
     )),
     section('Datenschutz', null, list(
       ...(ctx.state.imported
@@ -897,7 +897,7 @@ export function renderTariff(body, ctx) {
   /* ---- 1b) Börsenpreis heute und morgen (nur bei dynamischem Tarif) */
   const dynSup = supplierFor(s, (state.mps[0] || {}).id);
   if (all.kind === 'dynamic' && dynSup && dynSup.kind === 'dynamic') {
-    const spotBox = h('div', {}, h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Börsenpreise …'));
+    const spotBox = h('div', {});
     body.append(section('Dein Strompreis heute und morgen', `Energiepreis mit deinem Aufschlag, brutto, je ${dynSup.interval === 60 ? 'Stunde' : 'Viertelstunde'}. Ohne Netzkosten und Abgaben.`, spotBox));
     renderSpotToday(spotBox, dynSup, ctx);
   }
@@ -1077,12 +1077,19 @@ async function renderSpotToday(box, sup, ctx) {
   const now = new Date();
   const today = startOfDay(now);
   const tomorrow = addDays(today, 1);
+  box.textContent = '';
+  box.append(h('p', { class: 'hint' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), ' Lade Börsenpreise …'));
   await ctx.ensureSpot(today, addDays(today, 2));
   if (!box.isConnected) return;
   box.textContent = '';
   const raw = state.spot ? state.spot.series(today, addDays(today, 2)).filter((x) => x.p != null) : [];
   if (!raw.length) {
     box.append(h('p', { class: 'empty', text: state.spotError ? state.spotError.message : 'Für heute gibt es noch keine Börsenpreise.' }));
+    if (state.spotError) {
+      box.append(h('div', { class: 'btn-row' }, h('button', {
+        class: 'btn btn--small', type: 'button', onclick: () => { state.spot.retry(); renderSpotToday(box, sup, ctx); },
+      }, 'Erneut versuchen')));
+    }
     return;
   }
   // Preisraster des Tarifs: Stundenmittel oder Viertelstunden
@@ -1123,7 +1130,7 @@ async function renderSpotToday(box, sup, ctx) {
       kpiTile('Günstigste 2 Stunden heute', rest.length >= 2 ? win(cheapest(rest)).split(',')[0] : '–', rest.length >= 2 ? `ab jetzt, ${win(cheapest(rest)).split(', ')[1]}` : 'heute nichts mehr'),
       kpiTile('Morgen', tom.length ? ct(avg(tom)) : 'ab etwa 13 Uhr', tom.length ? `günstigste 2 Stunden ${win(cheapest(tom))}` : 'werden die Preise veröffentlicht')),
     chart,
-    h('p', { class: 'note', text: `Börsenpreis EPEX Spot Österreich + ${sup.pct ? `${num(sup.pct, 1)} % + ` : ''}${num(sup.ct, 2)} ct Aufschlag, inklusive USt. Quelle der Börsenpreise: ${SPOT_SOURCE.label}.` }),
+    h('p', { class: 'note', text: `Börsenpreis EPEX Spot Österreich + ${sup.pct ? `${num(sup.pct, 1)} % + ` : ''}${num(sup.ct, 2)} ct Aufschlag, inklusive USt. Quelle der Börsenpreise: ${spotSource(state.spot).label}.` }),
     h('div', { class: 'panel-actions' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => ctx.goto('spot') }, icon('spot'), 'Alle Börsenpreise')));
   const T = charts.tokens();
   charts.render(chart, charts.zoomable(charts.spotOption(T, { pts, step, now }), T, pts.length, { min: 96 }));
@@ -1294,7 +1301,7 @@ function renderCostResult(out, { r, months, per, ctx }) {
 
   /* ---- Aufstellung */
   const community = !!(ctx.state.kpData && ctx.state.kpData.pods.some((p) => p.communities && p.communities.some((x) => x.status === 'aktiv')));
-  const notes = costNotes(sum, { community, spotError: ctx.state.spotError });
+  const notes = costNotes(sum, { community, spotError: ctx.state.spotError, spotLabel: spotSource(ctx.state.spot).label });
   if (!anyCoarse) notes.unshift('Gerechnet aus Viertelstundenwerten, die Niedertarife also genau.');
   out.append(section('Aufstellung', null, costTable(sum, T, { meters: per.length }), h('p', { class: 'note', text: notes.join(' ') })));
 

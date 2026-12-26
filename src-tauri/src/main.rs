@@ -24,6 +24,7 @@ const ALLOWED_HOSTS: &[&str] = &[
     "smartmeter.netzburgenland.at", // Smart-Meter-Portal
     "api.portal.netzburgenland.at", // Kundenportal
     "api.energy-charts.info",       // Börsenpreise
+    "www.smard.de",                 // Börsenpreise, wenn Energy-Charts ausfällt
     "re.jrc.ec.europa.eu",          // PVGIS (Sonnendaten für den PV-Rechner)
     "raw.githubusercontent.com",    // Tarifliste (Netzblick-Tarifcrawler)
     "api.github.com",               // Prüfung auf neue Versionen

@@ -27,7 +27,7 @@ import * as pages from './pages.js';
 import { renderSpotPage } from './spotpage.js';
 import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
-import { SpotStore } from './spot.js';
+import { SpotStore, spotSource } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
@@ -2416,7 +2416,7 @@ function renderCosts(d) {
   const total = costTotal(c);
   const sup = c.supplier ? supplierFor(state.settings, (d.per[0] || {}).mp?.id) : null;
   const community = !!(state.kpData && state.kpData.pods.some((p) => p.communities && p.communities.some((x) => x.status === 'aktiv')));
-  const notes = costNotes(c, { filtered: !!c.filtered, community, spotError: state.spotError });
+  const notes = costNotes(c, { filtered: !!c.filtered, community, spotError: state.spotError, spotLabel: spotSource(state.spot).label });
 
   panel.append(...[
     h('div', { class: 'panel-head' }, h('h2', { text: 'Kosten' }),

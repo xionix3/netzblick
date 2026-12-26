@@ -2,7 +2,8 @@
 import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SpotStore, parseSpot, dynamicPrice, SPOT_URL, ZONES } from '../../src/spot.js';
+import { readFileSync } from 'node:fs';
+import { SpotStore, parseSpot, smardMonth, spotSource, dynamicPrice, SPOT_URL, SMARD_URL, SPOT_SOURCE, SMARD_SOURCE, ZONES } from '../../src/spot.js';
 import { meterCost, supplierFor, sumCosts, yearCost, anyDynamic } from '../../src/costs.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -61,13 +62,165 @@ test('Börsenpreise: eine Abfrage für alle fehlenden Monate, dann aus dem Speic
   assert.equal(calls.length, 1);
 });
 
-test('Börsenpreise: Störung beim Dienst wird verständlich gemeldet, ohne Dauerabfragen', async () => {
+/**
+ * SMARD.de nachgebaut: je Woche eine Datei ab Montag 0 Uhr, Viertelstunden und Stunden getrennt, Preis in EUR/MWh = f(t).
+ * known: so weit sind die Preise veröffentlicht; broken: Montage, deren Datei fehlt
+ */
+function fakeSmard({ f = (d) => 100 + d.getHours(), known = new Date(2027, 11, 31), broken = [] } = {}) {
+  const calls = [];
+  const mondays = [];
+  for (let d = new Date(2018, 9, 1); d < known; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) mondays.push(d.getTime());
+  const answer = (url) => {
+    calls.push(url.slice(SMARD_URL.length + 1));
+    const [, nr, name] = /\/(\d+)\/AT\/(\w+)\.json$/.exec(url);
+    const index = /^index_(quarterhour|hour)$/.exec(name);
+    if (index) return { status: 200, data: { timestamps: mondays } };
+    const [, n2, res, monday] = /^(\d+)_AT_(quarterhour|hour)_(\d+)$/.exec(name);
+    assert.equal(n2, nr);
+    assert.ok(mondays.includes(Number(monday)), `keine Woche ab ${monday}`);
+    if (broken.includes(Number(monday))) return { status: 404, data: '' };
+    const from = new Date(Number(monday));
+    const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 7).getTime();
+    const series = [];
+    for (let t = from.getTime(); t < to; t += res === 'hour' ? 3600000 : 900000) series.push([t, t < known.getTime() ? f(new Date(t)) : null]);
+    return { status: 200, data: { meta_data: { version: 1 }, series } };
+  };
+  return { answer, calls };
+}
+/** Energy-Charts antwortet mit charts(url), SMARD wie oben */
+function twoSources(charts, smard) {
+  const chartCalls = [];
+  const http = async ({ url }) => {
+    if (url.startsWith(SMARD_URL)) return smard.answer(url);
+    chartCalls.push(url);
+    return charts(url);
+  };
+  return { http, chartCalls };
+}
+const DOWN = () => ({ status: 503, data: '503 Service Unavailable' });
+
+test('Börsenpreise: Fällt Energy-Charts aus, kommen dieselben Preise von SMARD', async () => {
+  localStorage.clear();
+  const now = new Date(2026, 11, 26, 14);
+  const smard = fakeSmard({ known: new Date(2026, 11, 28) });
+  const { http, chartCalls } = twoSources(DOWN, smard);
+  const s = new SpotStore(http, { now: () => now });
+  assert.equal(spotSource(s), SPOT_SOURCE);
+  await s.ensure(new Date(2026, 10, 1), new Date(2026, 11, 28));
+  // gleiche Werte wie aus der Antwort von Energy-Charts
+  const own = parseSpot(fakeResponse(new Date(2026, 10, 1), new Date(2026, 11, 27), 900000, (d) => 100 + d.getHours()));
+  assert.deepEqual(s.read('2026-11').p, own['2026-11'].p);
+  assert.deepEqual(s.read('2026-12').p, own['2026-12'].p);
+  assert.equal(s.read('2026-11').start, own['2026-11'].start);
+  assert.equal(s.read('2026-11').full, true);
+  assert.equal(s.read('2026-12').full, false);
+  near(s.at(new Date(2026, 11, 27, 23, 45)), 12.3);
+  assert.equal(s.at(new Date(2026, 11, 28)), null); // noch nicht veröffentlicht
+  // Verzeichnis, dann jede Woche einmal: 26.10. bis 21.12.
+  assert.equal(smard.calls[0], '4170/AT/index_quarterhour.json');
+  assert.equal(smard.calls.length, 1 + 9);
+  assert.equal(new Set(smard.calls).size, smard.calls.length);
+  assert.equal(chartCalls.length, 1);
+  assert.equal(spotSource(s), SMARD_SOURCE);
+  // Nachbarland während des Ausfalls: gleich zu SMARD, ohne neuen Versuch bei Energy-Charts
+  const hu = new SpotStore(http, { now: () => now, bzn: 'HU', main: s });
+  await hu.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27));
+  near(hu.at(new Date(2026, 11, 26, 7)), 10.7);
+  assert.equal(smard.calls[10], '262/AT/index_quarterhour.json');
+  assert.equal(chartCalls.length, 1);
+  assert.equal(spotSource(hu), SMARD_SOURCE);
+  // nach zehn Minuten wieder Energy-Charts, wenn es antwortet
+  const back = fakeHttp();
+  s.http = back.http;
+  s.downUntil = Date.now() - 1;
+  await s.ensure(new Date(2026, 8, 1), new Date(2026, 9, 1));
+  assert.equal(back.calls.length, 1);
+  assert.equal(spotSource(s), SPOT_SOURCE);
+});
+
+test('Börsenpreise von SMARD: Stundenpreise vor Oktober 2025, Zeitumstellung, höchstens 14 Monate', async () => {
+  localStorage.clear();
+  const smard = fakeSmard();
+  const { http } = twoSources(DOWN, smard);
+  const s = new SpotStore(http, { now: () => new Date(2026, 11, 26, 14) });
+  await s.ensure(new Date(2025, 8, 1), new Date(2025, 10, 1));
+  assert.equal(s.read('2025-09').step, 3600000);
+  assert.equal(s.read('2025-09').p.length, 30 * 24);
+  assert.equal(s.read('2025-10').step, 900000);
+  assert.equal(s.read('2025-10').p.length, 31 * 96 + 4); // 25 Stunden am 26. Oktober
+  near(s.at(new Date(2025, 9, 31, 23, 45)), 12.3);
+  assert.ok(smard.calls.some((c) => c === '4170/AT/index_hour.json') && smard.calls.some((c) => c === '4170/AT/index_quarterhour.json'));
+  // lange Zeiträume: die neuesten Monate zuerst, der Rest später
+  localStorage.clear();
+  const long = fakeSmard();
+  const l = new SpotStore(twoSources(DOWN, long).http, { now: () => new Date(2026, 11, 26, 14) });
+  await l.ensure(new Date(2019, 0, 1), new Date(2026, 11, 27));
+  assert.ok(l.read('2026-12') && l.read('2025-11') && !l.read('2025-06'), 'neueste Monate zuerst');
+  assert.ok(long.calls.length <= 64, `zu viele Abrufe: ${long.calls.length}`);
+});
+
+test('Börsenpreise von SMARD: Fehlt eine Woche, bleibt der Monat offen statt lückenhaft', async () => {
+  localStorage.clear();
+  const smard = fakeSmard({ broken: [new Date(2026, 9, 12).getTime()] });
+  const s = new SpotStore(twoSources(DOWN, smard).http, { now: () => new Date(2026, 11, 26, 14) });
+  await s.ensure(new Date(2026, 9, 1), new Date(2026, 11, 1));
+  assert.equal(s.read('2026-10'), null);
+  assert.equal(s.read('2026-11').p.length, 30 * 96);
+  assert.equal(smardMonth([[new Date(2026, 9, 1).getTime(), null]], new Date(2026, 9, 1), 900000), null);
+  assert.deepEqual(smardMonth([[new Date(2026, 9, 1).getTime(), -5.5], [new Date(2026, 9, 1, 0, 30).getTime(), 123.456], [new Date(2026, 9, 1, 0, 45).getTime(), null]], new Date(2026, 9, 1), 900000).p, [-0.55, null, 12.346]);
+});
+
+test('Börsenpreise: Beide Dienste weg → verständliche Meldung, ohne Dauerabfragen, „Erneut versuchen“ fragt wieder', async () => {
   localStorage.clear();
   let n = 0;
-  const store = new SpotStore(async () => { n++; return { status: 503, data: 'No server is available' }; }, { now: () => new Date(2026, 11, 26, 14) });
-  await assert.rejects(store.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)), /gerade nicht erreichbar/);
-  await store.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)); // gleich danach keine neue Abfrage
-  assert.equal(n, 1);
+  let online = false;
+  const good = fakeHttp();
+  const http = async (req) => { n++; if (!online) throw new Error('Unable to resolve host'); return good.http(req); };
+  const s = new SpotStore(http, { now: () => new Date(2026, 11, 26, 14) });
+  const day = [new Date(2026, 11, 26), new Date(2026, 11, 27)];
+  await assert.rejects(s.ensure(...day), /gerade nicht erreichbar.*Internetverbindung/);
+  assert.equal(n, 2); // je einmal
+  await assert.rejects(s.ensure(...day), /gerade nicht erreichbar/); // gleich danach: Meldung bleibt, keine neue Abfrage
+  assert.equal(n, 2);
+  online = true;
+  s.retry();
+  await s.ensure(...day);
+  near(s.at(new Date(2026, 11, 26, 7)), 10.7);
+  assert.equal(spotSource(s), SPOT_SOURCE);
+});
+
+test('Börsenpreise: Energy-Charts ausgelastet → Österreich gleich von SMARD, Nachbarländer warten kurz', async () => {
+  localStorage.clear();
+  const busy = () => ({ status: 429, data: 'Too Many Requests', headers: { 'retry-after': '7' } });
+  const smard = fakeSmard();
+  const { http, chartCalls } = twoSources(busy, smard);
+  const now = () => new Date(2026, 11, 26, 14);
+  const at = new SpotStore(http, { now });
+  await at.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27));
+  near(at.at(new Date(2026, 11, 26, 7)), 10.7);
+  const before = smard.calls.length;
+  const ch = new SpotStore(http, { now, bzn: 'CH', main: at });
+  await assert.rejects(ch.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)), (e) => e.busy && e.retryAfter === 7 && /ausgelastet/.test(e.message));
+  assert.equal(smard.calls.length, before);
+  assert.equal(chartCalls.length, 2);
+  ch.retry(); // die Wartezeit des Dienstes gilt weiter
+  await assert.rejects(ch.ensure(new Date(2026, 11, 26), new Date(2026, 11, 27)), /ausgelastet/);
+  assert.equal(chartCalls.length, 2);
+});
+
+test('Börsenpreise: beide Dienste sind in der Oberfläche und im Desktop-Programm freigegeben', () => {
+  const file = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const csp = /Content-Security-Policy" content="([^"]+)"/.exec(file('www-src/index.html'))[1];
+  const hosts = /ALLOWED_HOSTS: &\[&str\] = &\[([\s\S]*?)\];/.exec(file('src-tauri/src/main.rs'))[1];
+  for (const url of [SPOT_URL, SMARD_URL]) {
+    const { origin, host } = new URL(url);
+    assert.ok(csp.split(/[ ;]/).includes(origin), `${origin} fehlt in index.html`);
+    assert.ok(hosts.includes(`"${host}"`), `${host} fehlt in main.rs`);
+  }
+});
+
+test('Preiszonen: jede hat ihre eigene Nummer bei SMARD', () => {
+  assert.deepEqual(Object.fromEntries(ZONES.map((z) => [z.id, z.smard])), { AT: 4170, 'DE-LU': 4169, CH: 259, CZ: 261, HU: 262, SI: 260, 'IT-North': 255 });
 });
 
 test('Börsenpreise: Dienst ausgelastet → Fehler, kein sofortiger erneuter Versuch', async () => {
@@ -76,8 +229,8 @@ test('Börsenpreise: Dienst ausgelastet → Fehler, kein sofortiger erneuter Ver
   const http = async () => { n++; return { status: 429, data: 'Too Many Requests' }; };
   const s = new SpotStore(http, { now: () => new Date(2026, 10, 18, 15) });
   await assert.rejects(s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1)), /ausgelastet/);
-  await s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1));
-  assert.equal(n, 1);
+  await assert.rejects(s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1)), /ausgelastet/);
+  assert.equal(n, 2); // je einmal bei Energy-Charts und SMARD
 });
 
 test('Dynamischer Preis: Börse + Prozent auf den Betrag + Cent, mit USt', () => {
@@ -137,12 +290,16 @@ test('Börsenpreise: Wartezeit des Dienstes (Retry-After) wird übernommen', asy
   localStorage.clear();
   let n = 0;
   const ok = fakeHttp();
-  const http = async (req) => { n++; return n === 1 ? { status: 429, data: '', headers: { 'retry-after': '1' } } : ok.http(req); };
+  const http = async (req) => {
+    if (req.url.startsWith(SMARD_URL)) return { status: 503, data: '' };
+    n++;
+    return n === 1 ? { status: 429, data: '', headers: { 'retry-after': '1' } } : ok.http(req);
+  };
   const s = new SpotStore(http, { now: () => new Date(2026, 10, 18, 15) });
   const err = await s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1)).catch((e) => e);
   assert.equal(err.busy, true);
   assert.equal(err.retryAfter, 1);
-  await s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1));
+  await assert.rejects(s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1)), /ausgelastet/);
   assert.equal(n, 1, 'vor Ablauf der Wartezeit nicht erneut fragen');
   await new Promise((r) => setTimeout(r, 1100));
   await s.ensure(new Date(2026, 5, 1), new Date(2026, 6, 1));

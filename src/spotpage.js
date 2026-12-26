@@ -2,7 +2,7 @@
 // Ein Tag in Viertelstunden (günstig blau, teuer rot), die günstigsten und teuersten Zeitfenster,
 // der Vergleich mit den Nachbarländern und die Muster über Wochen und Monate.
 import { h, icon, toast } from './ui.js';
-import { SpotStore, ZONES, SPOT_SOURCE, SPOT_SINCE, dynamicPrice } from './spot.js';
+import { SpotStore, ZONES, SPOT_SOURCE, SMARD_SOURCE, SPOT_SINCE, dynamicPrice } from './spot.js';
 import { toHourly, dayStats, windows, profile, extremeHours, carpet, scaleAround } from './spotstats.js';
 import { supplierFor } from './costs.js';
 import { VAT, DYNAMIC_PROVIDERS } from './netzdaten.js';
@@ -55,7 +55,7 @@ export function dayTitle(d, now = new Date()) {
 function zoneStore(state, bzn) {
   if (bzn === 'AT') return state.spot;
   state.zoneStores = state.zoneStores || {};
-  if (!state.zoneStores[bzn]) state.zoneStores[bzn] = new SpotStore(state.spot.http, { bzn });
+  if (!state.zoneStores[bzn]) state.zoneStores[bzn] = new SpotStore(state.spot.http, { bzn, main: state.spot });
   return state.zoneStores[bzn];
 }
 
@@ -159,10 +159,19 @@ export function renderSpotPage(body, ctx) {
     const pv = DYNAMIC_PROVIDERS.find((p) => p.id === sup.provider);
     body.append(h('p', { class: 'note note--page', text: `Dein Preis: Börsenpreis${sup.pct ? ` + ${num(sup.pct, 1)} %` : ''}, plus 20 % USt und ${num(sup.ct, 2)} ct Aufschlag${pv && pv.id !== 'other' ? ` (${pv.name})` : ''}, je ${sup.interval === 60 ? 'Stunde' : 'Viertelstunde'}. Ohne Netzkosten und Abgaben.` }));
   }
-  body.append(h('p', { class: 'note note--page' },
-    'Quelle: ', h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(SPOT_SOURCE.url) }, SPOT_SOURCE.label),
-    ', Originaldaten: ', h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal('https://www.smard.de/home') }, 'SMARD.de (Bundesnetzagentur)'),
-    '. Netzblick vertritt keine Behörde.'));
+  // Quelle: im Normalfall Energy-Charts, bei einem Ausfall SMARD. Das steht erst nach dem Laden fest.
+  const srcNote = h('p', { class: 'note note--page' });
+  body.append(srcNote);
+  const drawSource = () => {
+    // am Desktop öffnet platform.js Links schon selbst im Browser, dann ist der Klick erledigt
+    const link = (href, text) => h('a', { class: 'link', href, onclick: (e) => { if (e.defaultPrevented) return; e.preventDefault(); openExternal(href); } }, text);
+    srcNote.textContent = '';
+    append(srcNote, 'Quelle: ', ...(state.spot.viaSmard
+      ? [link(SMARD_SOURCE.url, SMARD_SOURCE.label), '. Energy-Charts antwortet gerade nicht, darum kommen die Preise direkt von dort.']
+      : [link(SPOT_SOURCE.url, 'Energy-Charts (Fraunhofer ISE)'), ', Originaldaten: ', link(SMARD_SOURCE.url, 'Bundesnetzagentur | SMARD.de'), ', CC BY 4.0.']),
+    ' Netzblick vertritt keine Behörde.');
+  };
+  drawSource();
 
   const hasDay = (d) => state.spot.series(d, addDays(d, 1)).some((x) => x.p != null);
   const syncNav = () => {
@@ -195,6 +204,7 @@ export function renderSpotPage(body, ctx) {
     try { await state.spot.ensure(day, addDays(day, 1 + (day.getTime() === today.getTime() ? 1 : 0))); } catch (e) { err = e; }
     if (my !== dayToken || !body.isConnected) return;
     syncNav();
+    drawSource();
     renderDay(err);
   }
 
@@ -214,7 +224,8 @@ export function renderSpotPage(body, ctx) {
     winSub.textContent = '';
     if (!st) {
       const msg = err ? err.message : day >= tomorrow ? 'Die Preise für morgen gibt es ab etwa 13 Uhr.' : 'Für diesen Tag gibt es keine Börsenpreise.';
-      dayBox.append(h('p', { class: 'empty', text: msg }));
+      append(dayBox, h('p', { class: 'empty', text: msg }),
+        err ? h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => { state.spot.retry(); loadAll(); } }, 'Erneut versuchen')) : null);
       winBox.append(h('p', { class: 'empty', text: '–' }));
       return;
     }
@@ -289,6 +300,7 @@ export function renderSpotPage(body, ctx) {
     zoneBox.append(summary, chart, status, table, foot);
     const rows = [];
     const failed = [];
+    let busy = false;
     const draw = () => {
       rows.sort((a, b) => a.avg - b.avg);
       chart.style.height = `${rows.length * 34 + 16}px`;
@@ -325,6 +337,7 @@ export function renderSpotPage(body, ctx) {
             if (my !== zoneToken || !body.isConnected) return;
             continue;
           }
+          busy = !!e.busy;
           break;
         }
       }
@@ -338,7 +351,7 @@ export function renderSpotPage(body, ctx) {
         chart.remove();
         table.remove();
         summary.remove();
-        zoneBox.prepend(h('p', { class: 'empty', text: d >= tomorrow ? 'Die Preise für morgen gibt es ab etwa 13 Uhr.' : 'Für diesen Tag gibt es keine Börsenpreise.' }));
+        zoneBox.prepend(h('p', { class: 'empty', text: !ok ? 'Die Börsenpreise sind gerade nicht erreichbar.' : d >= tomorrow ? 'Die Preise für morgen gibt es ab etwa 13 Uhr.' : 'Für diesen Tag gibt es keine Börsenpreise.' }));
         return;
       } else failed.push(z.name);
       status.lastChild.textContent = ` ${rows.length} von ${ZONES.length} Ländern geladen …`;
@@ -353,9 +366,10 @@ export function renderSpotPage(body, ctx) {
     }
     if (failed.length) {
       zoneBox.insertBefore(h('div', { class: 'zone-retry' },
-        h('p', { class: 'hint', text: `Nicht geladen: ${failed.join(', ')}. Der Dienst für Börsenpreise war ausgelastet.` }),
-        h('button', { class: 'btn btn--small', type: 'button', onclick: () => loadZones() }, 'Erneut versuchen')), foot);
+        h('p', { class: 'hint', text: `Nicht geladen: ${failed.join(', ')}. Der Dienst für Börsenpreise war ${busy ? 'ausgelastet' : 'nicht erreichbar'}.` }),
+        h('button', { class: 'btn btn--small', type: 'button', onclick: () => { ZONES.forEach((z) => zoneStore(state, z.id).retry()); loadZones(); } }, 'Erneut versuchen')), foot);
     }
+    drawSource();
   }
 
   /* ---- 3) Muster über einen Zeitraum */
@@ -384,6 +398,7 @@ export function renderSpotPage(body, ctx) {
     patErr = null;
     try { await state.spot.ensure(from, to); } catch (e) { patErr = e; }
     if (my !== patToken || !body.isConnected) return;
+    drawSource();
     renderPattern();
   }
 
@@ -432,5 +447,8 @@ export function renderSpotPage(body, ctx) {
   renderRangeRow();
   syncNav();
   // nacheinander, damit der Dienst nicht viele Abfragen gleichzeitig bekommt
-  loadDay().then(() => (body.isConnected ? loadPattern() : null)).then(() => (body.isConnected ? loadZones() : null));
+  function loadAll() {
+    return loadDay().then(() => (body.isConnected ? loadPattern() : null)).then(() => (body.isConnected ? loadZones() : null));
+  }
+  loadAll();
 }

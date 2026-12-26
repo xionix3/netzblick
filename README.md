@@ -115,7 +115,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 | **PV-Rechner** | Lohnt sich PV oder ein Speicher? Eigener Verbrauch mit Sonnendaten von PVGIS (EU, Mittel 2020 bis 2023) für die Region: Ertrag, Eigenverbrauch, Unabhängigkeit, Amortisation; mit vorhandener Anlage Speicher aus der echten Einspeisung. |
 | **Widget** | Android-Startbildschirm: Verbrauch gestern und im Monat, höchste Viertelstunde. |
 | **Einspeisung** | Eigener Menüpunkt. Mit PV-Anlage: Einspeisetarif fest, nach Börsenpreis oder aus der Liste, ebenfalls mit Zeiträumen. Erlös in der Übersicht und für die letzten 12 Monate. **Einspeisetarife im Vergleich:** OeMAG-Marktpreis und die Tarife der Abnehmer (Burgenland Energie, Wien Energie, EVN, Energie AG, Energie Steiermark, aWATTar, Salzburg AG, LINZ AG, vkw) mit ihrer Preisformel und deinen Viertelstundenwerten der letzten 12 Monate durchgerechnet, gefiltert nach Netzgebiet und „ohne Stromvertrag“; Marktwerte (OeMAG, Referenzmarktwert PV, ÖSPI) mit Verlauf. Ohne PV-Anlage: Liste mit aktuellen Preisen. Abgabe an die Energiegemeinschaft folgt mit dem EDA-Portal. |
-| **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
+| **Börsenpreis heute und morgen** | Bei dynamischem Tarif: dein Energiepreis jetzt, im Schnitt, die günstigsten zwei Stunden heute und morgen, als Diagramm. Börsenpreise von Energy-Charts (Fraunhofer ISE), bei einem Ausfall direkt von SMARD.de, Daten Bundesnetzagentur/SMARD, CC BY 4.0. |
 | **Netzkosten** | Rechnet Netzblick selbst nach den verordneten Netzpreisen deines Netzbereichs, samt Sommer-Niedertarif (1. April bis 30. September, 10–16 Uhr) aus den Viertelstundenwerten. Bis zur Umstellung mit Pauschale, danach mit Leistungspreis aus der Monatsspitze; Winter-Niedertarif ab Oktober 2027 (23–5 Uhr). Haushalt oder unterbrechbar kommt bei Netz Burgenland aus dem Kundenportal, importierte Dateien rechnet Netzblick mit dem Haushaltstarif. |
 | **Steuern und Abgaben** | Elektrizitätsabgabe, Erneuerbaren-Förderpauschale und -Förderbeitrag (beide 2027 ausgesetzt), 20 % USt. |
 | **Kostenaufstellung** | In der Übersicht mit Anteilen; Kosten pro Tag und Hochrechnung auf den Zeitraum. „Was dich ein Jahr kostet“ aus den letzten 12 Monaten. |
@@ -226,7 +226,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 ## Datenschutz und Sicherheit
 
 - Bei Netz Burgenland spricht Netzblick mit `smartmeter.netzburgenland.at` und `api.portal.netzburgenland.at` (HTTPS). Importierte Dateien bleiben auf deinem Gerät.
-- Öffentliche Daten lädt Netzblick ohne Angaben über dich: Börsenpreise von `api.energy-charts.info`, Tarifliste von `raw.githubusercontent.com`, Sonnendaten von `re.jrc.ec.europa.eu`. Kein Server für deine Daten, keine Werbung, kein Tracking.
+- Öffentliche Daten lädt Netzblick ohne Angaben über dich: Börsenpreise von `api.energy-charts.info` (bei einem Ausfall von `www.smard.de`), Tarifliste von `raw.githubusercontent.com`, Sonnendaten von `re.jrc.ec.europa.eu`. Kein Server für deine Daten, keine Werbung, kein Tracking.
 - Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest.
 - Vom Kundenportal werden Daten nur **gelesen**.
 - **Zugangsdaten** werden nur bei „Angemeldet bleiben“ gespeichert, verschlüsselt mit AES-256-GCM; der Schlüssel liegt im Android Keystore.
@@ -308,7 +308,7 @@ netzblick/
 │   ├── model.js         Laden, Zwischenspeichern, Filtern, Kennzahlen, Aufteilung
 │   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis
 │   ├── costview.js      Kostenaufstellung für Übersicht und Seite „Kosten“
-│   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts)
+│   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts, Ersatz SMARD)
 │   ├── spotstats.js     Auswertung der Börsenpreise: Zeitfenster, Tagesverlauf, Teppich
 │   ├── spotpage.js      Seite „Börsenpreis“
 │   ├── netzdaten.js     Netzpreise, Abgaben, Störungs- und Kontaktdaten (mit Quellen)
@@ -343,7 +343,7 @@ flowchart LR
   H -- "App" --> N["CapacitorHttp (nativ)"]
   N --> P[("smartmeter.netzburgenland.at")]
   N --> Q[("api.portal.netzburgenland.at")]
-  N -. "Börsenpreise, ohne Nutzerdaten" .-> S[("api.energy-charts.info<br/>Börsenpreise")]
+  N -. "Börsenpreise, ohne Nutzerdaten" .-> S[("api.energy-charts.info<br/>Ersatz: www.smard.de")]
   H -- "Demo" --> D["demo.js"]
   M --> R["netzdaten.js<br/>Preisblatt, Abgaben"]
 ```

@@ -65,7 +65,7 @@ export function costTable(c, T, { apSub = null, meters = 1 } = {}) {
 const leviesSuspended = (y) => !!(LEVIES[y] && LEVIES[y].suspended);
 
 /** Hinweise zur Rechnung */
-export function costNotes(c, { filtered = false, community = false, spotError = null } = {}) {
+export function costNotes(c, { filtered = false, community = false, spotError = null, spotLabel = SPOT_SOURCE.label } = {}) {
   const years = [...c.years].sort();
   // Preise des neuen Systems ab POWER_YEAR sind noch nicht verordnet; dazu gibt es unten einen eigenen Hinweis
   const fixed = years.filter((y) => y < POWER_YEAR);
@@ -74,7 +74,7 @@ export function costNotes(c, { filtered = false, community = false, spotError = 
   if (off.length) notes.push(`Im Jahr ${off.join(', ')} entfallen Erneuerbaren-Förderpauschale und -Förderbeitrag, dafür gilt wieder die volle Elektrizitätsabgabe von 1,5 Cent je kWh (netto).`);
   const sp = c.supplier;
   if (sp && sp.dynamic) {
-    notes.push(`Dynamischer Tarif: Börsenpreis EPEX Spot AT plus dein Aufschlag. Börsenpreise: ${SPOT_SOURCE.label}.`);
+    notes.push(`Dynamischer Tarif: Börsenpreis EPEX Spot AT plus dein Aufschlag. Börsenpreise: ${spotLabel}.`);
     if (sp.spotApprox) notes.push('Wo Viertelstundenwerte fehlen, rechnet Netzblick mit dem Tagesmittel des Börsenpreises.');
     if (sp.spotFlat) notes.push('Hochrechnung mit dem mittleren Börsenpreis der letzten 12 Monate.');
     if (sp.missingKwh > 0.05) notes.push(`Für ${num(sp.missingKwh, 0)} kWh fehlen Börsenpreise${spotError ? ` (${spotError.message})` : ''}; diese Energie ist nicht enthalten.`);

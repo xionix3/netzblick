@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an Netzblick. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+- **Ersatz, wenn die Börsenpreise ausfallen.** Antwortet Energy-Charts nicht, holt Netzblick dieselben Preise direkt bei SMARD.de, der Plattform der deutschen Bundesnetzagentur: für Österreich und die Nachbarländer, auch rückwirkend für die Kosten mit dynamischem Tarif. Unten auf der Seite „Börsenpreis“ steht, woher die Preise gerade kommen.
+
+### Geändert
+- Sind beide Dienste nicht erreichbar oder ist das Gerät offline, steht das verständlich da, mit dem Knopf „Erneut versuchen“. Bisher hieß es beim zweiten Öffnen, für diesen Tag gebe es keine Börsenpreise.
+
 ## [1.21.3] – 2026-12-26
 
 ### Behoben

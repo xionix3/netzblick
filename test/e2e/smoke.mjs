@@ -1632,6 +1632,86 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
   },
 });
 
+await scenario('Börsenpreis: Energy-Charts fällt aus, SMARD springt ein, beide weg', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const file = resolve(await mkdtemp(resolve(tmpdir(), 'netzblick-smard-')), 'werte.csv');
+    await writeFile(file, 'Messzeitpunkt;Verbrauch (kWh)\n' + Array.from({ length: 96 * 5 }, (_, i) => { const t = new Date(2026, 10, 1, 0, (i + 1) * 15); return `${String(t.getDate()).padStart(2, '0')}.11.2026 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')};0,100`; }).join('\n'));
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    // Ohne Demo gehen die Abfragen wirklich hinaus; hier antworten nachgebaute Dienste (die Freigaben im Programm gelten dabei).
+    let mode = 'smard';
+    const seen = { charts: 0, smard: new Set() };
+    const monday = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const now = process.env.HEUTE ? new Date(`${process.env.HEUTE}T12:00`) : new Date();
+    const known = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2).getTime();
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      const u = new URL(req.url());
+      const send = (status, body) => req.respond({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body });
+      if (u.host === 'api.energy-charts.info') { seen.charts++; return mode === 'aus' ? req.abort() : send(503, '503 Service Unavailable'); }
+      if (u.host !== 'www.smard.de') return req.continue();
+      if (mode === 'aus') return req.abort();
+      const [, nr, name] = /\/app\/chart_data\/(\d+)\/AT\/(\w+)\.json$/.exec(u.pathname);
+      seen.smard.add(nr);
+      const step = /quarterhour/.test(name) ? 900000 : 3600000;
+      if (name.startsWith('index_')) {
+        const ts = [];
+        for (let d = monday(new Date(2025, 8, 1)); d.getTime() < known; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) ts.push(d.getTime());
+        return send(200, JSON.stringify({ timestamps: ts }));
+      }
+      const from = new Date(Number(name.split('_').pop()));
+      const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 7).getTime();
+      const series = [];
+      for (let t = from.getTime(); t < to; t += step) series.push([t, t < known ? 100 + 2 * new Date(t).getHours() + Number(nr) % 7 : null]);
+      return send(200, JSON.stringify({ meta_data: {}, series }));
+    });
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) problems.push(`gesperrt: ${m.text().slice(0, 200)}`); });
+    const body = () => page.$eval('#pageBody', (el) => el.innerText);
+    const start = async () => {
+      await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); for (const k of Object.keys(localStorage)) if (k.startsWith('nb.spot.') || k === 'nb.seenVersion') localStorage.removeItem(k); });
+      await page.goto(base, { waitUntil: 'networkidle0' });
+      await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+      await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
+      await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
+      const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetParent !== null && b.textContent.trim() === 'Datei auswählen').click())]);
+      await chooser.accept([file]);
+      await page.waitForFunction(() => document.querySelector('.mode-card') && !document.querySelector('#sheet').hidden, { timeout: 20000 });
+      await sleep(400);
+      await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+      await sleep(700);
+    };
+    await start();
+    await openMenuItem(page, 'spot');
+    await page.waitForFunction(() => /Typischer Tagesverlauf/.test(document.querySelector('#pageBody').innerText) && document.querySelector('.chart--zones')?.style.height === '254px', { timeout: 30000 });
+    const text = await body();
+    check(/Quelle: Bundesnetzagentur \| SMARD\.de, CC BY 4\.0\. Energy-Charts antwortet gerade nicht/.test(text), `Quellenhinweis fehlt: ${text.slice(-400)}`);
+    check(/Am günstigsten[\s\S]{0,40}00:00 Uhr/.test(text) || /00:00 Uhr/.test(text), `Preise fehlen: ${text.slice(0, 500)}`);
+    check([...seen.smard].sort().join() === '255,259,260,261,262,4169,4170', `Preiszonen bei SMARD: ${[...seen.smard].join()}`);
+    check(seen.charts === 1, `Energy-Charts ${seen.charts}-mal gefragt statt einmal`);
+    check(!/\bnull\b|undefined|NaN/.test(text), 'null/undefined/NaN auf der Seite');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/boersenpreis-smard.png`, fullPage: true });
+
+    // beide Dienste weg: verständliche Meldung; „Erneut versuchen“ lädt, sobald wieder etwas geht
+    mode = 'aus';
+    await start();
+    await openMenuItem(page, 'spot');
+    await page.waitForFunction(() => /gerade nicht erreichbar/.test(document.querySelector('#pageBody').innerText) && [...document.querySelectorAll('#pageBody .btn')].some((b) => b.textContent === 'Erneut versuchen'), { timeout: 20000 });
+    await sleep(1500);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/boersenpreis-aus.png`, fullPage: true });
+    mode = 'smard';
+    await page.evaluate(() => [...document.querySelectorAll('#pageBody .btn')].find((b) => b.textContent === 'Erneut versuchen').click());
+    await page.waitForFunction(() => document.querySelectorAll('.chart--spotday canvas').length > 0 && /Typischer Tagesverlauf/.test(document.querySelector('#pageBody').innerText), { timeout: 30000 });
+    check(!/gerade nicht erreichbar/.test(await body()), 'Meldung bleibt nach dem Laden stehen');
+    await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
+});
+
 await browser.close();
 server.close();
 
