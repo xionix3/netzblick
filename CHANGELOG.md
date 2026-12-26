@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an Netzblick. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.21.3] – 2026-12-26
 
 ### Behoben
 - **Steuern und Abgaben 2027.** Bisher hätte Netzblick auch 2027 mit den Abgaben von 2026 gerechnet. Ab 1. Jänner 2027 gilt für alle wieder die volle Elektrizitätsabgabe von 1,5 Cent je kWh (netto), Erneuerbaren-Förderpauschale und -Förderbeitrag sind für 2027 ausgesetzt (BGBl. I Nr. 112/2026). Die Kostenaufstellung und die Seite Strompreis sagen das jetzt dazu.

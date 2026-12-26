@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 20. Dezember 2026
+Stand: 26. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android, iPhone und iPad und als Programm für Windows, macOS und Linux. Sie zeigt dir die Daten deines Smart Meters, für alle Stromnetze in Österreich:
 
@@ -42,7 +42,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 
 Die Zugangsdaten werden nur an die Portale von Netz Burgenland übertragen, genauso wie bei der Anmeldung im Web-Portal.
 Bei der Abfrage der Börsenpreise sieht der Betreiber von api.energy-charts.info (Fraunhofer-Institut für Solare Energiesysteme ISE) wie jeder Webserver deine IP-Adresse; Zugangsdaten, Zählpunkte oder Messwerte werden dorthin nicht übertragen.
-Beim PV-Rechner gilt dasselbe für den Server von PVGIS (Europäische Kommission): Er sieht deine IP-Adresse und die Mitte deines Bundeslands, sonst nichts.
+Beim PV-Rechner gilt dasselbe für den Server von PVGIS (Europäische Kommission): Er sieht deine IP-Adresse und die Mitte deines Bundeslands, sonst nichts. Bei der Tarifliste sieht GitHub deine IP-Adresse, sonst nichts.
 Für die Verarbeitung deiner Daten auf den Servern deines Netzbetreibers gilt dessen Datenschutzerklärung.
 
 ## Je nach Gerät
@@ -63,7 +63,7 @@ Für die Verarbeitung deiner Daten auf den Servern deines Netzbetreibers gilt de
 
 - Zugangsdaten werden bei „Angemeldet bleiben“ im **Schlüsselbund des Betriebssystems** gespeichert: Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund bzw. unter Linux der Secret Service (z. B. GNOME-Schlüsselbund oder KWallet). Gibt es unter Linux keinen solchen Dienst, speichert Netzblick die Zugangsdaten nicht.
 - Einstellungen und Zwischenspeicher liegen im Benutzerordner des Programms auf deinem Computer.
-- **Download von GitHub:** Einmal am Tag fragt das Programm bei **api.github.com** nach, ob es eine neue Version gibt. Dabei sieht GitHub wie jeder Webserver deine IP-Adresse; Daten über dich oder deinen Zähler werden nicht übertragen.
+- **Download von GitHub:** Beim Start fragt das Programm bei **GitHub** nach, ob es eine neue Version gibt. Dabei sieht GitHub wie jeder Webserver deine IP-Adresse; Daten über dich oder deinen Zähler werden nicht übertragen.
 - **Microsoft Store und Mac App Store:** Hier aktualisiert der Store das Programm, Netzblick fragt nicht selbst bei GitHub nach. Microsoft bzw. Apple erfahren dabei, was sie bei jeder App aus ihrem Store erfahren.
 - Exportierte Dateien speicherst du selbst an einem Ort deiner Wahl.
 - Beim Deinstallieren unter Windows kannst du auswählen, dass auch die Programmdaten gelöscht werden. Gespeicherte Zugangsdaten entfernt „Abmelden“.

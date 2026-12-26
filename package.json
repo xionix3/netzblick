@@ -1,6 +1,6 @@
 {
   "name": "netzblick",
-  "version": "1.21.2",
+  "version": "1.21.3",
   "private": true,
   "type": "module",
   "description": "Inoffizielle App für Smart-Meter-Daten aus Österreich: Netz Burgenland mit Anmeldung, alle anderen Netze mit Datei-Import (Android, iPhone, Windows, macOS, Linux)",
