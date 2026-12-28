@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -27,7 +28,9 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
 
+import androidx.annotation.RequiresApi;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -238,6 +241,11 @@ public class PortalScoutPlugin extends Plugin {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
+                // eine Datei, die die Seite selbst gebaut hat und als Adresse öffnet
+                if (taking != null && ("blob".equals(scheme) || "data".equals(scheme))) {
+                    fetchFile(taking, request.getUrl().toString(), "");
+                    return true;
+                }
                 // nur Webseiten; mailto:, tel: und App-Links bleiben hier wirkungslos
                 return !("https".equals(scheme) || "http".equals(scheme));
             }
@@ -280,10 +288,7 @@ public class PortalScoutPlugin extends Plugin {
         dialog.setCancelable(false);
         dialog.setOnKeyListener((d, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_BACK) return false;
-            if (event.getAction() == KeyEvent.ACTION_UP) {
-                if (web != null && web.canGoBack()) web.goBack();
-                else finish();
-            }
+            if (event.getAction() == KeyEvent.ACTION_UP) back();
             return true;
         });
         if (dialog.getWindow() != null) {
@@ -295,7 +300,22 @@ public class PortalScoutPlugin extends Plugin {
             bars.setAppearanceLightNavigationBars(false);
         }
         dialog.show();
+        // Ab Android 16 kommt die Zurück-Geste nicht mehr als Taste an. Nach show(), sonst hat der Dialog selbst Vorrang.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) BackGesture.listen(dialog, this::back);
         web.loadUrl(url);
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private static final class BackGesture {
+        static void listen(Dialog dialog, Runnable back) {
+            dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back::run);
+        }
+    }
+
+    /** Zurück: eine Seite im Portal, auf der ersten Seite das Fenster zu */
+    private void back() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else finish();
     }
 
     private static String hostOf(String url) {

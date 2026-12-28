@@ -1632,6 +1632,13 @@ await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts ang
     await fetchNew();
     await page.waitForFunction(() => /288 Werte, die neuesten vom 04\.11\.2026/.test(document.querySelector('#pageBody').innerText), { timeout: 10000 }).catch(async () => problems.push(`neue Werte nicht übernommen: ${(await page.$eval('#pageBody', (el) => el.innerText)).slice(0, 400)}`));
 
+    // am Computer: Datei ins Fenster ziehen
+    const drop = (type) => page.evaluate((t, text) => { const d = new DataTransfer(); d.items.add(new File([text], 'Gezogen.csv')); document.body.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: d })); return document.body.classList.contains('is-dropping'); }, type, day(4, 11, '0,350'));
+    check((await drop('dragover')) === true, 'kein Hinweis, während eine Datei über dem Fenster ist');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-ziehen.png` });
+    check((await drop('drop')) === false, 'Hinweis bleibt nach dem Loslassen stehen');
+    await page.waitForFunction(() => /96 vorhandene Werte wurden ersetzt/.test(document.querySelector('#toast').textContent), { timeout: 10000 }).catch(async () => problems.push(`gezogene Datei nicht gelesen: ${await page.$eval('#toast', (el) => el.textContent)}`));
+
     // alte Werte: Hinweis auf der Startseite, ein Tipp holt neue, danach ist man wieder dort
     await openMenuItem(page, 'usage');
     await page.waitForFunction(() => /Deine neuesten Werte sind vom 04\.11\.2026/.test(document.querySelector('#ratgeber').innerText), { timeout: 20000 }).catch(() => problems.push('Hinweis auf alte Werte fehlt auf der Startseite'));
@@ -1657,7 +1664,7 @@ await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts ang
 // .github/workflows/portalfenster.yml.
 await scenario('Im Portal holen: Skript im Fenster wie unter Android, alle Arten von Downloads', {
   checks: async () => {
-    const { startPortal, EXPECTED, PORT } = await import('../portalfenster/portal.mjs');
+    const { startPortal, compare, PORT } = await import('../portalfenster/portal.mjs');
     const { build } = await import('esbuild');
     // so verkleinert wie in der App
     const out = await build({ entryPoints: [resolve(root, 'src/portalfenster.js')], bundle: true, minify: true, format: 'iife', globalName: 'P', target: ['chrome80'], write: false });
@@ -1706,12 +1713,8 @@ await scenario('Im Portal holen: Skript im Fenster wie unter Android, alle Arten
       for (let i = 0; i < 150 && !portal.state.through; i++) await sleep(200);
       await sleep(800);
       if (!portal.state.through) problems.push(`das Portal kam nicht bis zum Ende: ${page.url()}`);
-      for (const [name, data] of EXPECTED) {
-        const got = files.filter((f) => f.name === name);
-        if (got.length !== 1) problems.push(got.length ? `„${name}“ kam ${got.length}-mal` : `„${name}“ fehlt`);
-        else if (!got[0].data.equals(data) || (got[0].size !== null && got[0].size !== data.length)) problems.push(`„${name}“ ist nicht dieselbe Datei`);
-      }
-      if (files.length !== EXPECTED.size) problems.push(`Dateien: ${files.map((f) => f.name).join(', ')}`);
+      problems.push(...compare(files));
+      for (const f of files) if (f.size !== null && f.size !== f.data.length) problems.push(`„${f.name}“ hat ${f.data.length} statt ${f.size} Bytes`);
       if (failed.length || open.size) problems.push(`gescheitert: ${failed.join(', ')}, offen: ${open.size}`);
       if (targets.length) problems.push(`neue Fenster: ${targets.join(', ')}`);
       // nur, was die Seite selbst nicht lesen darf, holt die App mit den Cookies des Fensters

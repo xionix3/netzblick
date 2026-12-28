@@ -94,10 +94,11 @@ export function portalGrabber(global) {
       return u;
     };
   }
-  /** → true: übernommen, die Web-Ansicht soll nichts mehr tun */
+  /** → true: übernommen, die Web-Ansicht soll nichts mehr tun. So wird auch keine Adresse zweimal abgerufen, die nur einmal gilt. */
   function clicked(a) {
     link = { url: a.href, name: a.getAttribute('download') || '', at: Date.now() };
-    return a.hasAttribute('download') && /^(blob|data):/i.test(a.href) ? grab(a.href) : false;
+    var own = /^(blob|data):/i.test(a.href) || (a.origin && a.origin === global.location.origin);
+    return a.hasAttribute('download') && own ? grab(a.href) : false;
   }
   global.addEventListener('click', function (e) {
     if (e.defaultPrevented) return;
@@ -172,6 +173,8 @@ export function sameWindow(global) {
     go(url);
     return stand();
   };
+  // Speichern über einen Dialog des Browsers ginge an Netzblick vorbei. Ohne ihn nehmen Seiten den üblichen Weg.
+  try { delete global.showSaveFilePicker; } catch (e) { /* gibt es hier nicht */ }
 }
 
 /**

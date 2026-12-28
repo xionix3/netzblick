@@ -459,7 +459,8 @@ export function renderInfo(body, ctx) {
         ? [isDesktop ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Kundennummer und API-Schlüssel werden bei „Verbunden bleiben“ verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
           'Sie gehen nur an Salzburg Netz. Von dort verwendet Netzblick nur die Zählpunktnummern und die Messwerte.']
         : ctx.state.imported
-        ? ['Deine importierten Messwerte bleiben auf diesem Gerät. Netzblick meldet sich dafür bei keinem Portal an.']
+        ? ['Deine importierten Messwerte bleiben auf diesem Gerät. Netzblick meldet sich dafür bei keinem Portal an.',
+          'Mit „Im Portal holen“ meldest du dich selbst an, in einem eigenen Fenster und direkt bei deinem Netzbetreiber. Netzblick liest dort nicht mit, es nimmt nur die Datei, die du herunterlädst. Beim Schließen wird die Anmeldung in diesem Fenster gelöscht.']
         : [isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
           'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland.']),
       'Börsenpreise, Tarifliste und Sonnendaten sind öffentliche Daten. Beim Laden wird nichts über dich übertragen.',

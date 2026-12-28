@@ -17,7 +17,7 @@
 
 - **Netz Burgenland:** Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide und zeigt auch deine Anlagen, Abrechnungen und Energiegemeinschaften.
 - **Salzburg Netz (Beta, ab Version 1.22):** Du verbindest Netzblick über die [offizielle Schnittstelle](https://www.salzburgnetz.at/service/serviceportal/programmierschnittstelle.html) des Netzbetreibers, mit einem API-Schlüssel, den du dir im Serviceportal selbst erstellst. Dein Passwort braucht Netzblick nicht, neue Werte kommen von selbst.
-- **Alle anderen Netzbetreiber:** Du lädst die Datei mit deinen Werten (CSV oder Excel) aus dem Portal deines Netzbetreibers und öffnest sie in Netzblick. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
+- **Alle anderen Netzbetreiber:** Netzblick liest die Datei mit deinen Werten (CSV oder Excel) aus dem Portal deines Netzbetreibers. Ab Version 1.22 öffnet es das Portal gleich selbst („Im Portal holen“, Beta): anmelden, herunterladen, fertig. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
 
 > Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland oder einem anderen Netzbetreiber. Bei Netz Burgenland nutzt es dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
 
@@ -126,7 +126,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 
 ### Netzbetreiber
 
-Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. **Salzburg Netz** verbindest du ab Version 1.22 mit einem API-Schlüssel aus dem Serviceportal: Netzblick holt damit das Lastprofil bis zu drei Jahre zurück und danach einmal am Tag, was neu ist. Die Anbindung ist nach der Beschreibung des Netzbetreibers gebaut und heißt Beta, bis sie mit echten Zugängen geprüft ist. Bei allen anderen Netzbetreibern startest du mit der **CSV-Datei aus dem Portal deines Netzbetreibers** (Datei-Import): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Die direkte Anmeldung bei weiteren Netzbetreibern ist in Arbeit. Dabei kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen direkt aus der App oder per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
+Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. **Salzburg Netz** verbindest du ab Version 1.22 mit einem API-Schlüssel aus dem Serviceportal: Netzblick holt damit das Lastprofil bis zu drei Jahre zurück und danach einmal am Tag, was neu ist. Die Anbindung ist nach der Beschreibung des Netzbetreibers gebaut und heißt Beta, bis sie mit echten Zugängen geprüft ist. Bei allen anderen Netzbetreibern startest du mit der **Datei aus dem Portal deines Netzbetreibers** (CSV, ab Version 1.22 auch Excel und ZIP): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Ab Version 1.22 geht das auch in einem Zug: **„Im Portal holen“** (Beta) öffnet das Portal in einem eigenen Fenster, du meldest dich dort an und lädst die Datei herunter, Netzblick übernimmt sie. Die Anmeldung geht direkt an den Netzbetreiber und ist nach dem Schließen gelöscht. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Damit Netzblick sich auch bei weiteren Netzbetreibern direkt anmelden kann, kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen direkt aus der App oder per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
 
 ### Netz Burgenland
 
@@ -154,7 +154,7 @@ Beim ersten Start wählst du deinen Netzbetreiber.
 
 - **Netz Burgenland:** mit Benutzername (oder E-Mail-Adresse) und Passwort deines Portal-Zugangs anmelden. Hast du im Kundenportal ein anderes Konto, klapp „Andere Zugangsdaten für das Kundenportal?“ auf. Noch keinen Zugang? Registrieren kannst du dich unter [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
 - **Salzburg Netz (Beta, ab Version 1.22):** im [Serviceportal](https://www.salzburgnetz.at/portal) unter „Mein Benutzerkonto“ einen API-Schlüssel erstellen und mit der Kundennummer in Netzblick eingeben.
-- **Alle anderen:** Datei mit deinen Verbrauchswerten (CSV oder Excel) aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen.
+- **Alle anderen:** Datei mit deinen Verbrauchswerten (CSV oder Excel) aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen, ab Version 1.22 auch gleich mit „Im Portal holen“.
 
 Zum Ausprobieren gibt es **„Demo mit Beispieldaten ansehen“**.
 
@@ -311,6 +311,11 @@ netzblick/
 │   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis
 │   ├── costview.js      Kostenaufstellung für Übersicht und Seite „Kosten“
 │   ├── salzburg.js      Offizielle Schnittstelle von Salzburg Netz (Beta), Werte landen im Speicher des Datei-Imports
+│   ├── dateiimport.js   Datei-Import: Exportdateien aller Netzbetreiber lesen (CSV, Excel, ZIP); tabellen.js liest Excel und ZIP
+│   ├── importquelle.js  Speicher für importierte Werte, antwortet wie ein Portal
+│   ├── portalfenster.js „Im Portal holen“: Skripte für das Fenster des Portals, damit jeder Download ankommt
+│   ├── erkundung.js     „Portal erkunden“: notiert den Aufbau eines Portals ohne Inhalte
+│   ├── netzbetreiber.js Netzbetreiber, Portale und der Weg zur Datei
 │   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts, Ersatz SMARD)
 │   ├── spotstats.js     Auswertung der Börsenpreise: Zeitfenster, Tagesverlauf, Teppich
 │   ├── spotpage.js      Seite „Börsenpreis“
@@ -326,10 +331,12 @@ netzblick/
 │   ├── demo.js          Demo-Daten im Format der echten APIs
 │   └── cache.js, format.js, icons.js, time.js
 ├── www-src/             index.html und app.css
-├── android/             Capacitor-Android-Projekt (SecureStorePlugin.java: Keystore-Verschlüsselung)
-├── src-tauri/           Desktop-Programm (Tauri): HTTP, Schlüsselbund, Speichern, Links (src/main.rs)
+├── android/             Capacitor-Android-Projekt (SecureStorePlugin.java: Keystore-Verschlüsselung, PortalScoutPlugin.java: Fenster für Portale)
+├── ios/, native/        Capacitor-iOS-Projekt und eigene Plugins (Schlüsselbund, Fenster für Portale)
+├── src-tauri/           Desktop-Programm (Tauri): HTTP, Schlüsselbund, Speichern, Links, Fenster für Portale (src/main.rs)
 ├── test/unit/           Unit-Tests (node:test)
 ├── test/e2e/            Oberflächentest im echten Chrome
+├── test/portalfenster/  „Im Portal holen“ an den echten Programmen prüfen: nachgebautes Portal für Windows, macOS, Linux, Android, iPhone
 ├── scripts/             Build-, Release- und Bild-Skripte
 └── docs/                Bilder für README und Store, Screenshots
 ```

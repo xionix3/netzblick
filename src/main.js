@@ -265,7 +265,8 @@ function importSummary(result) {
   const feed = result.meters.some((m) => m.flows.feedin);
   const use = result.meters.some((m) => m.flows.consumption);
   const what = use && feed ? 'Verbrauch und Einspeisung' : feed ? 'Einspeisung' : 'Verbrauch';
-  return `${num(i.count, 0)} ${gridName(i.interval)} (${what}) von ${dateNum(new Date(i.from))} bis ${dateNum(new Date(i.to - 1))}`;
+  const [from, to] = [i.from, i.to - 1].map((t) => dateNum(new Date(t)));
+  return `${num(i.count, 0)} ${gridName(i.interval)} (${what}) ${from === to ? `vom ${from}` : `von ${from} bis ${to}`}`;
 }
 
 /** Meldung nach dem Import: Was wurde gelesen, was war neu, was ging nicht? */
@@ -391,6 +392,34 @@ async function fetchFromPortal(o) {
 }
 const NOTHING_CAME = 'Es ist keine Datei angekommen. Klappt das Herunterladen in diesem Fenster nicht, öffne das Portal im Browser und wähle die Datei hier aus.';
 
+/* ---- Am Computer lassen sich Dateien auch ins Fenster ziehen */
+let boxDrop = null, panelDrop = null; // nimmt Dateien an: Importseite vor dem Start, Einstellungen danach
+function dropTarget() {
+  if (!$('sheet').hidden) return null;
+  if ($('dash').hidden) return $('login').hidden || $('impBox').hidden ? null : boxDrop;
+  if (!state.imported || state.auto) return null;
+  return (files) => { openSettings('settings-import'); if (panelDrop) panelDrop(files); };
+}
+function listenForDrops() {
+  const files = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  const show = (on) => document.body.classList.toggle('is-dropping', on);
+  addEventListener('dragover', (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    const to = dropTarget();
+    e.dataTransfer.dropEffect = to ? 'copy' : 'none';
+    show(!!to);
+  });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) show(false); });
+  addEventListener('drop', (e) => {
+    if (!files(e)) return;
+    e.preventDefault(); // sonst würde das Fenster die Datei öffnen
+    show(false);
+    const to = dropTarget(), list = [...e.dataTransfer.files];
+    if (to && list.length) to(list);
+  });
+}
+
 function importFailText(f) {
   return IMPORT_WHY[f.reason] || 'In dieser Datei hat Netzblick keine Verbrauchswerte erkannt.';
 }
@@ -455,6 +484,8 @@ function showImportBox(o, message) {
       btn.replaceChildren(...label);
     }
   };
+  boxDrop = (files) => { if (!$('impPick').disabled) use(files, $('impPick')); };
+  $('impFine').textContent = isDesktop ? 'Du kannst die Datei auch in dieses Fenster ziehen. Sie bleibt auf deinem Gerät. Netzblick lädt sie nirgends hoch.' : 'Die Datei bleibt auf deinem Gerät. Netzblick lädt sie nirgends hoch.';
   $('impPick').onclick = () => $('impFile').click();
   $('impFile').onchange = () => {
     const files = [...$('impFile').files];
@@ -2281,14 +2312,13 @@ function showWhatsNew() {
     return true;
   }
   const items = [
+    ['external', 'Im Portal holen (Beta): Netzblick öffnet das Portal deines Netzbetreibers in einem eigenen Fenster. Anmelden, Datei herunterladen, fertig. Für alle, bei denen sich Netzblick nicht selbst anmelden kann.'],
+    ['list', 'Der Datei-Import liest jetzt auch Excel und mehr Formate. Er zeigt, was er erkannt hat, und erinnert dich, wenn deine Werte alt sind.'],
     ['link', 'Salzburg Netz: direkt verbinden mit einem API-Schlüssel, den du im Serviceportal erstellst (Beta). Neue Werte kommen dann von selbst.'],
+    ['sun', 'Einspeisung mit eigenen Kennzahlen: dein bester Tag und wie viel zu Mittag kommt.'],
+    ['chart', 'Vergleiche zählen nur Tage, für die es beide Werte gibt. Die Hochrechnung fürs Jahr folgt dem Verlauf des Vorjahrs.'],
     ['spot', 'Börsenpreis und dynamische Tarife: Fällt die eine Quelle aus, holt Netzblick die Preise bei einer zweiten.'],
-    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der Datei (CSV oder Excel) aus seinem Portal. Gerechnet wird mit den Netzentgelten deines Netzbereichs.'],
-    ['link', 'Portal erkunden: Hilf mit, deinen Netzbetreiber direkt anzubinden. Du meldest dich in seinem Portal an, Netzblick notiert den Aufbau ohne Inhalte, du schickst den Bericht.'],
-    ['mail', 'Feedback geben: im Menü ganz unten. Schreib, was nicht passt oder fehlt.'],
-    ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
-    ['bars', 'Tarife mit Preiszonen nach Uhrzeit, etwa smartTIMES oder Tag-/Nachttarife. Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone.'],
-    ['sun', 'Einspeisetarife im Vergleich: OeMAG und über 30 Abnehmer, gerechnet mit deiner Einspeisung.'],
+    ['mail', 'Etwas passt nicht oder fehlt? Schreib es uns: „Feedback geben“ ganz unten im Menü.'],
   ];
   const body = h('div', { class: 'whatsnew' },
     h('ul', { class: 'whatsnew-list', role: 'list' }, ...items.map(([ic, text]) => h('li', {}, icon(ic), h('span', { text })))),
@@ -3719,6 +3749,7 @@ function importPanel(panel) {
     }
   };
   importFetch = fetchBtn && fetchNew;
+  panelDrop = (files) => { target = undefined; use(files); };
   const el = panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
     ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
     ...(store ? store.meta.meters.map((m) => importMeter(store, m)) : []),
@@ -3886,6 +3917,7 @@ function bindDashboard() {
   }, { passive: true });
 
   onBack(() => closeSheet() || closeNav() || (state.page !== 'usage' && !$('dash').hidden ? (goto(state.page === 'pv' ? 'savings' : 'usage'), true) : false));
+  listenForDrops();
   onResume(() => {
     if (state.view && Date.now() - state.view.loadedAt.getTime() > 20 * 60000) { refresh(); loadReadings(); syncAuto(); }
   });

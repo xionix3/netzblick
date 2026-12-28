@@ -360,7 +360,9 @@ fn portal_download(app: &tauri::AppHandle, dir: &Path, event: DownloadEvent<'_>)
     let state = app.state::<Portal>();
     match event {
         DownloadEvent::Requested { url, destination } => {
-            let name = destination.file_name().map_or_else(|| "Datei".to_string(), |n| n.to_string_lossy().into_owned());
+            // eine Datei ohne Namen heißt sonst „ (1)“
+            let name = destination.file_name().map(|n| n.to_string_lossy().trim().to_string());
+            let name = name.filter(|n| !n.is_empty() && !n.starts_with('(')).unwrap_or_else(|| "Datei".into());
             let Ok(mut s) = state.0.lock() else {
                 return false;
             };
@@ -554,6 +556,8 @@ fn main() {
                 .maximized(maximized)
                 .center()
                 .focused(true)
+                // Dateien, die man ins Fenster zieht, nimmt die Oberfläche selbst entgegen (Datei-Import)
+                .disable_drag_drop_handler()
                 // Strg + Plus/Minus/0 und Strg + Mausrad vergrößern die ganze Oberfläche
                 .zoom_hotkeys_enabled(true)
                 // Fremde Adressen nicht im Programmfenster laden, sondern im Browser öffnen

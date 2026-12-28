@@ -80,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 35]
+        api: [30, 36]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -129,7 +129,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: node test/portalfenster/pruefen.mjs --tempo 3000 --limit 600 -- bash test/portalfenster/android.sh "$(find android/app/build -name 'app-debug.apk' | head -1)"
+          script: node test/portalfenster/pruefen.mjs --tempo 3000 --limit 600 ${{ matrix.api < 33 && '--alt' || '' }} -- bash test/portalfenster/android.sh "$(find android/app/build -name 'app-debug.apk' | head -1)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

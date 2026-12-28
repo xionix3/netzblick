@@ -3,6 +3,7 @@
 import { portalFiles, portalClose } from '../../src/platform.js';
 
 const SERVER = 'http://127.0.0.1:8765';
+const android = /Android/.test(navigator.userAgent);
 const tell = (what, body, more = '') => fetch(`${SERVER}/melden?was=${what}${more}`, { method: 'POST', body });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const through = async () => (await (await fetch(`${SERVER}/stand`)).json()).through;
@@ -13,6 +14,13 @@ async function round(n, afterwards) {
     const before = await through();
     for (let i = 0; i < 400 && !closed; i++) { await wait(500); if (await through() > before || (n === 2 && i > 5)) break; }
     await wait(1500);
+    if (n === 2 && android) {
+      // wie ein Mensch: mit der Zurück-Geste hinaus (android.sh), nicht über Netzblick
+      await tell('zurueck', 'jetzt');
+      for (let i = 0; i < 60 && !closed; i++) await wait(500);
+      if (closed) return;
+      await tell('haengt', 'nach 30 s noch offen');
+    }
     portalClose();
   })();
   const files = await portalFiles({

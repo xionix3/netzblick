@@ -1,12 +1,13 @@
 // Prüft das Portal-Fenster am echten Programm (Windows, macOS, Linux) und an der echten App (Android, iPhone).
 //   node test/portalfenster/pruefen.mjs --www <Ordner>        Test-Oberfläche bauen, sie ersetzt im Test www/
-//   node test/portalfenster/pruefen.mjs [--tempo ms] -- <Befehl …>   Testportal starten, Befehl ausführen, Ergebnis prüfen
+//   node test/portalfenster/pruefen.mjs [--tempo ms] [--limit s] [--alt] -- <Befehl …>
+//                                                             Testportal starten, Befehl ausführen, Ergebnis prüfen
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { startPortal, EXPECTED } from './portal.mjs';
+import { startPortal, compare, EXPECTED } from './portal.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -23,13 +24,14 @@ if (www) {
 }
 
 const started = Date.now();
-const marker = '/tmp/netzblick-portal-offen'; // ab jetzt lohnt sich ein Bild (android.sh, ios.sh)
-if (process.platform !== 'win32') rmSync(marker, { force: true });
+// Zeichen für android.sh und ios.sh: jetzt lohnt sich ein Bild, jetzt die Zurück-Geste
+const markers = process.platform === 'win32' ? {} : { fremd: '/tmp/netzblick-portal-offen', zurueck: '/tmp/netzblick-zurueck' };
+for (const f of Object.values(markers)) rmSync(f, { force: true });
 let finish;
 const ended = new Promise((r) => { finish = r; });
 const portal = await startPortal({
   tempo: Number(option('--tempo', 1500)),
-  onReport: (what, value) => { console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)} s  ${what}: ${value}`); if (what === 'fremd' && process.platform !== 'win32') writeFileSync(marker, ''); if (what === 'ende' || what === 'fehler') finish(); },
+  onReport: (what, value) => { console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)} s  ${what}: ${value}`); if (markers[what]) writeFileSync(markers[what], ''); if (what === 'ende' || what === 'fehler') finish(); },
 });
 const command = args.slice(args.indexOf('--') + 1);
 // eigene Prozessgruppe, damit am Ende auch alles zugeht, was der Befehl gestartet hat
@@ -43,16 +45,11 @@ if (child && child.pid) {
 portal.close();
 
 const { files, reports, opened } = portal.state;
-const problems = [];
-for (const [name, data] of EXPECTED) {
-  const got = files.filter((f) => f.name.normalize('NFC') === name);
-  if (got.length !== 1) problems.push(got.length ? `„${name}“ kam ${got.length}-mal an` : `„${name}“ fehlt`);
-  else if (!got[0].data.equals(data)) problems.push(`„${name}“ hat ${got[0].data.length} statt ${data.length} Bytes oder anderen Inhalt`);
-}
-for (const f of files) if (!EXPECTED.has(f.name.normalize('NFC'))) problems.push(`„${f.name}“ war nicht erwartet`);
+const problems = compare(files, { nameless: args.includes('--alt') });
 const find = (w) => reports.filter((r) => r[0] === w).map((r) => r[1]);
 if (!find('ende').length) problems.push(`Test nicht zu Ende: ${find('fehler').join('; ') || 'keine Meldung'}`);
 if (opened.length < 2) problems.push('Das Fenster ging kein zweites Mal auf');
+if (find('haengt').length) problems.push('Mit der Zurück-Geste kommt man nicht aus dem Fenster');
 if (opened.slice(1).some(Boolean)) problems.push('Beim zweiten Öffnen war die Anmeldung noch da');
 const foreign = JSON.parse(find('fremd')[0] || 'null');
 if (!foreign) problems.push('Keine Auskunft, ob die fremde Seite an die Befehle des Programms kommt');
