@@ -16,6 +16,7 @@
 **Netzblick** shows your smart meter data clearly on phone, tablet and computer: consumption in quarter hours, days, months and years, your power peaks for the new power-based grid price, and what your electricity costs. It works with every electricity grid in Austria:
 
 - **Netz Burgenland:** you sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login; Netzblick combines both and also shows your installations, bills and energy communities.
+- **Salzburg Netz (beta, from version 1.22):** you connect Netzblick through the grid operator's [official interface](https://www.salzburgnetz.at/service/serviceportal/programmierschnittstelle.html) with an API key that you create yourself in the service portal. Netzblick does not need your password, and new values arrive by themselves.
 - **All other grid operators:** you download the CSV file from your grid operator's portal and open it in Netzblick. Costs use the grid prices of your grid area.
 
 > Netzblick is a private project by geister-it and **not an official app** of Netz Burgenland or any other grid operator. For Netz Burgenland it uses the same interfaces as the web portals. If Netz Burgenland changes them, the app may stop working for a while.
@@ -127,7 +128,7 @@ All images show demo mode with made-up sample data.
 
 ### Grid operators
 
-On first start you choose your grid operator; besides the large grids, the municipal utilities and small grid operators are listed too (with search). You can sign in directly at **Netz Burgenland**. For all others you start with the **CSV file from your grid operator's portal**: Netzblick recognises separators, columns, units and time steps by itself, and the values stay on your device. With **“Portal erkunden”** (explore portal) you can help connect your grid operator directly: Netzblick notes how the portal delivers its data, without any values, names or passwords, and you decide whether to send the report. The tariff list works for every grid area. The EDA portal for energy communities is planned as a future data source.
+On first start you choose your grid operator; besides the large grids, the municipal utilities and small grid operators are listed too (with search). You can sign in directly at **Netz Burgenland**. **Salzburg Netz** connects with an API key from its service portal (from version 1.22, beta until it has been checked with real accounts): Netzblick fetches the load profile up to three years back and then once a day whatever is new. For all others you start with the **CSV file from your grid operator's portal**: Netzblick recognises separators, columns, units and time steps by itself, and the values stay on your device. With **“Portal erkunden”** (explore portal) you can help connect your grid operator directly: Netzblick notes how the portal delivers its data, without any values, names or passwords, and you decide whether to send the report. The tariff list works for every grid area. The EDA portal for energy communities is planned as a future data source.
 
 ### Netz Burgenland
 
@@ -154,6 +155,7 @@ On first start you choose your grid operator; besides the large grids, the munic
 On first start you choose your grid operator.
 
 - **Netz Burgenland:** sign in with the username (or e-mail) and password of your portal account. If you use a different account for the customer portal, expand "Andere Zugangsdaten für das Kundenportal?". No account yet? Register at [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
+- **Salzburg Netz (beta, from version 1.22):** create an API key in the [service portal](https://www.salzburgnetz.at/portal) under "Mein Benutzerkonto" and enter it in Netzblick together with your customer number.
 - **All others:** download the CSV file with your consumption values from your grid operator's portal and pick it in Netzblick.
 
 To try it out, tap **"Demo mit Beispieldaten ansehen"**.
@@ -213,7 +215,7 @@ Download the right file from [**Releases**](https://github.com/xionix3/netzblick
 
 ## Privacy and security
 
-- For Netz Burgenland, Netzblick talks to `smartmeter.netzburgenland.at` and `api.portal.netzburgenland.at` (HTTPS). Imported files stay on your device.
+- For Netz Burgenland, Netzblick talks to `smartmeter.netzburgenland.at` and `api.portal.netzburgenland.at`, for Salzburg Netz to `api.salzburgnetz.at` (HTTPS). Imported files stay on your device.
 - Public data is fetched without anything about you: exchange prices from `api.energy-charts.info` (during an outage from `www.smard.de`), the tariff list from `raw.githubusercontent.com`, solar data from `re.jrc.ec.europa.eu`. No server for your data, no ads, no tracking.
 - Feedback and reports (“Portal erkunden”, structure of a file) are only sent when you send them yourself.
 - Data from the customer portal is **read only**.
@@ -291,6 +293,7 @@ netzblick/
 │   ├── model.js         loading, caching, filters, figures, breakdowns
 │   ├── costs.js         cost model: supplier, grid, levies, low tariffs, power price from 2028
 │   ├── costview.js      cost breakdown for the overview and the costs page
+│   ├── salzburg.js      Official interface of Salzburg Netz (beta), values go to the store of the file import
 │   ├── spot.js          EPEX Spot exchange prices for Austria and neighbours (Energy-Charts, fallback SMARD)
 │   ├── spotstats.js     exchange price analysis: time windows, typical day, carpet
 │   ├── spotpage.js      "Börsenpreis" page

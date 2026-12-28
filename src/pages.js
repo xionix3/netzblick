@@ -446,14 +446,19 @@ export function renderInfo(body, ctx) {
     ...(isDesktop && DONATE.length ? [section('Netzblick unterstützen', 'Netzblick ist kostenlos, ohne Werbung und ohne Tracking. Wenn es dir hilft, freue ich mich über einen Kaffee.',
       h('div', { class: 'btn-row' }, ...DONATE.map((d, i) => h('button', { class: i === 0 ? 'btn btn--primary' : 'btn btn--ghost', type: 'button', onclick: () => openExternal(d.url) }, i === 0 ? icon('coffee') : null, d.label))))] : []),
     section('Woher die Daten kommen', null, list(
-      ...(ctx.state.imported
+      ...(ctx.state.auto
+        ? ['Messwerte: Salzburg Netz, über die offizielle Schnittstelle (api.salzburgnetz.at). Sie bleiben auf diesem Gerät.']
+        : ctx.state.imported
         ? ['Messwerte: aus der Datei, die du aus dem Portal deines Netzbetreibers geladen hast. Sie bleibt auf diesem Gerät.']
         : ['Messwerte und Zählerstände: Smart-Meter-Portal von Netz Burgenland (smartmeter.netzburgenland.at)',
           'Anlagen, Verträge und Abrechnungen: Kundenportal von Netz Burgenland (portal.netzburgenland.at)']),
       'Börsenpreise: Energy-Charts (Fraunhofer ISE), bei einem Ausfall direkt SMARD.de. Daten: Bundesnetzagentur | SMARD.de, CC BY 4.0',
     )),
     section('Datenschutz', null, list(
-      ...(ctx.state.imported
+      ...(ctx.state.auto
+        ? [isDesktop ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Kundennummer und API-Schlüssel werden bei „Verbunden bleiben“ verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
+          'Sie gehen nur an Salzburg Netz. Netzblick fragt dort nur Zählpunkte und Messwerte ab.']
+        : ctx.state.imported
         ? ['Deine importierten Messwerte bleiben auf diesem Gerät. Netzblick meldet sich dafür bei keinem Portal an.']
         : [isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
           'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland.']),
@@ -461,7 +466,7 @@ export function renderInfo(body, ctx) {
       'Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest. Messwerte, Zählpunkte und Zugangsdaten sind nie dabei.',
       'KI-Chat (falls eingeschaltet): Das Sprachmodell wird einmalig von Hugging Face geladen, dabei sieht Hugging Face nur deine IP-Adresse. Fragen und Antworten werden nur auf deinem Gerät gerechnet.',
       'Es gibt keinen Server für deine Daten, keine Werbung und keine Analyse.',
-      ctx.state.imported ? '„Import beenden“ löscht die importierten Werte von diesem Gerät.' : 'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',
+      ctx.state.auto ? 'Abmelden löscht Kundennummer, API-Schlüssel und die geholten Messwerte von diesem Gerät.' : ctx.state.imported ? '„Import beenden“ löscht die importierten Werte von diesem Gerät.' : 'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',
     ),
     h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(PRIVACY_URL) }, icon('external'), 'Vollständige Datenschutzerklärung auf netzblick.at')),
     section('Quellen und Hinweis', null,
@@ -628,7 +633,7 @@ function renderFeedinTariff(ctx) {
   if (!pv.length) {
     return h('section', { class: 'panel' },
       h('details', { class: 'more more--inline' }, h('summary', {}, icon('sun'), 'Du speist Strom ein (PV-Anlage)?'),
-        h('p', { class: 'hint', text: state.imported ? 'In deinen importierten Dateien ist keine Einspeisung. Importiere auch die Datei mit den Werten deiner Einspeisung, dann kannst du deinen Einspeisetarif eintragen und Netzblick zeigt dir den Erlös.' : 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann kannst du deinen Einspeisetarif eintragen, auch frühere, und Netzblick zeigt dir den Erlös.' })));
+        h('p', { class: 'hint', text: state.auto ? 'Für deine Zählpunkte liefert Salzburg Netz keine Einspeisewerte. Hat deine Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann kannst du deinen Einspeisetarif eintragen, und Netzblick zeigt dir den Erlös.' : state.imported ? 'In deinen importierten Dateien ist keine Einspeisung. Importiere auch die Datei mit den Werten deiner Einspeisung, dann kannst du deinen Einspeisetarif eintragen und Netzblick zeigt dir den Erlös.' : 'Für deine Zählpunkte liefert Netz Burgenland keine Einspeisewerte. Hat deine Anlage einen Einspeisezählpunkt, erscheint er hier von selbst. Dann kannst du deinen Einspeisetarif eintragen, auch frühere, und Netzblick zeigt dir den Erlös.' })));
   }
   const list = [...((s.feedin && s.feedin.periods) || [])].sort((a, b) => (a.from < b.from ? -1 : 1));
   const persist = (next) => saveFeedinPeriods(ctx, next);
@@ -1035,7 +1040,7 @@ export function renderTariff(body, ctx) {
     const pod = pods.find((p) => p.id === mp.id);
     return `${meterLabel(mp, names, { compact: true })}: ${pod && String(pod.tariffClass).toUpperCase() === 'U' ? 'unterbrechbar' : 'Haushalt'}`;
   });
-  body.append(expertOnly(section(`Netzpreise ${GRID_NAME} ${gy}`, `Netzebene 7, brutto inklusive 20 % USt. ${state.imported ? 'Netzblick rechnet deine Dateien mit dem Haushaltstarif.' : 'Welcher Tarif gilt, kommt aus dem Kundenportal.'}${gDraft ? ` ${POWER_TARIFF.status}.` : ''}`,
+  body.append(expertOnly(section(`Netzpreise ${GRID_NAME} ${gy}`, `Netzebene 7, brutto inklusive 20 % USt. ${state.imported ? (state.auto ? 'Netzblick rechnet mit dem Haushaltstarif.' : 'Netzblick rechnet deine Dateien mit dem Haushaltstarif.') : 'Welcher Tarif gilt, kommt aus dem Kundenportal.'}${gDraft ? ` ${POWER_TARIFF.status}.` : ''}`,
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--prices' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'sr-only', text: 'Preis' })), h('th', { scope: 'col', class: 'num', text: 'Haushalt' }), h('th', { scope: 'col', class: 'num', text: 'Unterbrechbar' }))),
       h('tbody', {},
@@ -1586,8 +1591,9 @@ export function renderFeedin(body, ctx) {
   } else {
     // Ganz oben und deutlich: warum es hier nichts einzustellen gibt
     body.append(h('div', { class: 'callout', role: 'note' }, icon('sun'),
-      h('h2', { text: state.imported ? 'Keine Einspeisung in deinen Dateien' : 'Keine PV-Anlage in deinem Konto' }),
-      h('p', { text: state.imported
+      h('h2', { text: state.auto ? 'Keine Einspeisung in deinen Daten' : state.imported ? 'Keine Einspeisung in deinen Dateien' : 'Keine PV-Anlage in deinem Konto' }),
+      h('p', { text: state.auto ? 'Salzburg Netz meldet für deine Zählpunkte keine Einspeisung. Darum kannst du hier keinen Einspeisetarif einstellen und keinen Erlös sehen. Bekommt deine PV-Anlage einen Einspeisezählpunkt, erscheint alles hier von selbst.'
+        : state.imported
         ? 'Hast du eine PV-Anlage, importiere auch die Datei mit den Werten deiner Einspeisung (Einstellungen, „Importierte Dateien“). Dann kannst du hier deinen Einspeisetarif eintragen und siehst deinen Erlös.'
         : 'Netz Burgenland meldet für deine Zählpunkte keine Einspeisung. Darum kannst du hier keinen Einspeisetarif einstellen und keinen Erlös sehen. Bekommt deine PV-Anlage einen Einspeisezählpunkt, erscheint alles hier von selbst.' }),
       h('p', { text: 'Unten siehst du, was die Abnehmer gerade für Strom vom Dach zahlen.' }),

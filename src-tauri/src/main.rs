@@ -23,6 +23,7 @@ mod ki;
 const ALLOWED_HOSTS: &[&str] = &[
     "smartmeter.netzburgenland.at", // Smart-Meter-Portal
     "api.portal.netzburgenland.at", // Kundenportal
+    "api.salzburgnetz.at",          // Salzburg Netz (offizielle Schnittstelle)
     "api.energy-charts.info",       // Börsenpreise
     "www.smard.de",                 // Börsenpreise, wenn Energy-Charts ausfällt
     "re.jrc.ec.europa.eu",          // PVGIS (Sonnendaten für den PV-Rechner)

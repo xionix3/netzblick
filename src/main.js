@@ -32,6 +32,7 @@ import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVI
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
 import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
+import { SalzburgApi, syncSalzburg, syncDue, cleanCustomer, cleanKey, cleanMeter, SB_PORTAL } from './salzburg.js';
 import { SCOUT_SCRIPT, buildScoutReport, portalName } from './erkundung.js';
 import { reportEndpoint, uploadReport } from './berichte.js';
 import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
@@ -52,6 +53,10 @@ const state = {
   api: null,
   store: null,
   demo: false,
+  imported: false, // Werte liegen auf dem Gerät: aus Dateien oder über eine offizielle Schnittstelle geholt
+  auto: null, // 'salzburg', wenn Netzblick die Werte über die offizielle Schnittstelle des Netzbetreibers holt
+  autoCreds: null, // Kundennummer und API-Schlüssel (nur im Speicher, wenn nicht „Verbunden bleiben“)
+  autoError: null,
   accounts: [],
   mps: [],
   selected: [],
@@ -149,6 +154,7 @@ function showLogin(message) {
   // Wer noch keinen Netzbetreiber gewählt hat, sieht zuerst die Auswahl
   const chosen = operatorById(state.settings.operator);
   if (!message && !operatorChosen(state.settings)) showOperatorPicker();
+  else if (chosen && chosen.api && !PREVIEW) showApiForm(chosen, message);
   else if (chosen && !chosen.ready && !PREVIEW) showImportBox(chosen, message);
   else showLoginForm();
 }
@@ -157,18 +163,21 @@ function showLogin(message) {
 function showOperatorPicker() {
   const msg = $('opMsg');
   msg.hidden = true;
-  // ready: direkte Anmeldung. Alle anderen Netzbetreiber: vorerst über eine Datei aus ihrem Portal. why: gar nicht möglich.
+  // ready: direkte Anmeldung. api: offizielle Schnittstelle mit eigenem Schlüssel. Alle anderen Netzbetreiber: vorerst über
+  // eine Datei aus ihrem Portal. why: gar nicht möglich.
   const item = (o, why) => {
     const ready = !!o.ready;
-    const file = !ready && !why && !PREVIEW;
+    const api = !!o.api && !PREVIEW;
+    const file = !ready && !api && !why && !PREVIEW;
+    const open = ready || api || file;
     const btn = h('button', {
       type: 'button',
-      class: `op ${ready ? 'op--ready' : file ? 'op--file' : 'op--soon'}${ready && state.settings.operator === o.id ? ' is-on' : ''}`,
-      'aria-disabled': ready || file ? null : 'true',
-      'aria-describedby': ready || file ? null : 'opMsg',
-    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Anmelden' : file ? 'Mit Datei' : 'kommt später' }));
+      class: `op ${ready || api ? 'op--ready' : file ? 'op--file' : 'op--soon'}${(ready || api) && state.settings.operator === o.id ? ' is-on' : ''}`,
+      'aria-disabled': open ? null : 'true',
+      'aria-describedby': open ? null : 'opMsg',
+    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Anmelden' : api ? 'Mit Schlüssel (Beta)' : file ? 'Mit Datei' : 'kommt später' }));
     btn.addEventListener('click', () => {
-      if (!ready && !file) {
+      if (!open) {
         msg.textContent = why || `${o.name} ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`;
         msg.hidden = false;
         btn.closest('li').append(msg); // direkt unter dem angetippten Eintrag
@@ -176,6 +185,7 @@ function showOperatorPicker() {
       }
       state.settings.operator = o.id;
       saveSettings(state.settings);
+      if (api) { showApiForm(o); return; }
       if (file) { showImportBox(o); return; }
       showLoginForm();
       $('user').focus();
@@ -196,6 +206,7 @@ function showOperatorPicker() {
   $('opPick').hidden = false;
   $('loginForm').hidden = true;
   $('impBox').hidden = true;
+  $('apiForm').hidden = true;
   $('loginFine').hidden = false;
   $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
 }
@@ -207,6 +218,7 @@ function showLoginForm() {
   $('loginFine').textContent = `Inoffizielle App von geister-it, nicht von ${o.name} und keine App einer Behörde. Deine Zugangsdaten gehen ausschließlich an die Portale von ${o.name}.`;
   $('opPick').hidden = true;
   $('impBox').hidden = true;
+  $('apiForm').hidden = true;
   $('loginFine').hidden = false;
   $('loginForm').hidden = false;
 }
@@ -282,16 +294,24 @@ function directSendButton({ kind, operator, portal = '', text, cls = 'btn btn--p
 
 function importReportBox(file, operator) {
   const report = formatReport(file.text || '', file.result || { ok: false, reason: file.reason }, { name: file.name, lines: 10 });
-  const full = `Netzbetreiber: ${operator ? operator.name : 'unbekannt'}\nNetzblick ${APP_VERSION}\n${report}`;
-  const pre = h('pre', { class: 'imp-report', tabindex: '0', text: full });
+  return structureBox({
+    intro: 'Hilf mit, dass Netzblick diese Datei lesen lernt: Schick uns ihren Aufbau. Das ist alles, was gesendet wird. Buchstaben und Ziffern sind ersetzt, es sind keine Messwerte, keine Zählpunktnummer und kein Name dabei.',
+    text: `Netzbetreiber: ${operator ? operator.name : 'unbekannt'}\nNetzblick ${APP_VERSION}\n${report}`,
+    subject: `Netzblick: Aufbau einer Exportdatei (${operator ? operator.name : 'Netzbetreiber unbekannt'})`,
+    filename: 'netzblick-datei-aufbau.txt', title: 'Aufbau der Datei', kind: 'datei', operator,
+  });
+}
+
+/** Kasten mit einem Bericht über den Aufbau (ohne Inhalte) und den Wegen, ihn zu schicken */
+function structureBox({ intro, text, subject, filename, title, kind, operator, portal = '' }) {
   const box = h('div', { class: 'imp-help' },
-    h('p', { text: 'Hilf mit, dass Netzblick diese Datei lesen lernt: Schick uns ihren Aufbau. Das ist alles, was gesendet wird. Buchstaben und Ziffern sind ersetzt, es sind keine Messwerte, keine Zählpunktnummer und kein Name dabei.' }),
-    pre,
+    h('p', { text: intro }),
+    h('pre', { class: 'imp-report', tabindex: '0', text }),
     h('div', { class: 'btn-row' },
-      directSendButton({ kind: 'datei', operator, text: full, cls: 'btn btn--small btn--primary' }),
-      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Aufbau einer Exportdatei (${operator ? operator.name : 'Netzbetreiber unbekannt'})`)}&body=${encodeURIComponent(full.slice(0, 1800))}`) }, icon('mail'), 'Per E-Mail senden'),
-      isNative ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => shareFile('netzblick-datei-aufbau.txt', full, 'text/plain;charset=utf-8', 'Aufbau der Datei').catch(() => toast('Teilen ging nicht. Nimm „Kopieren“.')) }, 'Teilen') : null,
-      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(full); toast('Kopiert'); } catch { toast('Kopieren ging nicht. Markiere den Text und kopiere ihn von Hand.'); } } }, 'Kopieren')));
+      directSendButton({ kind, operator, portal, text, cls: 'btn btn--small btn--primary' }),
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.slice(0, 1800))}`) }, icon('mail'), 'Per E-Mail senden'),
+      isNative ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => shareFile(filename, text, 'text/plain;charset=utf-8', title).catch(() => toast('Teilen ging nicht. Nimm „Kopieren“.')) }, 'Teilen') : null,
+      h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(text); toast('Kopiert'); } catch { toast('Kopieren ging nicht. Markiere den Text und kopiere ihn von Hand.'); } } }, 'Kopieren')));
   fillIcons(box);
   return box;
 }
@@ -320,7 +340,9 @@ function importFailText(f) {
 function showImportBox(o, message) {
   $('impName').textContent = o.name;
   $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
-  $('impLead').textContent = `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
+  $('impLead').textContent = o.api
+    ? `Netzblick liest die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst. Neuere Werte holst du mit einer weiteren Datei.`
+    : `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
   $('impSteps').replaceChildren(
     h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
     h('li', { text: 'Dort die Verbrauchswerte als CSV-Datei herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte über einen möglichst langen Zeitraum.' }),
@@ -329,8 +351,13 @@ function showImportBox(o, message) {
   msg.replaceChildren();
   msg.hidden = true;
   if (message) { msg.append(h('p', { class: 'form-error', text: message })); msg.hidden = false; }
-  $('impJoin').textContent = canScout() ? `Hilf mit, dass sich Netzblick direkt bei ${o.name} anmelden kann: Portal erkunden` : `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
-  $('impJoin').onclick = () => canScout() ? openScout(o) : openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
+  if (o.api) {
+    $('impJoin').textContent = 'Lieber mit API-Schlüssel verbinden (Beta)';
+    $('impJoin').onclick = () => showApiForm(o);
+  } else {
+    $('impJoin').textContent = canScout() ? `Hilf mit, dass sich Netzblick direkt bei ${o.name} anmelden kann: Portal erkunden` : `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
+    $('impJoin').onclick = () => canScout() ? openScout(o) : openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
+  }
   $('impPick').onclick = () => $('impFile').click();
   $('impFile').onchange = async () => {
     const files = [...$('impFile').files];
@@ -360,8 +387,188 @@ function showImportBox(o, message) {
   };
   $('opPick').hidden = true;
   $('loginForm').hidden = true;
+  $('apiForm').hidden = true;
   $('loginFine').hidden = true;
   $('impBox').hidden = false;
+}
+
+/* ---- Offizielle Schnittstelle des Netzbetreibers (Salzburg Netz, Beta): Kundennummer und API-Schlüssel statt Passwort.
+   Die geholten Werte liegen wie importierte Dateien auf dem Gerät; neue kommen beim Öffnen von selbst dazu. */
+const apiOperator = () => OPERATORS.find((o) => o.api === 'salzburg');
+
+function apiReportBox(api) {
+  const o = apiOperator();
+  return structureBox({
+    intro: 'Hilf mit, dass Netzblick diese Antwort lesen lernt: Schick uns ihren Aufbau. Das ist alles, was gesendet wird. Kundennummer, Schlüssel, Zählpunktnummer und Messwerte sind nicht dabei.',
+    text: `Netzbetreiber: ${o.name}\n${api.report(APP_VERSION)}`,
+    subject: `Netzblick: Aufbau der Schnittstelle (${o.name})`,
+    filename: 'netzblick-schnittstelle-aufbau.txt', title: 'Aufbau der Schnittstelle', kind: 'portal', operator: o, portal: 'api.salzburgnetz.at',
+  });
+}
+
+function showApiForm(o, message) {
+  $('apiName').textContent = o.name;
+  $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
+  $('apiLead').textContent = `${o.name} gibt deine Werte über eine offizielle Schnittstelle heraus. Den Schlüssel dafür erstellst du selbst im Serviceportal. Dein Passwort braucht Netzblick nicht.`;
+  $('apiSteps').replaceChildren(
+    h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(SB_PORTAL) }, `Im Serviceportal von ${o.name} anmelden`)),
+    h('li', { text: 'Unten links dein Kundenkonto öffnen und „Mein Benutzerkonto“ wählen.' }),
+    h('li', { text: 'Bei „API Schlüssel“ einen Namen und die Gültigkeit angeben (höchstens zwei Jahre) und auf „Schlüssel erstellen“ tippen.' }),
+    h('li', { text: 'Den Schlüssel mit dem Symbol daneben kopieren und hier einfügen.' }));
+  $('loginFine').textContent = `Inoffizielle App von geister-it, nicht von ${o.name} und keine App einer Behörde. Kundennummer und Schlüssel gehen ausschließlich an ${o.name}, die Messwerte bleiben auf diesem Gerät.`;
+  $('apiMsg').hidden = true;
+  $('apiMsg').replaceChildren();
+  $('apiError').textContent = message || '';
+  $('apiError').hidden = !message;
+  $('apiMeterField').hidden = true;
+  $('opPick').hidden = true;
+  $('loginForm').hidden = true;
+  $('impBox').hidden = true;
+  $('loginFine').hidden = false;
+  $('apiForm').hidden = false;
+}
+
+/** Formular „Mit API-Schlüssel verbinden“ absenden: Zählpunkte und das letzte Jahr holen, den Rest danach im Hintergrund */
+async function connectApi() {
+  const o = apiOperator();
+  const err = $('apiError'), msg = $('apiMsg'), btn = $('apiBtn');
+  const stop = (text, field, box = null) => {
+    err.textContent = text;
+    err.hidden = false;
+    if (box) { msg.replaceChildren(box); msg.hidden = false; }
+    if (field) $(field).focus();
+  };
+  err.hidden = true;
+  msg.hidden = true;
+  msg.replaceChildren();
+  const creds = { customer: cleanCustomer($('apiCustomer').value), key: cleanKey($('apiKey').value) };
+  if (!/^\d{8}$/.test(creds.customer)) { stop(`Die Kundennummer von ${o.name} hat 8 Stellen. Du findest sie im Serviceportal.`, 'apiCustomer'); return; }
+  if (!creds.key) { stop('Füge den API-Schlüssel ein, den du im Serviceportal erstellt hast.', 'apiKey'); return; }
+  const typed = $('apiMeterField').hidden ? null : cleanMeter($('apiMeter').value);
+  if (!$('apiMeterField').hidden && !typed) { stop('Die Zählpunktnummer hat 33 Stellen und beginnt mit AT.', 'apiMeter'); return; }
+  btn.disabled = true;
+  btn.textContent = 'Verbinden …';
+  const api = new SalzburgApi(http, creds);
+  try {
+    const meters = typed ? [typed] : await api.meters();
+    if (!meters.length) {
+      $('apiMeterField').hidden = false;
+      stop(`${o.name} hat zu dieser Kundennummer keinen Zählpunkt genannt. Prüfe die Kundennummer oder trag deine Zählpunktnummer ein.`, 'apiMeter');
+      return;
+    }
+    // erst in einen leeren Speicher holen und dann übernehmen: geht etwas schief, bleibt alles beim Alten
+    const fresh = new ImportStore();
+    const got = await syncSalzburg(fresh, api, { meters, back: 4, onStep: ({ from }) => { btn.textContent = `Werte geholt bis ${MONTHS_LONG[from.getMonth()]} ${from.getFullYear()} …`; } });
+    if (got.empty) {
+      stop(`Die Verbindung klappt, aber für das letzte halbe Jahr gibt es keine Werte. Schalte im Serviceportal von ${o.name} die Viertelstundenwerte ein. Die ersten Werte kommen meist am nächsten Tag.`);
+      return;
+    }
+    if ($('apiForm').hidden) return; // in der Zwischenzeit etwas anderes gewählt
+    const store = await getImportStore();
+    await store.adopt(fresh);
+    await keepApiCreds(creds, $('apiRemember').checked);
+    state.settings.operator = o.id;
+    saveSettings(state.settings);
+    $('apiKey').value = '';
+    await startImport();
+    if (!got.done) syncAuto({ rest: true });
+  } catch (e) {
+    if (!(e instanceof ApiError)) console.error(e);
+    stop(e instanceof ApiError ? e.message : 'Das hat nicht geklappt. Versuch es noch einmal.', e.code === 'KEY_INVALID' ? 'apiKey' : e.code === 'FORBIDDEN' ? 'apiCustomer' : null, e.code === 'FORMAT' ? apiReportBox(api) : null);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Verbinden';
+  }
+}
+
+/** Zugangsdaten merken: verschlüsselt auf dem Gerät, ohne „Verbunden bleiben“ nur bis zum Beenden */
+async function keepApiCreds(creds, stay) {
+  state.autoCreds = creds;
+  if (stay) delete state.settings.apiOnce; else state.settings.apiOnce = true;
+  saveSettings(state.settings);
+  for (const [k, v] of [['sbCustomer', creds.customer], ['sbKey', creds.key]]) await (stay ? secure.set(k, v) : secure.remove(k)).catch(() => {});
+}
+
+async function apiCreds() {
+  if (state.autoCreds) return state.autoCreds;
+  const customer = await secure.get('sbCustomer').catch(() => null);
+  const key = await secure.get('sbKey').catch(() => null);
+  if (customer && key) state.autoCreds = { customer, key };
+  return state.autoCreds;
+}
+
+let autoRun = null;
+/**
+ * Neue Werte über die Schnittstelle holen, wenn welche fehlen. Es läuft immer nur ein Abruf.
+ * manual: selbst angetippt, mit Rückmeldung. rest: gleich nach dem Verbinden die älteren Werte.
+ */
+function syncAuto({ manual = false, rest = false } = {}) {
+  if (!state.auto) return Promise.resolve();
+  if (autoRun) return autoRun;
+  const o = apiOperator();
+  let api = null;
+  autoRun = (async () => {
+    const store = await getImportStore();
+    const last = store.meta.api || {};
+    const complete = Object.values(last.meters || {}).every((m) => m.done);
+    if (!manual && !rest && !syncDue(store)) return;
+    if (manual && complete && !state.autoError && Date.now() - (last.at || 0) < 10 * 60000) {
+      toast(`Gerade erst abgerufen. ${o.name} hat neue Werte einmal am Tag, meist zwischen 10 und 12 Uhr.`);
+      return;
+    }
+    const creds = await apiCreds();
+    if (!creds) throw new ApiError('KEY_MISSING', 'Für neue Werte braucht Netzblick deinen API-Schlüssel. Trag ihn in den Einstellungen ein.');
+    api = new SalzburgApi(http, creds);
+    const got = await syncSalzburg(store, api);
+    state.autoError = null;
+    if (got.added || got.changed) await reloadImported();
+    if (manual) toast(got.added ? `${num(got.added, 0)} neue Werte geholt` : `Keine neuen Werte. ${o.name} hat sie meist zwischen 10 und 12 Uhr.`);
+  })().catch((e) => {
+    if (e.code === 'ABORTED' || !state.auto) return; // in der Zwischenzeit abgemeldet
+    if (!(e instanceof ApiError)) console.error(e);
+    state.autoError = e instanceof ApiError ? e : new ApiError('SERVER', `Die Werte von ${o.name} konnten nicht geladen werden.`);
+    state.autoError.api = api;
+  }).finally(() => {
+    autoRun = null;
+    autoNotice();
+    if (state.auto && state.page === 'settings' && !document.activeElement?.closest?.('#settings-auto')) renderPage();
+  });
+  return autoRun;
+}
+
+/** Nach neuen Werten: Zählpunkte und Zeiträume neu lesen, die Ansicht bleibt */
+async function reloadImported() {
+  const store = await getImportStore();
+  state.accounts = await state.api.login('import', 'import');
+  state.mps = meterPointsFrom(state.accounts);
+  document.body.classList.toggle('has-feedin', state.mps.some((m) => m.flows.feedin));
+  state.selected = normalizeSelection(loadSelection(), state.mps);
+  if (!availableFlows().includes(state.flow)) state.flow = availableFlows()[0] || 'consumption';
+  // wer noch keinen Zeitraum gewählt hat, sieht den Monat mit den neuesten Werten
+  if (state.period === state.startPeriod && store.lastData) state.startPeriod = state.period = makePeriod('month', new Date(store.lastData - 1));
+  state.facts = null;
+  renderHeader();
+  renderControls();
+  await refresh();
+  // eine Seite, in der gerade jemand tippt, nicht unter den Fingern neu aufbauen
+  if (state.page !== 'usage' && !document.activeElement?.matches?.('input, textarea, select')) renderPage();
+}
+
+/** Hinweis auf der Übersicht, wenn der letzte Abruf nicht geklappt hat */
+function autoNotice() {
+  const e = state.auto && state.autoError;
+  const b = $('banner');
+  if (!e || $('dash').hidden) {
+    if (b.dataset.auto) { b.hidden = true; delete b.dataset.auto; } // erledigt
+    return;
+  }
+  const own = ['KEY_INVALID', 'KEY_MISSING', 'FORBIDDEN', 'FORMAT'].includes(e.code);
+  b.dataset.auto = '1';
+  b.textContent = '';
+  b.append(icon('warn'), h('span', { text: `${e.message} Angezeigt werden die bisher geholten Werte.` }),
+    own ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => openSettings('settings-auto') }, 'Zu den Einstellungen')
+      : h('button', { class: 'btn btn--small', type: 'button', onclick: () => { b.hidden = true; syncAuto({ manual: true }); } }, 'Noch einmal versuchen'));
+  b.hidden = false;
 }
 
 /* ---- Portal erkunden: Testerinnen melden sich im Portal ihres Netzbetreibers an, Netzblick notiert den Aufbau */
@@ -426,9 +633,13 @@ function openScout(operator, prev = null) {
     return;
   }
   openSheet('Portal erkunden', h('div', { class: 'whatsnew scout' },
-    h('p', { text: `Netzblick kann sich bei ${o.name} noch nicht selbst anmelden. Dafür müssen wir wissen, wie das Portal seine Daten liefert. Mit deinem Zugang findest du das für uns heraus:` }),
+    h('p', { text: o.ready || o.api
+      ? `${o.name} ist schon angebunden. Hast du deine Stromdaten noch in einem anderen Portal, etwa im EDA-Portal? Damit Netzblick es anbinden kann, müssen wir wissen, wie es seine Daten liefert. Mit deinem Zugang findest du das für uns heraus:`
+      : `Netzblick kann sich bei ${o.name} noch nicht selbst anmelden. Dafür müssen wir wissen, wie das Portal seine Daten liefert. Mit deinem Zugang findest du das für uns heraus:` }),
     h('ol', { class: 'imp-steps' },
-      h('li', { text: `Du meldest dich im nächsten Fenster auf der Seite von ${o.name} an. Die Anmeldung geht direkt an ${o.name}. Netzblick liest weder deine Eingaben noch dein Passwort.` }),
+      h('li', { text: o.ready || o.api
+        ? 'Du meldest dich im nächsten Fenster auf der Seite des Portals an. Die Anmeldung geht direkt dorthin. Netzblick liest weder deine Eingaben noch dein Passwort.'
+        : `Du meldest dich im nächsten Fenster auf der Seite von ${o.name} an. Die Anmeldung geht direkt an ${o.name}. Netzblick liest weder deine Eingaben noch dein Passwort.` }),
       h('li', { text: 'Sieh dir dort deinen Verbrauch an: einen Tag mit Viertelstundenwerten, einen Monat, ein Jahr. Gibt es einen Export, lade eine Datei herunter.' }),
       h('li', { text: 'Tippe auf „Fertig“. Du siehst den Bericht und entscheidest, ob du ihn sendest. Hat dein Netzbetreiber ein zweites Portal, kannst du vorher auch das erkunden.' })),
     h('p', { class: 'scout-note', text: 'Im Bericht steht, welche Adressen das Portal abruft und wie die Antworten aufgebaut sind: Feldnamen und Art der Werte. Messwerte, Zählpunktnummern, Namen, Adressen, Passwörter und Anmelde-Tokens werden schon im Fenster des Portals ersetzt und sind nicht dabei. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.' }),
@@ -505,12 +716,14 @@ async function startImport() {
 async function doLogin(username, password, { remember, demo = false, silent = false, kp = null, imp = null } = {}) {
   state.demo = demo;
   state.imported = !!imp;
+  state.auto = imp && imp.meta.api ? imp.meta.api.id : null;
+  state.autoError = null;
   // Netzentgelte: bei importierten Dateien die des gewählten Netzbereichs, sonst Netz Burgenland
   const gridOp = imp ? chosenOperator(state.settings) : null;
   state.gridKnown = gridOp ? setGridArea(gridOp.bereich, gridOp.name) : setGridArea('burgenland');
   useDemoCatalog(demo);
   // imp: Speicher mit importierten Dateien. Er beantwortet dieselben Anfragen wie das Portal.
-  state.api = new PortalApi(demo ? demoHttp : imp ? importHttp(imp, { displayName: `Datei-Import (${chosenOperator(state.settings).name})` }) : http);
+  state.api = new PortalApi(demo ? demoHttp : imp ? importHttp(imp, { displayName: state.auto ? `${chosenOperator(state.settings).name} (Beta)` : `Datei-Import (${chosenOperator(state.settings).name})` }) : http);
   const accounts = await state.api.login(username, password);
   state.accounts = accounts;
   state.store = new DataStore(state.api, { cache: !imp });
@@ -521,6 +734,7 @@ async function doLogin(username, password, { remember, demo = false, silent = fa
     saveSettings(state.settings);
     // Exportdateien enden oft vor Wochen: beim letzten Monat mit Werten beginnen
     if (imp.lastData) state.period = makePeriod('month', new Date(imp.lastData - 1));
+    if (state.auto) state.startPeriod = state.period;
   } else if (!demo) {
     if (state.settings.source) { delete state.settings.source; saveSettings(state.settings); }
     // nach einem Datei-Import für ein anderes Netz: die Anmeldung gehört zu einem angebundenen Netzbetreiber
@@ -588,6 +802,10 @@ function bindLogin() {
   $('impDemo').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
   $('opChange').addEventListener('click', () => showOperatorPicker());
   $('impChange').addEventListener('click', () => showOperatorPicker());
+  $('apiForm').addEventListener('submit', (e) => { e.preventDefault(); connectApi(); });
+  $('apiChange').addEventListener('click', () => showOperatorPicker());
+  $('apiFile').addEventListener('click', () => showImportBox(apiOperator()));
+  $('apiDemo').addEventListener('click', () => doLogin('demo', 'demo', { demo: true }).catch((e) => showLogin(e.message)));
 }
 
 async function logout() {
@@ -598,11 +816,12 @@ async function logout() {
     await (await getImportStore()).clear().catch(() => {});
     delete state.settings.source;
     delete state.settings.operator;
+    delete state.settings.apiOnce;
     saveSettings(state.settings);
-    state.imported = false;
+    Object.assign(state, { imported: false, auto: null, autoCreds: null, autoError: null });
     state.startPeriod = state.period = makePeriod('month', new Date());
   }
-  for (const k of ['username', 'password', 'kpUser', 'kpPass']) await secure.remove(k).catch(() => {});
+  for (const k of ['username', 'password', 'kpUser', 'kpPass', 'sbCustomer', 'sbKey']) await secure.remove(k).catch(() => {});
   try { localStorage.removeItem('nb.accounts'); } catch { /* */ }
   cacheClear();
   // Gespräche mit dem Geist enthalten Daten zum Verbrauch: beim Abmelden mitlöschen
@@ -719,6 +938,14 @@ function navItems() {
 function askLogout() {
   if (!state.imported) { logout(); return; }
   closeNav();
+  if (state.auto) {
+    openSheet('Abmelden', h('div', { class: 'whatsnew' },
+      h('p', { text: `Kundennummer, API-Schlüssel und die geholten Werte werden von diesem Gerät gelöscht. Im Serviceportal von ${chosenOperator(state.settings).name} gilt der Schlüssel weiter, bis er abläuft oder du ihn dort löschst.` }),
+      h('div', { class: 'sheet-actions' },
+        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => closeSheet() }, 'Abbrechen'),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => logout() }, 'Löschen und abmelden'))));
+    return;
+  }
   openSheet('Import beenden', h('div', { class: 'whatsnew' },
     h('p', { text: 'Die importierten Werte werden von diesem Gerät gelöscht. Deine Dateien bleiben, wo sie sind, du kannst sie jederzeit wieder importieren.' }),
     h('div', { class: 'sheet-actions' },
@@ -728,7 +955,7 @@ function askLogout() {
 
 /* ---- Feedback: in eigenen Worten schreiben, was nicht passt. Geht als E-Mail an das Projekt, ohne Server. */
 function feedbackContext() {
-  const source = state.demo ? 'Demo' : state.imported ? 'Datei-Import' : state.api ? 'Anmeldung' : 'nicht angemeldet';
+  const source = state.demo ? 'Demo' : state.auto ? 'Schnittstelle (Beta)' : state.imported ? 'Datei-Import' : state.api ? 'Anmeldung' : 'nicht angemeldet';
   const lines = [
     `Netzblick ${APP_VERSION}, ${deviceInfo()}`,
     `Netzbetreiber: ${operatorChosen(state.settings) ? chosenOperator(state.settings).name : 'noch nicht gewählt'}, Datenquelle: ${source}`,
@@ -874,7 +1101,7 @@ function syncNav() {
   const sc = $('navScout');
   if (sc) sc.hidden = !canScout();
   const lo = $('navLogout');
-  if (lo) lo.textContent = state.demo ? 'Demo beenden' : state.imported ? 'Import beenden' : 'Abmelden';
+  if (lo) lo.textContent = state.demo ? 'Demo beenden' : state.imported && !state.auto ? 'Import beenden' : 'Abmelden';
 }
 
 const navPermanent = () => window.matchMedia('(min-width: 1024px) and (min-height: 560px)').matches;
@@ -1923,14 +2150,14 @@ function showWhatsNew() {
     return true;
   }
   const items = [
+    ['link', 'Salzburg Netz: direkt verbinden mit einem API-Schlüssel, den du im Serviceportal erstellst (Beta). Neue Werte kommen dann von selbst.'],
+    ['spot', 'Börsenpreis und dynamische Tarife: Fällt die eine Quelle aus, holt Netzblick die Preise bei einer zweiten.'],
     ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der CSV-Datei aus seinem Portal. Gerechnet wird mit den Netzentgelten deines Netzbereichs.'],
     ['link', 'Portal erkunden: Hilf mit, deinen Netzbetreiber direkt anzubinden. Du meldest dich in seinem Portal an, Netzblick notiert den Aufbau ohne Inhalte, du schickst den Bericht.'],
     ['mail', 'Feedback geben: im Menü ganz unten. Schreib, was nicht passt oder fehlt.'],
     ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
     ['bars', 'Tarife mit Preiszonen nach Uhrzeit, etwa smartTIMES oder Tag-/Nachttarife. Netzblick rechnet jede Viertelstunde mit dem Preis ihrer Zone.'],
     ['sun', 'Einspeisetarife im Vergleich: OeMAG und über 30 Abnehmer, gerechnet mit deiner Einspeisung.'],
-    ['gauge', 'Grundlast mit PV-Anlage: nachts gemessen statt mittags, die Stunden kannst du unter „Sparen“ selbst wählen.'],
-    ['euro', 'Preise mit oder ohne Umsatzsteuer eingeben, und Hell, Dunkel oder Automatisch im Menü.'],
   ];
   const body = h('div', { class: 'whatsnew' },
     h('ul', { class: 'whatsnew-list', role: 'list' }, ...items.map(([ic, text]) => h('li', {}, icon(ic), h('span', { text })))),
@@ -2003,7 +2230,7 @@ async function loadReadings() {
 function renderHeader() {
   const mps = selectedMps();
   const names = state.settings.meterNames;
-  const demo = state.demo ? ', Demo' : state.imported ? ', Datei-Import' : '';
+  const demo = state.demo ? ', Demo' : state.auto ? ', Beta' : state.imported ? ', Datei-Import' : '';
   if (mps.length > 1) {
     const all = mps.length === state.mps.length;
     $('meterName').textContent = all ? 'Alle Zählpunkte' : `${mps.length} von ${state.mps.length} Zählpunkten`;
@@ -2144,6 +2371,7 @@ async function refresh({ force = false } = {}) {
     state.view = view;
     state.error = null;
     renderAll();
+    autoNotice();
     if (view.stale) showBanner('Keine Verbindung zum Portal. Angezeigt werden gespeicherte Werte.', false);
   } catch (e) {
     if (seq !== state.loadSeq) return;
@@ -2163,6 +2391,7 @@ async function refresh({ force = false } = {}) {
 
 function showBanner(msg, retry) {
   const b = $('banner');
+  delete b.dataset.auto;
   b.textContent = '';
   b.append(icon('warn'), h('span', { text: msg }));
   if (retry) b.append(h('button', { class: 'btn btn--small', type: 'button', onclick: () => refresh({ force: true }) }, 'Erneut laden'));
@@ -2334,7 +2563,7 @@ function renderHero(d) {
   } else if (stats.total == null) {
     // auch in der einfachen Ansicht gleich sagen, warum hier nichts steht
     delta.append(h('span', { class: 'delta-text', text: filtered ? 'Mit diesem Filter bleiben keine Werte übrig.'
-      : state.imported ? 'In deinen Dateien gibt es für diesen Zeitraum keine Werte.'
+      : state.imported && !state.auto ? 'In deinen Dateien gibt es für diesen Zeitraum keine Werte.'
         : v.period.end > startOfDay(new Date()) ? 'Noch keine Werte. Das Portal liefert sie meist einen Tag später.' : 'Für diesen Zeitraum gibt es keine Werte.' }));
   }
 
@@ -2942,7 +3171,8 @@ function renderFoot(d) {
   f.textContent = '';
   const parts = [];
   if (stats.last) parts.push(`Letzter Messwert: ${dateTime(stats.last)} Uhr.`);
-  if (state.imported) parts.push('Werte aus deinen importierten Dateien. Neuere Werte kommen mit der nächsten Datei (Einstellungen).');
+  if (state.auto) parts.push(`Werte von ${chosenOperator(state.settings).name}, abgerufen am ${dateNum(new Date(importStore.meta.api.at))} um ${time(new Date(importStore.meta.api.at))} Uhr.`);
+  else if (state.imported) parts.push('Werte aus deinen importierten Dateien. Neuere Werte kommen mit der nächsten Datei (Einstellungen).');
   else parts.push(`Geladen um ${time(v.loadedAt)} Uhr${state.demo ? ' (Demo-Daten)' : ''}.`);
   f.append(h('p', { text: parts.join(' ') }));
   if (foreignGrid()) f.append(h('p', { text: FOREIGN_GRID_TEXT() }));
@@ -3184,8 +3414,8 @@ function renderSettingsPage(page) {
       hintsSwitch('Erklärungen und Zusatzinfos unter den Überschriften. Ausgeschaltet bleiben nur die Werte.'),
       h('p', { class: 'settings-label', text: 'Darstellung' }),
       h('div', { class: 'seg seg--small seg--theme' }, ...themeBtns)),
-    state.imported ? importPanel(panel) : null,
-    panel('Namen der Zählpunkte', state.imported ? 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus der Datei. Gespeichert wird beim Verlassen des Felds.' : 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
+    state.auto ? autoPanel(panel) : state.imported ? importPanel(panel) : null,
+    panel('Namen der Zählpunkte', state.auto ? 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer. Gespeichert wird beim Verlassen des Felds.' : state.imported ? 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus der Datei. Gespeichert wird beim Verlassen des Felds.' : 'Ohne eigenen Namen zeigt Netzblick die Zählpunktnummer aus dem Smart-Meter-Portal. Gespeichert wird beim Verlassen des Felds.',
       ...nameInputs.map(({ mp, el }) => h('label', { class: 'field' }, h('span', { class: 'mono', text: mp.id }), el))),
     h('div', { id: 'settings-geist' }),
     panel('Geist und Ratgeber', 'Hinweise aus deinen Daten: Tarifwechsel, auslaufender Neukundenpreis, Grundlast, Leistungsspitzen, PV. Nur Wichtiges zeigt Hinweise mit großer Wirkung, Alles auch kleine Tipps. Gerechnet wird auf dem Gerät.',
@@ -3197,9 +3427,71 @@ function renderSettingsPage(page) {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openFeedback() }, icon('mail'), 'Feedback geben'),
         canScout() && !state.demo ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openScout() }, 'Portal erkunden') : null),
-      canScout() && !state.demo ? h('p', { class: 'settings-fact', text: `Portal erkunden: Du meldest dich im Portal von ${chosenOperator(state.settings).name} an, Netzblick notiert, wie es seine Daten liefert (ohne Inhalte), und du schickst uns den Bericht. So lernt Netzblick neue Netzbetreiber.` }) : null),
-    h('p', { class: 'fineprint settings-fine', text: state.imported ? `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it. Importierte Werte bleiben auf diesem Gerät.` : `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
+      canScout() && !state.demo ? h('p', { class: 'settings-fact', text: `Portal erkunden: Du meldest dich ${chosenOperator(state.settings).ready || chosenOperator(state.settings).api ? 'in einem weiteren Portal mit deinen Stromdaten' : `im Portal von ${chosenOperator(state.settings).name}`} an, Netzblick notiert, wie es seine Daten liefert (ohne Inhalte), und du schickst uns den Bericht. So lernt Netzblick neue Netzbetreiber.` }) : null),
+    h('p', { class: 'fineprint settings-fine', text: state.auto ? `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von ${chosenOperator(state.settings).name}. Der Schlüssel geht nur an ${chosenOperator(state.settings).name}, die Werte bleiben auf diesem Gerät.` : state.imported ? `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it. Importierte Werte bleiben auf diesem Gerät.` : `Netzblick ${APP_VERSION}. Inoffizielle App von geister-it, nicht von Netz Burgenland. Zugangsdaten bleiben verschlüsselt auf diesem Gerät.` }));
   page.append(body);
+}
+
+/** Einstellungen bei einer offiziellen Schnittstelle: Stand, jetzt abrufen, neuer Schlüssel */
+function autoPanel(panel) {
+  const store = importStore;
+  const o = chosenOperator(state.settings);
+  const a = store.meta.api;
+  const e = state.autoError;
+  const facts = [
+    `${num(store.count, 0)} Werte, die neuesten vom ${dateNum(new Date(store.lastData - 1))}. Zuletzt abgerufen am ${dateNum(new Date(a.at))} um ${time(new Date(a.at))} Uhr.`,
+    Object.values(a.meters).every((m) => m.done) ? null : 'Ältere Werte, bis zu drei Jahre zurück, holt Netzblick noch.',
+    store.coarsest ? null : 'Es gibt nur Tageswerte. Für Lastspitzen und den Tagesverlauf braucht es Viertelstundenwerte: Schalte sie im Serviceportal ein.',
+    'Beta: gebaut nach der Beschreibung des Netzbetreibers und noch mit keinem echten Zugang geprüft. Stimmt etwas nicht, schreib es uns weiter unten bei „Feedback“.',
+    'Bei einer Energiegemeinschaft siehst du hier nur den Rest, den du vom Netz beziehst. Den Anteil aus der Gemeinschaft zeigt Netzblick noch nicht.',
+  ].filter(Boolean);
+  const err = h('p', { class: 'form-error', role: 'alert', text: e ? e.message : '', hidden: e ? null : '' });
+  const key = h('input', { class: 'input', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const pull = h('button', { class: 'btn btn--primary', type: 'button' }, autoRun ? 'Wird abgerufen …' : 'Jetzt abrufen');
+  pull.disabled = !!autoRun;
+  pull.addEventListener('click', async () => {
+    pull.disabled = true;
+    pull.textContent = 'Wird abgerufen …';
+    await syncAuto({ manual: true });
+    if (state.auto && state.page === 'settings') renderPage();
+  });
+  const save = h('button', { class: 'btn btn--ghost', type: 'button' }, state.settings.apiOnce ? 'Schlüssel übernehmen' : 'Schlüssel speichern');
+  save.addEventListener('click', async () => {
+    const creds = await apiCreds();
+    const next = { customer: creds ? creds.customer : cleanCustomer(customer && customer.value), key: cleanKey(key.value) };
+    if (!/^\d{8}$/.test(next.customer) || !next.key) { err.textContent = creds ? 'Füge zuerst den neuen Schlüssel ein.' : 'Trag Kundennummer (8 Stellen) und Schlüssel ein.'; err.hidden = false; return; }
+    save.disabled = true;
+    save.textContent = 'Wird geprüft …';
+    try {
+      if (autoRun) await autoRun;
+      await new SalzburgApi(http, next).meters();
+      await keepApiCreds(next, !state.settings.apiOnce);
+      state.autoError = null;
+      toast(state.settings.apiOnce ? 'Neuer Schlüssel übernommen, bis du Netzblick beendest' : 'Neuer Schlüssel gespeichert');
+      document.activeElement?.blur?.();
+      await syncAuto({ rest: true });
+      if (state.auto && state.page === 'settings') renderPage();
+    } catch (x) {
+      err.textContent = x instanceof ApiError ? x.message : 'Das hat nicht geklappt. Versuch es noch einmal.';
+      err.hidden = false;
+      save.disabled = false;
+      save.textContent = state.settings.apiOnce ? 'Schlüssel übernehmen' : 'Schlüssel speichern';
+    }
+  });
+  // ohne gespeicherte Zugangsdaten (nicht „Verbunden bleiben“) fehlt nach dem Neustart auch die Kundennummer
+  const customer = e && e.code === 'KEY_MISSING' ? h('input', { class: 'input', type: 'text', inputmode: 'numeric', autocomplete: 'off' }) : null;
+  const el = panel(`${o.name} (Beta)`, 'Neue Werte gibt es einmal am Tag, meist zwischen 10 und 12 Uhr. Netzblick holt sie beim Öffnen von selbst.',
+    ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
+    err,
+    e && e.code === 'FORMAT' && e.api ? apiReportBox(e.api) : null,
+    h('div', { class: 'btn-row' },
+      pull,
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, 'Serviceportal öffnen')),
+    customer ? h('label', { class: 'field' }, h('span', { text: 'Kundennummer' }), customer) : null,
+    h('label', { class: 'field' }, h('span', { text: 'Neuer API-Schlüssel (er gilt höchstens zwei Jahre)' }), key),
+    h('div', { class: 'btn-row' }, save));
+  el.id = 'settings-auto';
+  return el;
 }
 
 /** Einstellungen beim Datei-Import: was importiert ist, weitere Dateien, Aufbau einer nicht gelesenen Datei senden */
@@ -3211,6 +3503,7 @@ function importPanel(panel) {
     facts.push(`${num(store.count, 0)} Werte, die neuesten vom ${dateNum(new Date(store.lastData - 1))}.`);
     if (store.coarsest > 900) facts.push('Die Datei enthält Stundenwerte. Lastspitzen sind deshalb Mittel über eine Stunde und fallen niedriger aus als echte Viertelstundenwerte.');
     else if (!store.coarsest) facts.push('Die Datei enthält Tageswerte. Für Lastspitzen und den Tagesverlauf braucht es Viertelstundenwerte.');
+    if (o.api) facts.push(`${o.name} lässt sich auch direkt verbinden (Beta), dann kommen neue Werte von selbst: „Import beenden“ wählen und in der Auswahl wieder ${o.name} nehmen.`);
   }
   const out = h('div', { class: 'imp-msg', role: 'status', hidden: '' });
   const showFailed = (failed) => {
@@ -3324,7 +3617,7 @@ function bindDashboard() {
   document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', openNav));
   $('navScrim').addEventListener('click', () => closeNav());
   $('meterBtn').addEventListener('click', openMeterSheet);
-  $('refreshBtn').addEventListener('click', () => { refresh({ force: true }); loadReadings(); });
+  $('refreshBtn').addEventListener('click', () => { refresh({ force: true }); loadReadings(); syncAuto({ manual: true }); });
   $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); savings.clearFineCache(); renderPage(); });
   $('prevBtn').addEventListener('click', () => shift(-1));
   $('nextBtn').addEventListener('click', () => shift(1));
@@ -3372,7 +3665,7 @@ function bindDashboard() {
 
   onBack(() => closeSheet() || closeNav() || (state.page !== 'usage' && !$('dash').hidden ? (goto(state.page === 'pv' ? 'savings' : 'usage'), true) : false));
   onResume(() => {
-    if (state.view && Date.now() - state.view.loadedAt.getTime() > 20 * 60000) { refresh(); loadReadings(); }
+    if (state.view && Date.now() - state.view.loadedAt.getTime() > 20 * 60000) { refresh(); loadReadings(); syncAuto(); }
   });
   window.matchMedia('(min-width: 1024px) and (min-height: 560px)').addEventListener?.('change', () => closeNav());
 }
@@ -3417,7 +3710,7 @@ async function boot() {
     // zuletzt mit importierten Dateien gearbeitet: dort weitermachen
     try {
       const store = await getImportStore();
-      if (!store.empty) { await startImport(); return; }
+      if (!store.empty) { await startImport(); syncAuto(); return; }
     } catch (e) { console.error(e); }
     showLogin();
     return;

@@ -16,6 +16,7 @@
 **Netzblick** zeigt deine Smart-Meter-Daten übersichtlich auf Handy, Tablet und Computer: Verbrauch in Viertelstunden, Tagen, Monaten und Jahren, deine Leistungsspitzen für den neuen Leistungspreis und was dich der Strom kostet. Es funktioniert mit allen Stromnetzen in Österreich:
 
 - **Netz Burgenland:** Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide und zeigt auch deine Anlagen, Abrechnungen und Energiegemeinschaften.
+- **Salzburg Netz (Beta, ab Version 1.22):** Du verbindest Netzblick über die [offizielle Schnittstelle](https://www.salzburgnetz.at/service/serviceportal/programmierschnittstelle.html) des Netzbetreibers, mit einem API-Schlüssel, den du dir im Serviceportal selbst erstellst. Dein Passwort braucht Netzblick nicht, neue Werte kommen von selbst.
 - **Alle anderen Netzbetreiber:** Du lädst die CSV-Datei aus dem Portal deines Netzbetreibers und öffnest sie in Netzblick. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
 
 > Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland oder einem anderen Netzbetreiber. Bei Netz Burgenland nutzt es dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
@@ -125,7 +126,7 @@ Alle Bilder zeigen den Demo-Modus mit erfundenen Beispieldaten.
 
 ### Netzbetreiber
 
-Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. Bei allen anderen Netzbetreibern startest du mit der **CSV-Datei aus dem Portal deines Netzbetreibers** (Datei-Import): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Die direkte Anmeldung bei weiteren Netzbetreibern ist in Arbeit. Dabei kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen direkt aus der App oder per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
+Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind auch die Stadtwerke und kleinen Netzbetreiber dabei (mit Suche). Direkt anmelden kannst du dich derzeit bei **Netz Burgenland**. **Salzburg Netz** verbindest du ab Version 1.22 mit einem API-Schlüssel aus dem Serviceportal: Netzblick holt damit das Lastprofil bis zu drei Jahre zurück und danach einmal am Tag, was neu ist. Die Anbindung ist nach der Beschreibung des Netzbetreibers gebaut und heißt Beta, bis sie mit echten Zugängen geprüft ist. Bei allen anderen Netzbetreibern startest du mit der **CSV-Datei aus dem Portal deines Netzbetreibers** (Datei-Import): Netzblick erkennt Trennzeichen, Spalten, Einheit und Zeitraster selbst, die Werte bleiben auf dem Gerät. Weitere Dateien ergänzen die Werte. Gerechnet wird mit den Netzentgelten deines Netzbereichs (alle 14 Bereiche sind hinterlegt). Liest Netzblick eine Datei nicht, kannst du ihren Aufbau ohne Inhalte per E-Mail schicken. Die direkte Anmeldung bei weiteren Netzbetreibern ist in Arbeit. Dabei kannst du helfen: Mit **„Portal erkunden“** meldest du dich in einem eigenen Fenster im Portal deines Netzbetreibers an, Netzblick notiert, wie das Portal seine Daten liefert (ohne Messwerte, Zählpunktnummern, Namen oder Passwörter), und du schickst den Bericht nach dem Ansehen direkt aus der App oder per E-Mail. Die Tarifliste gilt schon für jedes Netzgebiet. Das EDA-Portal für Energiegemeinschaften ist als künftige Datenquelle vorgemerkt.
 
 ### Netz Burgenland
 
@@ -152,6 +153,7 @@ Beim ersten Start wählst du deinen Netzbetreiber; neben den großen Netzen sind
 Beim ersten Start wählst du deinen Netzbetreiber.
 
 - **Netz Burgenland:** mit Benutzername (oder E-Mail-Adresse) und Passwort deines Portal-Zugangs anmelden. Hast du im Kundenportal ein anderes Konto, klapp „Andere Zugangsdaten für das Kundenportal?“ auf. Noch keinen Zugang? Registrieren kannst du dich unter [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
+- **Salzburg Netz (Beta, ab Version 1.22):** im [Serviceportal](https://www.salzburgnetz.at/portal) unter „Mein Benutzerkonto“ einen API-Schlüssel erstellen und mit der Kundennummer in Netzblick eingeben.
 - **Alle anderen:** CSV-Datei mit deinen Verbrauchswerten aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen.
 
 Zum Ausprobieren gibt es **„Demo mit Beispieldaten ansehen“**.
@@ -225,7 +227,7 @@ gh attestation verify Netzblick-X.Y.Z-Windows-Setup.exe --repo xionix3/netzblick
 
 ## Datenschutz und Sicherheit
 
-- Bei Netz Burgenland spricht Netzblick mit `smartmeter.netzburgenland.at` und `api.portal.netzburgenland.at` (HTTPS). Importierte Dateien bleiben auf deinem Gerät.
+- Bei Netz Burgenland spricht Netzblick mit `smartmeter.netzburgenland.at` und `api.portal.netzburgenland.at`, bei Salzburg Netz mit `api.salzburgnetz.at` (HTTPS). Importierte Dateien bleiben auf deinem Gerät.
 - Öffentliche Daten lädt Netzblick ohne Angaben über dich: Börsenpreise von `api.energy-charts.info` (bei einem Ausfall von `www.smard.de`), Tarifliste von `raw.githubusercontent.com`, Sonnendaten von `re.jrc.ec.europa.eu`. Kein Server für deine Daten, keine Werbung, kein Tracking.
 - Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest.
 - Vom Kundenportal werden Daten nur **gelesen**.
@@ -308,6 +310,7 @@ netzblick/
 │   ├── model.js         Laden, Zwischenspeichern, Filtern, Kennzahlen, Aufteilung
 │   ├── costs.js         Kostenmodell: Lieferant, Netz, Abgaben, Niedertarife, Leistungspreis
 │   ├── costview.js      Kostenaufstellung für Übersicht und Seite „Kosten“
+│   ├── salzburg.js      Offizielle Schnittstelle von Salzburg Netz (Beta), Werte landen im Speicher des Datei-Imports
 │   ├── spot.js          Börsenpreise EPEX Spot AT und Nachbarländer (Energy-Charts, Ersatz SMARD)
 │   ├── spotstats.js     Auswertung der Börsenpreise: Zeitfenster, Tagesverlauf, Teppich
 │   ├── spotpage.js      Seite „Börsenpreis“
@@ -343,6 +346,7 @@ flowchart LR
   H -- "App" --> N["CapacitorHttp (nativ)"]
   N --> P[("smartmeter.netzburgenland.at")]
   N --> Q[("api.portal.netzburgenland.at")]
+  N --> W[("api.salzburgnetz.at")]
   N -. "Börsenpreise, ohne Nutzerdaten" .-> S[("api.energy-charts.info<br/>Ersatz: www.smard.de")]
   H -- "Demo" --> D["demo.js"]
   M --> R["netzdaten.js<br/>Preisblatt, Abgaben"]
@@ -366,7 +370,7 @@ flowchart LR
 
 Bei jedem Push laufen auf GitHub drei Stufen ([CI](.github/workflows/ci.yml)):
 
-1. **Unit-Tests** (`test/unit/`, rund 190 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Netzpreise aller Netzbereiche gegen die Verordnung, Leistungspreis mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
+1. **Unit-Tests** (`test/unit/`, rund 210 Fälle): Zeiträume inkl. Zeitumstellung, Zahlenformate, API-Clients mit Fehlerfällen und Neuanmeldung, Datenmodell und Filter, Zwischenspeicher, Kundenportal und Energiegemeinschaften, Abrechnungsjahr inkl. Zwischenabrechnung, Kostenmodell (geprüft gegen die Vergleichsgrafik von Netz Burgenland), Netzpreise aller Netzbereiche gegen die Verordnung, Leistungspreis mit Monatsspitzen, Übergangspauschale 2027 und Winter-Niedertarif, frühere Tarife und Einspeiseerlös, Börsenpreise und dynamischer Tarif, Zeitfenster und Tagesverlauf der Börsenpreise, Erinnerung und Kalenderdatei, Versionsnummern.
 2. **Oberflächentest** (`test/e2e/smoke.mjs`, rund 60 Szenarien): alle Zeiträume, Dunkelmodus, Filter, Mehrfachauswahl, Diagrammarten, Leistungsdiagramm mit 10-kW-Linie, einfache Ansicht, Hinweise aus, Einspeisung, Tooltip schließt, Kosten und Erinnerung, Börsenpreise mit Nachbarländern, alle Seiten, Tablet, Querformat, hohe Statusleiste, Abmelden. Prüft auf Konsolenfehler, leere Ansichten und kaputte Texte.
 3. **Android-Build**: baut die Debug-APK.
 

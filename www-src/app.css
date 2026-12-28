@@ -435,6 +435,7 @@ body::after {
 .tbl td.num span:last-child { position: relative; z-index: 1; padding-right: 4px; }
 .tbl tr.is-max td { font-weight: 600; }
 .tag { display: inline-block; margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--ink-2); }
+.tag--beta { vertical-align: middle; margin-left: 10px; font: 600 12px/1.4 var(--font-ui); padding: 2px 8px; }
 .more summary { cursor: pointer; padding: 10px 0 4px; color: var(--link); font-weight: 500; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
 .more[open] summary { color: var(--muted); }

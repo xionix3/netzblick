@@ -977,7 +977,7 @@ await scenario('Darstellung: Hell, Dunkel, wie System über die Symbole im Menü
   },
 });
 
-await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), Netz Burgenland direkt, die anderen mit Datei', {
+await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), Netz Burgenland direkt, Salzburg Netz mit Schlüssel, die anderen mit Datei', {
   query: '&period=month',
   actions: async (page) => {
     if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
@@ -1030,8 +1030,8 @@ await scenario('Anmeldung: Netzbetreiber wählen (auch kleine), Netz Burgenland 
     return [
       expect(again.total >= 13, `zu wenige Netzbetreiber: ${again.total}`),
       expect(small.all > 100 && small.hits.length === 1 && /Wels/.test(small.hits[0]), `kleine Netzbetreiber: ${small.all}, Suche: ${small.hits.join(', ')}`),
-      expect(again.ready.length === 1 && again.ready[0] === 'Netz Burgenland', `verfügbar: ${again.ready.join(', ')}`),
-      expect(file.count >= 12 && file.shown && /Wels/.test(file.name) && !file.form && file.back, `Datei-Import beim kleinen Netzbetreiber: ${JSON.stringify(file)}`),
+      expect(again.ready.join(', ') === 'Netz Burgenland, Salzburg Netz', `verfügbar: ${again.ready.join(', ')}`),
+      expect(file.count >= 11 && file.shown && /Wels/.test(file.name) && !file.form && file.back, `Datei-Import beim kleinen Netzbetreiber: ${JSON.stringify(file)}`),
       expect(msg.length > 20, `kein Hinweis beim grauen Eintrag: ${msg}`),
       expect(form.shown && form.op === 'Netz Burgenland', 'Anmeldeformular nach der Wahl fehlt'),
     ];
@@ -1452,6 +1452,208 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     check(left === 0, `importierte Werte nicht gelöscht: ${left} Einträge`);
 
     // aufräumen für die nächsten Szenarien
+    await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
+});
+
+await scenario('Salzburg Netz: mit API-Schlüssel verbinden, nachladen, Schlüssel erneuern, abmelden', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) problems.push(`Konsolenfehler: ${m.text().slice(0, 300)}`); });
+
+    /* Nachgebaute Schnittstelle: Aufbau und Fehlermeldung wie beim echten Dienst, Werte erfunden */
+    const ZP = 'AT0040000502000000000000001234567';
+    const HEAD = 'Datum;Uhrzeit;UTC;Zählpunktbezeichnung;OBIS;OBIS Kurzbeschreibung;Wert;Einheit;Qualität Beschreibung';
+    const p2 = (n) => String(n).padStart(2, '0');
+    const hours = new Map();
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Vienna', timeZoneName: 'shortOffset' });
+    const offset = (t) => { const k = Math.floor(t / 3600000); if (!hours.has(k)) hours.set(k, Number(/GMT([+-]\d+)/.exec(fmt.format(t))[1])); return hours.get(k); };
+    const midnight = (y, m, d) => { const t = Date.UTC(y, m, d); return t - offset(t - 3600000) * 3600000; };
+    const local = (t) => new Date(t + offset(t) * 3600000);
+    const today = (() => { const l = local(Date.now()); return midnight(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()); })();
+    const since = (() => { const l = local(today); return midnight(l.getUTCFullYear(), l.getUTCMonth() - 14, l.getUTCDate()); })();
+    let key = 'test-schluessel-eins', mode = 'ok';
+    const calls = [];
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      const u = new URL(req.url());
+      if (u.host !== 'api.salzburgnetz.at') return req.continue();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'POST' };
+      const send = (status, body, type = 'application/json') => req.respond({ status, contentType: `${type}; charset=utf-8`, headers: cors, body });
+      if (req.method() === 'OPTIONS') return send(204, '');
+      const body = JSON.parse(req.postData() || '{}');
+      const kind = u.pathname.replace('/api/v1/', '');
+      calls.push({ kind, ...body });
+      if (req.headers().authorization !== `Bearer ${key}`) return send(401, JSON.stringify({ error: 'Unauthorized', status: 401, detail: 'API-Token ist abgelaufen oder ungültig.' }), 'application/problem+json');
+      if (kind === 'anlage') return send(200, JSON.stringify(mode === 'keine' ? [] : [{ ANLAGE: '0030001234', ZAEHLPUNKT: ZP, ORT: 'Hallein' }]));
+      if (mode === 'fremd') return send(200, 'Messstelle|Zeit|Messung\nHallein 4711|gestern|viel\nHallein 4711|heute|wenig', 'text/csv');
+      const day = (x) => { const [y, m, d] = x.split('-').map(Number); return midnight(y, m - 1, d); };
+      const from = Math.max(since, day(body.AB)), to = Math.min(today, day(body.BIS) + 86400000);
+      const out = [HEAD];
+      for (let t = from; t < to; t += 900000) {
+        const l = local(t), h = l.getUTCHours();
+        const v = 0.05 + (h >= 18 && h < 21 ? 0.4 : h >= 7 && h < 9 ? 0.2 : 0);
+        out.push(`${p2(l.getUTCDate())}.${p2(l.getUTCMonth() + 1)}.${l.getUTCFullYear()};${p2(h)}:${p2(l.getUTCMinutes())}:00;+${offset(t)};${ZP};1-1:1.9.0 P.01;Restverbrauch/-einspeisung;${v.toFixed(14).replace('.', ',')} ;kWh;Wert ist gültig(L1)`);
+      }
+      return send(200, out.join('\r\n'), 'text/csv');
+    });
+    const text = (sel) => page.$eval(sel, (el) => el.innerText);
+    const visible = (sel) => page.evaluate((x) => { const el = document.querySelector(x); return !!el && !el.hidden && el.offsetParent !== null; }, sel);
+    const shot = async (name, full = false) => { if (process.env.SHOTS) { await sleep(350); await page.screenshot({ path: `${process.env.SHOTS}/salzburg-${name}.png`, fullPage: full }); } };
+    const waitDash = () => page.waitForFunction(() => !document.querySelector('#dash').hidden && document.querySelector('#heroValue')?.textContent.trim().length > 1 && !document.body.classList.contains('is-loading'), { timeout: 30000 });
+    const fill = async (sel, v) => { await page.$eval(sel, (el) => { el.value = ''; }); await page.type(sel, v); };
+    const submit = () => page.evaluate(() => document.querySelector('#apiBtn').click());
+    const failed = () => page.waitForFunction(() => !document.querySelector('#apiError').hidden && !document.querySelector('#apiBtn').disabled, { timeout: 15000 });
+
+    // Auswahl, Formular
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    check(/Salzburg Netz\s+Salzburg\s+Mit Schlüssel \(Beta\)/.test(await text('#opList')), 'Auswahl zeigt Salzburg Netz nicht mit Schlüssel');
+    await shot('auswahl');
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Salzburg Netz/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#apiForm').hidden, { timeout: 5000 });
+    const form = await text('#login');
+    check(/Mit API-Schlüssel verbinden\s*Beta/.test(form) && /Im Serviceportal von Salzburg Netz anmelden/.test(form) && /Dein Passwort braucht Netzblick nicht/.test(form) && /gehen ausschließlich an Salzburg Netz/.test(form), `Formular unvollständig: ${form.slice(0, 500)}`);
+    check(!(await visible('#user')) && !(await visible('#impPick')), 'andere Formulare sind gleichzeitig sichtbar');
+    await shot('formular', true);
+    // der Weg mit einer Datei bleibt offen, und von dort geht es zurück zum Schlüssel
+    await page.click('#apiFile');
+    const viaFile = await text('#impBox');
+    check(await visible('#impPick') && !(await visible('#apiKey')) && !/ist in Arbeit/.test(viaFile) && /Lieber mit API-Schlüssel verbinden/.test(viaFile), `Import-Seite für Salzburg: ${viaFile.slice(0, 300)}`);
+    await page.click('#impJoin');
+    check(await visible('#apiKey') && !(await visible('#impPick')), 'zurück zum Schlüssel geht nicht');
+
+    // Eingaben prüfen, bevor etwas hinausgeht; falscher Schlüssel; kein Zählpunkt; unbekannter Aufbau
+    await submit(); await failed();
+    check(/8 Stellen/.test(await text('#apiError')) && calls.length === 0, 'leere Kundennummer nicht abgefangen');
+    await fill('#apiCustomer', '1234 5678');
+    await fill('#apiKey', 'falscher-schluessel');
+    await submit(); await failed();
+    check(/nimmt den API-Schlüssel nicht an/.test(await text('#apiError')), `Meldung bei falschem Schlüssel: ${await text('#apiError')}`);
+    mode = 'keine';
+    await fill('#apiKey', `Bearer ${key}`);
+    await submit(); await failed();
+    check(/keinen Zählpunkt genannt/.test(await text('#apiError')) && await visible('#apiMeter'), 'ohne Zählpunkt fehlt das Feld für die Zählpunktnummer');
+    await fill('#apiMeter', 'AT0040');
+    await submit(); await failed();
+    check(/33 Stellen/.test(await text('#apiError')), 'unvollständige Zählpunktnummer nicht abgefangen');
+    mode = 'fremd';
+    await fill('#apiMeter', ZP);
+    await submit(); await failed();
+    const odd = await text('#apiForm');
+    check(/kann die Antwort von Salzburg Netz nicht lesen/.test(odd) && /Aufbau der Antworten von Salzburg Netz/.test(odd) && /Messstelle\|Zeit\|Messung/.test(odd), `Bericht bei unbekanntem Aufbau fehlt: ${odd.slice(0, 900)}`);
+    check(!/Hallein|4711|1234|AT0040/.test(await text('#apiMsg')), `Bericht zeigt Inhalte: ${await text('#apiMsg')}`);
+    await shot('unbekannt', true);
+
+    // verbinden: ein Jahr sofort, der Rest im Hintergrund
+    mode = 'ok';
+    calls.length = 0;
+    await submit();
+    await waitDash();
+    await page.waitForFunction(() => document.querySelector('.mode-card') && !document.querySelector('#sheet').hidden, { timeout: 8000 });
+    await sleep(400);
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(700);
+    const last = local(today - 900000);
+    const month = `${['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][last.getUTCMonth()]} ${last.getUTCFullYear()}`;
+    const dash = await page.evaluate(() => ({ title: document.querySelector('#periodTitle').textContent, hero: document.querySelector('#heroValue').textContent, sub: document.querySelector('#meterSub').textContent, text: document.body.innerText, nav: [...document.querySelectorAll('.nav-item[data-nav]')].map((b) => b.dataset.nav), out: document.querySelector('#navLogout').textContent, flow: document.querySelector('#usageTitle').textContent }));
+    check(dash.title.includes(month), `nicht im Monat der neuesten Werte: ${dash.title} statt ${month}`);
+    // Verbrauch, nicht Einspeisung: die Beschreibung der Kennzahl heißt für beide „Restverbrauch/-einspeisung“
+    check(dash.flow === 'Verbrauch', `falsche Richtung: ${dash.flow}`);
+    const perDay = 96 * 0.05 + 12 * 0.4 + 8 * 0.2;
+    check(Math.abs(Number(dash.hero.replace(/\./g, '').replace(',', '.')) - perDay * last.getUTCDate()) < perDay * 0.05 + 0.6, `Summe des Monats stimmt nicht: ${dash.hero} statt ${(perDay * last.getUTCDate()).toFixed(1)}`);
+    check(/Beta$/.test(dash.sub) && dash.out === 'Abmelden' && !dash.nav.includes('billing') && dash.nav.includes('costs'), `Kopf oder Menü passt nicht: ${dash.sub}, ${dash.out}, ${dash.nav.join(',')}`);
+    check(/Werte von Salzburg Netz, abgerufen am/.test(dash.text) && /nicht von Salzburg Netz/.test(dash.text) && !/importiert|Datei/.test(dash.text), 'Fußzeile passt nicht zur Schnittstelle');
+    check(!/\bnull\b|undefined|NaN/.test(dash.text), 'null/undefined/NaN auf der Startseite');
+    await shot('verbrauch', true);
+
+    // Einstellungen: alles geholt, gleich noch einmal abrufen fragt nicht erneut
+    await openMenuItem(page, 'settings');
+    const total = Math.round((today - since) / 900000).toLocaleString('de-AT').replace(/\s| /g, '.');
+    await page.waitForFunction((t) => (document.querySelector('#settings-auto')?.innerText || '').replace(/\s/g, ' ').includes(`${t} Werte`), { timeout: 30000 }, total).catch(async () => problems.push(`nicht alle Werte geholt, erwartet ${total}: ${(await text('#settings-auto').catch(() => '')).slice(0, 300)}`));
+    const panel = await text('#settings-auto');
+    check(/Beta: gebaut nach der Beschreibung/.test(panel) && !/Ältere Werte, bis zu/.test(panel), `Einstellungen unvollständig: ${panel.slice(0, 600)}`);
+    await shot('einstellungen', true);
+    const asked = calls.length;
+    await page.evaluate(() => [...document.querySelectorAll('#settings-auto .btn')].find((b) => b.textContent === 'Jetzt abrufen').click());
+    await page.waitForFunction(() => /Gerade erst abgerufen/.test(document.body.innerText), { timeout: 5000 });
+    check(calls.length === asked, 'gleich noch einmal abgefragt');
+
+    // die übrigen Seiten: Netzbereich Salzburg, kein Wort von Dateien oder einem fremden Netz
+    for (const [id, title] of [['costs', 'Kosten'], ['savings', 'Sparen'], ['power', 'Leistung'], ['tariff', 'Strompreis'], ['info', 'Info']]) {
+      await openMenuItem(page, id);
+      await page.waitForFunction((t) => document.querySelector('#pageTitle').textContent === t, { timeout: 8000 }, title);
+      await sleep(1500);
+      const body = await text('#pageBody');
+      check(body.trim().length > 80, `Seite ${title} ist leer`);
+      const m = /\bnull\b|undefined|NaN/.exec(body);
+      check(!m, `null/undefined/NaN auf der Seite ${title}`);
+      check(!/importierte|deine Dateien/.test(body), `${title} spricht von Dateien: ${(/.{60}(?:importierte|deine Dateien).{40}/.exec(body) || [''])[0]}`);
+      if (['costs', 'tariff', 'power'].includes(id)) check(/Netzbereich Salzburg|Salzburg Netz/.test(body) && !/von Netz Burgenland(?! oder einem anderen)/.test(body), `${title} nennt nicht Salzburg: ${body.slice(0, 200)}`);
+      if (id === 'info') check(/offizielle Schnittstelle \(api\.salzburgnetz\.at\)/.test(body) && /Sie gehen nur an Salzburg Netz/.test(body), 'Info nennt die Schnittstelle nicht');
+      if (id === 'power') await shot('leistung', true);
+    }
+
+    // neu starten: sofort da, keine neue Abfrage, weil gestern schon geholt ist
+    calls.length = 0;
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await waitDash();
+    check(calls.length === 0, `unnötig abgefragt: ${JSON.stringify(calls).slice(0, 200)}`);
+
+    // zwei Tage später ist der Schlüssel abgelaufen: Werte bleiben, Hinweis, neuer Schlüssel in den Einstellungen
+    const age = (ms) => page.evaluate((x) => new Promise((res) => { const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const st = r.result.transaction('kv', 'readwrite').objectStore('kv'); const g = st.get('meta'); g.onsuccess = () => { const m = g.result; m.api.at -= x; st.put(m, 'meta').onsuccess = () => { r.result.close(); res(); }; }; }; }), ms);
+    await age(2 * 86400000);
+    key = 'test-schluessel-zwei';
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await waitDash();
+    await page.waitForFunction(() => !document.querySelector('#banner').hidden, { timeout: 8000 });
+    check(/nimmt den API-Schlüssel nicht an/.test(await text('#banner')), `Hinweis zum abgelaufenen Schlüssel: ${await text('#banner')}`);
+    await shot('abgelaufen');
+    await page.evaluate(() => [...document.querySelectorAll('#banner .btn')].find((b) => /Einstellungen/.test(b.textContent)).click());
+    await page.waitForFunction(() => !!document.querySelector('#settings-auto'), { timeout: 5000 });
+    await page.type('#settings-auto input[type=password]', key);
+    await page.evaluate(() => [...document.querySelectorAll('#settings-auto .btn')].find((b) => b.textContent === 'Schlüssel speichern').click());
+    await page.waitForFunction(() => /Neuer Schlüssel gespeichert/.test(document.body.innerText), { timeout: 8000 });
+    await page.waitForFunction(() => !document.querySelector('#settings-auto .form-error:not([hidden])'), { timeout: 8000 });
+    await openMenuItem(page, 'usage');
+    await sleep(500);
+    check(!(await visible('#banner')), 'Hinweis bleibt nach dem neuen Schlüssel stehen');
+    check((await page.evaluate(() => sessionStorage.getItem('nb.secure.sbKey'))) === key, 'neuer Schlüssel nicht gespeichert');
+
+    // Abmelden: nachfragen, alles löschen, zurück zur Auswahl
+    if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }
+    await page.evaluate(() => document.querySelector('#navLogout').closest('button').click());
+    await page.waitForFunction(() => !document.querySelector('#sheet').hidden && /Löschen und abmelden/.test(document.querySelector('#sheetBody').innerText), { timeout: 5000 });
+    await shot('abmelden');
+    await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Löschen und abmelden/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#login').hidden && !document.querySelector('#opPick').hidden, { timeout: 8000 });
+    const left = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').count(); q.onsuccess = () => res([q.result, Object.keys(sessionStorage).filter((k) => /sbKey|sbCustomer/.test(k)).length]); }; r.onerror = () => res([-1, -1]); }));
+    check(left[0] === 0 && left[1] === 0, `nach dem Abmelden noch da: ${left[0]} Einträge, ${left[1]} Zugangsdaten`);
+
+    // ohne „Verbunden bleiben“ wird nichts gespeichert: nach dem Neustart sind die Werte da, für neue fragt Netzblick nach
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Salzburg Netz/.test(b.textContent)).click());
+    await page.evaluate(() => { document.querySelector('#apiRemember').checked = false; });
+    await fill('#apiCustomer', '12345678');
+    await fill('#apiKey', key);
+    await submit();
+    await waitDash();
+    check((await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /sbKey|sbCustomer/.test(k)).length)) === 0, 'Schlüssel trotz „nicht verbunden bleiben“ gespeichert');
+    await page.waitForFunction(() => new Promise((res) => { const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get('meta'); g.onsuccess = () => { r.result.close(); res(!!g.result && Object.values(g.result.api.meters).every((m) => m.done)); }; }; }), { timeout: 20000 });
+    await age(2 * 86400000);
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await waitDash();
+    await page.waitForFunction(() => !document.querySelector('#banner').hidden, { timeout: 8000 });
+    check(/braucht Netzblick deinen API-Schlüssel/.test(await text('#banner')), `Nachfrage nach dem Schlüssel fehlt: ${await text('#banner')}`);
+    await page.evaluate(() => [...document.querySelectorAll('#banner .btn')][0].click());
+    await page.waitForFunction(() => /Kundennummer/.test(document.querySelector('#settings-auto')?.innerText || '') && /Schlüssel übernehmen/.test(document.querySelector('#settings-auto').innerText), { timeout: 5000 }).catch(() => problems.push('Einstellungen fragen nicht nach Kundennummer und Schlüssel'));
+    await shot('nachfrage', true);
+
     await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
     return problems;
   },

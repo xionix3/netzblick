@@ -1,5 +1,6 @@
 // Österreichische Stromnetzbetreiber: die Netzbereiche der E-Control und alle kleinen Netzbetreiber (Stand 2.12.2026).
 // ready: Netzblick kann sich dort anmelden und die Daten holen (mit echtem Konto getestet).
+// api: offizielle Schnittstelle des Netzbetreibers mit einem Schlüssel, den man sich selbst erstellt (Beta, siehe salzburg.js).
 // portal: Adresse des Portals für Kundinnen und Kunden (dort lädt man die Datei für den Import herunter).
 // portal2: zweites Portal, falls der Netzbetreiber Messwerte und Verträge getrennt anbietet (Netz Burgenland).
 // Alle anderen erscheinen in der Auswahl ausgegraut, bis sie angebunden und getestet sind.
@@ -23,7 +24,7 @@ export const OPERATORS = [
   { id: 'noe', name: 'Netz Niederösterreich', area: 'Niederösterreich', code: 'AT002000', land: 'noe', portal: 'https://smartmeter.netz-noe.at/', powerSince: '2028-01-01' },
   { id: 'ooe', name: 'Netz Oberösterreich', area: 'Oberösterreich', code: 'AT003000', land: 'ooe', portal: 'https://eservice.netzooe.at/app/', powerSince: '2028-01-01' },
   { id: 'linz', name: 'LINZ NETZ', area: 'Linz', code: 'AT003100', land: 'ooe', powerSince: '2028-01-01' },
-  { id: 'salzburg', name: 'Salzburg Netz', area: 'Salzburg', code: 'AT004000', land: 'salzburg', powerSince: '2027-10-01' },
+  { id: 'salzburg', name: 'Salzburg Netz', area: 'Salzburg', code: 'AT004000', land: 'salzburg', portal: 'https://www.salzburgnetz.at/portal', api: 'salzburg', powerSince: '2027-10-01' },
   { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', portal: 'https://portal.e-netze.at/', powerSince: '2028-01-01' },
   { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', portal: 'https://webportal.stromnetz-graz.at/', powerSince: '2028-01-01' },
   { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', portal: 'https://services.kaerntennetz.at/meinPortal/', powerSince: '2027-07-01' },

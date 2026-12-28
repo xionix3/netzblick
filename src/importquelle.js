@@ -1,5 +1,6 @@
-// Importierte Dateien als Datenquelle: Die Werte liegen nur auf dem Gerät. Nach außen sieht die Quelle aus wie das
-// Smart-Meter-Portal (dieselben Adressen, dieselben Antworten), damit der Rest der App nichts davon wissen muss.
+// Importierte Dateien als Datenquelle, ebenso Werte, die Netzblick über eine offizielle Schnittstelle holt (salzburg.js):
+// Sie liegen nur auf dem Gerät. Nach außen sieht die Quelle aus wie das Smart-Meter-Portal (dieselben Adressen, dieselben
+// Antworten), damit der Rest der App nichts davon wissen muss.
 
 const Q = 900000;
 const DAY = 86400000;
@@ -64,6 +65,7 @@ export class ImportStore {
     this.b = backend;
     this.meta = { v: 1, meters: [], operator: null };
     this.mem = new Map();
+    this.epoch = 0; // steigt mit jedem Leeren: was davor begonnen hat, schreibt danach nichts mehr
   }
 
   async open() {
@@ -86,10 +88,11 @@ export class ImportStore {
   /**
    * Ergebnis von analyse() übernehmen. Gleiche Zeitpunkte werden überschrieben, alles andere ergänzt.
    * meterId: wohin die Werte gehören, wenn die Datei keine Zählpunktnummer nennt (id „IMPORT“)
-   * → {meters: [id], added: neue Werte, total: Werte in der Datei}
+   * → {meters: [id], added: neue Werte, changed: ersetzte Werte mit anderem Betrag, total: Werte in der Datei}
    */
   async add(result, { meterId = null, operator = null } = {}) {
-    let added = 0, total = 0;
+    const epoch = this.epoch;
+    let added = 0, changed = 0, total = 0;
     const ids = [];
     for (const m of result.meters) {
       const id = m.id === 'IMPORT' ? (meterId || this.nextName()) : m.id;
@@ -100,10 +103,16 @@ export class ImportStore {
         const kind = f.interval >= 86400 ? 'd' : 'q';
         const pts = kind === 'd' ? f.points.map((p) => ({ t: dayStart(p.t), v: p.v })) : toQuarters(f.points, f.interval);
         const old = await this.series(id, flow, kind);
+        if (epoch !== this.epoch) return { meters: ids, added: 0, changed: 0, total };
         const map = new Map();
         for (let i = 0; i < old.t.length; i++) map.set(old.t[i], old.v[i]);
         const before = map.size;
-        for (const p of pts) if (Number.isFinite(p.v) && Number.isFinite(p.t)) map.set(p.t, p.v);
+        for (const p of pts) {
+          if (!Number.isFinite(p.v) || !Number.isFinite(p.t)) continue;
+          const was = map.get(p.t);
+          if (was !== undefined && Math.abs(was - p.v) > 1e-9) changed++;
+          map.set(p.t, p.v);
+        }
         added += map.size - before;
         total += pts.length;
         const ts = Float64Array.from([...map.keys()].sort((a, b) => a - b));
@@ -112,6 +121,7 @@ export class ImportStore {
         const s = { t: ts, v: vs };
         this.mem.set(keyOf(id, flow, kind), s);
         await this.b.set(keyOf(id, flow, kind), s);
+        if (epoch !== this.epoch) return { meters: ids, added: 0, changed: 0, total };
         const info = (entry.flows[flow] ||= {});
         info[kind] = { from: ts[0], to: ts[ts.length - 1] + (kind === 'd' ? DAY : Q), count: ts.length, source: kind === 'q' ? Math.max(f.interval, info[kind]?.source || 0) : 86400 };
       }
@@ -119,14 +129,33 @@ export class ImportStore {
     if (operator) this.meta.operator = operator;
     this.meta.at = Date.now();
     await this.b.set('meta', this.meta);
-    return { meters: ids, added, total };
+    return { meters: ids, added, changed, total };
   }
 
   nextName() {
     for (let i = 1; ; i++) if (!this.meta.meters.some((m) => m.id === `Zähler ${i}`)) return `Zähler ${i}`;
   }
 
+  /** Stand einer Quelle, die selbst nachlädt (salzburg.js): {id, at, meters: {Zählpunkt: {oldest, done}}} */
+  async setApi(api) {
+    this.meta.api = api;
+    await this.b.set('meta', this.meta);
+  }
+
+  /** Inhalt eines anderen Speichers übernehmen, der eigene wird ersetzt */
+  async adopt(other) {
+    await this.clear();
+    for (const m of other.meta.meters) for (const [flow, f] of Object.entries(m.flows)) for (const kind of Object.keys(f)) {
+      const s = await other.series(m.id, flow, kind);
+      this.mem.set(keyOf(m.id, flow, kind), s);
+      await this.b.set(keyOf(m.id, flow, kind), s);
+    }
+    this.meta = other.meta;
+    await this.b.set('meta', this.meta);
+  }
+
   async clear() {
+    this.epoch++;
     this.meta = { v: 1, meters: [], operator: null };
     this.mem.clear();
     await this.b.clear();

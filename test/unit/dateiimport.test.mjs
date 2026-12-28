@@ -200,9 +200,10 @@ test('Speicher: Dateien ergänzen sich, gleiche Zeitpunkte werden ersetzt', asyn
   assert.equal(s.empty, true);
   const d1 = new Date(2026, 10, 10), d2 = new Date(2026, 10, 11);
   let a = await s.add(sampleQ(d1, 96));
-  assert.deepEqual(a, { meters: ['Zähler 1'], added: 96, total: 96 });
+  assert.deepEqual(a, { meters: ['Zähler 1'], added: 96, changed: 0, total: 96 });
   a = await s.add(sampleQ(new Date(2026, 10, 10, 12), 96, 0.5), { meterId: 'Zähler 1' });
   assert.equal(a.added, 48);
+  assert.equal(a.changed, 48); // die zweite Hälfte des Tages stand schon da, mit anderem Betrag
   assert.equal(s.count, 144);
   const pts = await s.range('Zähler 1', 'consumption', 'q', d1.getTime(), d2.getTime());
   assert.equal(pts.length, 96);

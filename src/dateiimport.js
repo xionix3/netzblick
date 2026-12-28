@@ -150,6 +150,131 @@ function stampsOf(rows, dCol, tCol, hasTime) {
   return out;
 }
 
+/* ------------------------------------------------------------ Lastprofil mit OBIS-Spalte */
+// Eine Zeile je Zeitpunkt, Zählpunkt und Kennzahl. So liefert Salzburg Netz die Werte:
+//   Datum;Uhrzeit;UTC;Zählpunktbezeichnung;OBIS;OBIS Kurzbeschreibung;Wert;Einheit;Qualität Beschreibung
+//   03.11.2022;00:00:00;+1;AT004000…;1-1:1.9.0 P.01;Restverbrauch/-einspeisung;0,02300000000000;kWh;Wert ist gültig(L1)
+// Die Richtung steht in der Kennzahl, nicht in der Beschreibung („Restverbrauch/-einspeisung“ passt auf beide).
+
+/**
+ * OBIS-Kennzahl → {flow, rank} (kleinerer Rang geht vor) oder null, wenn die Zeile nichts über diesen Zähler sagt.
+ * 1.x ist Bezug, 2.x Einspeisung. Mit Energiegemeinschaft: G.01 ist die Gesamtmenge am Zähler, P.01 der Rest vom oder
+ * ans Netz; G.02 und G.03 sind gerechnete Anteile an der Gemeinschaft und keine Messwerte.
+ */
+export function obisRole(code) {
+  const m = /(?:^|:)\s*([12])\.\d{1,2}\.\d{1,3}(?:\*\w+)?(?:\s*([GP])\.?(\d{2}))?\s*$/i.exec(String(code == null ? '' : code).trim());
+  if (!m) return null;
+  const rank = { G01: 0, '': 1, P01: 2 }[m[2] ? m[2].toUpperCase() + m[3] : ''];
+  return rank === undefined ? null : { flow: m[1] === '2' ? 'feedin' : 'consumption', rank };
+}
+
+/** „+1“, „+2“, „+01:00“, „1“ → Minuten zu UTC, sonst null */
+function utcMinutes(s) {
+  const m = /^(?:UTC)?\s*([+-]?)(\d{1,2})(?::?(\d{2}))?$/i.exec(String(s == null ? '' : s).trim());
+  return m && +m[2] <= 14 ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + Number(m[3] || 0)) : null;
+}
+
+/** Häufigster Abstand zweier Zeitpunkte (aufsteigend sortiert) */
+function commonStep(ts) {
+  const diffs = new Map();
+  for (let i = 1; i < ts.length; i++) { const d = ts[i] - ts[i - 1]; if (d > 0) diffs.set(d, (diffs.get(d) || 0) + 1); }
+  let step = null, top = 0;
+  for (const [d, n] of diffs) if (n > top) { top = n; step = d; }
+  return step;
+}
+
+const HEAD_OBIS = /^\W*obis(?:[ -]?(?:code|kennzahl|kennziffer))?$/i;
+
+/**
+ * Zeilen mit OBIS-Spalte auswerten. header: Spaltennamen, rows: Zellen als Text.
+ * → wie analyse(), oder null, wenn es kein solches Lastprofil ist
+ */
+export function analyseObis(header, rows, { delim = ';' } = {}) {
+  const at = (re) => header.findIndex((x) => re.test(String(x)));
+  const cObis = at(HEAD_OBIS);
+  const cValue = at(/^\W*(?:wert|messwert|value|verbrauch|menge)\b/i);
+  const cDate = at(/datum|^\W*date\b|zeitpunkt|zeitstempel|timestamp|^\W*(?:von|beginn|start)/i);
+  if (cObis < 0 || cValue < 0 || cDate < 0) return null;
+  const cTime = at(/uhrzeit|^\W*(?:zeit|time)$/i);
+  const cUtc = at(/^\W*utc|offset/i);
+  const cMeter = at(/hlpunkt|metering.?point|^\W*zp\b/i); // auch mit zerstörtem „ä“
+  const cUnit = at(/einheit|\bunit\b/i);
+  const sample = rows.slice(0, 200).map((r) => String(r[cValue] == null ? '' : r[cValue]));
+  const commaDecimal = sample.some((x) => /\d,\d/.test(x)) ? true : sample.some((x) => /\d\.\d/.test(x)) ? false : null;
+
+  // steht in der Spalte gar keine Kennzahl, passt die allgemeine Auswertung besser
+  if (!rows.some((r) => /(?:^|:)\s*[12]\.\d{1,2}\.\d/.test(String(r[cObis] == null ? '' : r[cObis])))) return null;
+
+  const groups = new Map();
+  let used = 0;
+  for (const r of rows) {
+    const role = obisRole(r[cObis]);
+    const d = role && parseDateTime(r[cDate]);
+    const v = d && parseNumber(r[cValue], commaDecimal);
+    if (!d || v == null) continue;
+    let { H, M } = d;
+    if (cTime >= 0) { const t = parseTime(r[cTime]); if (!t) continue; H = t.H; M = t.M; }
+    const unit = (cUnit >= 0 && unitOf(String(r[cUnit]))) || 'kWh';
+    const meter = (cMeter >= 0 && meterIdIn(r[cMeter] || '')) || 'IMPORT';
+    const key = `${meter}|${String(r[cObis]).trim()}|${unit}`;
+    let g = groups.get(key);
+    // Energie geht vor Leistung, falls beides in der Datei steht
+    if (!g) { g = { meter, unit, flow: role.flow, rank: role.rank + (isPower(unit) ? 10 : 0), map: new Map(), prev: -Infinity, shift: 0 }; groups.set(key, g); }
+    const off = d.off != null ? d.off : cUtc >= 0 ? utcMinutes(r[cUtc]) : null;
+    let t;
+    if (off != null) t = Date.UTC(d.y, d.m - 1, d.d, H, M) - off * 60000;
+    else {
+      // ohne Angabe zur Zeitzone: Ortszeit, die doppelte Stunde im Herbst wird weitergezählt
+      t = new Date(d.y, d.m - 1, d.d, H, M).getTime();
+      if (g.shift && t > g.prev) g.shift = 0;
+      else if (!g.shift && t <= g.prev && g.prev - t < 2 * HOUR) g.shift = HOUR;
+      t += g.shift;
+    }
+    g.prev = t;
+    g.map.set(t, v);
+    used++;
+  }
+  if (!used) return fail('no-values', { info: { delim, rows: rows.length, header } });
+
+  // je Zählpunkt und Richtung die beste Kennzahl, bei Gleichstand die mit den meisten Werten
+  const best = new Map();
+  for (const g of groups.values()) {
+    const k = `${g.meter}|${g.flow}`;
+    const b = best.get(k);
+    if (!b || g.rank < b.rank || (g.rank === b.rank && g.map.size > b.map.size)) best.set(k, g);
+  }
+  const meters = new Map();
+  const units = [];
+  let from = Infinity, to = -Infinity, count = 0, coarse = 0, stamp = 'start', skipped = null;
+  for (const g of best.values()) {
+    const ts = [...g.map.keys()].sort((a, b) => a - b);
+    const step = commonStep(ts);
+    if (step == null) { skipped = skipped || 'too-few'; continue; }
+    if (step > DAY * 1.5) { skipped = 'too-coarse'; continue; }
+    const interval = step <= Q * 1.5 ? Q : step <= HOUR * 0.75 ? 1800000 : step <= HOUR * 1.5 ? HOUR : DAY;
+    // Zeitpunkte am Ende des Intervalls: die Reihe beginnt um 00:15 und endet um 00:00
+    const minutes = (t) => { const x = new Date(t); return x.getHours() * 60 + x.getMinutes(); };
+    const atEnd = interval < DAY && minutes(ts[0]) === interval / 60000 && minutes(ts[ts.length - 1]) === 0;
+    if (atEnd) stamp = 'end';
+    const factor = g.unit === 'MWh' ? 1000 : g.unit === 'Wh' ? 0.001 : g.unit === 'kW' ? interval / HOUR : g.unit === 'W' ? interval / HOUR / 1000 : 1;
+    const points = ts.map((t) => ({ t: t - (atEnd ? interval : 0), v: g.map.get(t) * factor }));
+    if (!units.includes(g.unit)) units.push(g.unit);
+    const m = meters.get(g.meter) || { id: g.meter, flows: {} };
+    meters.set(g.meter, m);
+    m.flows[g.flow] = { interval: interval / 1000, points };
+    from = Math.min(from, points[0].t);
+    to = Math.max(to, points[points.length - 1].t + interval);
+    count += points.length;
+    coarse = Math.max(coarse, interval / 1000);
+  }
+  if (!meters.size) return fail(skipped || 'too-few', { info: { delim, rows: rows.length, header } });
+  return {
+    ok: true,
+    meters: [...meters.values()],
+    info: { delim, rows: rows.length, header, interval: coarse, stamp, units, from, to, count, fromReadings: false, columns: [String(header[cValue])], ignored: [] },
+  };
+}
+
 /**
  * Exportdatei auswerten.
  * → {ok: true, meters: [{id, flows: {consumption?: {interval, points}, feedin?: …}}], info} mit points [{t: ms, v: kWh}]
@@ -159,6 +284,13 @@ function stampsOf(rows, dCol, tCol, hasTime) {
 export function analyse(text) {
   const { delim, rows, lines } = splitRows(text);
   if (rows.length < 3) return fail('empty');
+
+  // Lastprofil mit eigener Spalte für die OBIS-Kennzahl: die Bedeutung jeder Zeile steht fest, nichts ist zu raten
+  const obisHead = rows.slice(0, 40).findIndex((r) => r.some((c) => HEAD_OBIS.test(c)));
+  if (obisHead >= 0) {
+    const r = analyseObis(rows[obisHead], rows.slice(obisHead + 1), { delim });
+    if (r) return r;
+  }
 
   // Datumsspalte: jene, in der die meisten Zellen ein Datum sind
   const width = Math.max(...rows.map((r) => r.length));

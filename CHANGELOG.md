@@ -6,10 +6,14 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Neu
+- **Salzburg Netz direkt verbinden (Beta).** Salzburg Netz bietet seinen Kundinnen und Kunden eine offizielle Schnittstelle an. Mit der Kundennummer und einem API-Schlüssel, den man sich im Serviceportal selbst erstellt, holt Netzblick die Viertelstundenwerte bis zu drei Jahre zurück und danach von selbst, was neu dazukommt. Ein Passwort braucht es dafür nicht. Läuft der Schlüssel ab (höchstens zwei Jahre), bleiben die Werte da, und in den Einstellungen trägt man einen neuen ein. Gebaut nach der Beschreibung des Netzbetreibers und noch mit keinem echten Zugang geprüft, darum Beta: Versteht Netzblick eine Antwort nicht, kann man ihren Aufbau ohne Inhalte schicken.
 - **Ersatz, wenn die Börsenpreise ausfallen.** Antwortet Energy-Charts nicht, holt Netzblick dieselben Preise direkt bei SMARD.de, der Plattform der deutschen Bundesnetzagentur: für Österreich und die Nachbarländer, auch rückwirkend für die Kosten mit dynamischem Tarif. Unten auf der Seite „Börsenpreis“ steht, woher die Preise gerade kommen.
 
 ### Geändert
 - Sind beide Dienste nicht erreichbar oder ist das Gerät offline, steht das verständlich da, mit dem Knopf „Erneut versuchen“. Bisher hieß es beim zweiten Öffnen, für diesen Tag gebe es keine Börsenpreise.
+
+### Behoben
+- **Datei-Import: Lastprofile mit OBIS-Kennzahl.** Dateien mit der Spalte „OBIS“ (so liefert Salzburg Netz die Werte) liest Netzblick jetzt nach dieser Kennzahl. Bisher landete der Verbrauch als Einspeisung, weil in der Beschreibung „Restverbrauch/-einspeisung“ steht. Die Spalte mit dem Abstand zu UTC macht die Zeitumstellung eindeutig, und die gerechneten Anteile einer Energiegemeinschaft zählen nicht als Messwerte.
 
 ## [1.21.3] – 2026-12-26
 

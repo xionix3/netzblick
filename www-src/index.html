@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://smartmeter.netzburgenland.at https://api.portal.netzburgenland.at https://api.energy-charts.info https://www.smard.de https://re.jrc.ec.europa.eu https://raw.githubusercontent.com capacitor: http://localhost https://localhost ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://smartmeter.netzburgenland.at https://api.portal.netzburgenland.at https://api.salzburgnetz.at https://api.energy-charts.info https://www.smard.de https://re.jrc.ec.europa.eu https://raw.githubusercontent.com capacitor: http://localhost https://localhost ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" />
   <title>Netzblick</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="app.css" />
@@ -24,7 +24,7 @@
         <p id="loginLead" class="login-lead">Deine Smart-Meter-Daten von Netz Burgenland, übersichtlich auf Handy, Tablet und Computer.</p>
         <div id="opPick" class="op-pick" hidden>
           <h2 class="op-title">Wer ist dein Netzbetreiber?</h2>
-          <p class="hint">Steht auf deiner Stromrechnung. Bei Netz Burgenland meldest du dich direkt an. Bei allen anderen startest du vorerst mit einer Datei aus dem Portal deines Netzbetreibers.</p>
+          <p class="hint">Steht auf deiner Stromrechnung. Bei Netz Burgenland meldest du dich direkt an, bei Salzburg Netz verbindest du dich mit einem API-Schlüssel (Beta). Bei allen anderen startest du vorerst mit einer Datei aus dem Portal deines Netzbetreibers.</p>
           <ul id="opList" class="op-list"></ul>
           <details id="opMore" class="op-more">
             <summary class="op-sub">Stadtwerke und kleine Netzbetreiber</summary>
@@ -70,6 +70,40 @@
           <p id="loginError" class="form-error" role="alert" hidden></p>
           <button id="loginBtn" class="btn btn--primary" type="submit">Anmelden</button>
           <button id="demoBtn" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
+        </form>
+        <form id="apiForm" class="form" novalidate hidden>
+          <div class="op-chosen">
+            <span class="op-chosen-label">Netzbetreiber</span>
+            <b id="apiName"></b>
+            <button id="apiChange" class="link-btn" type="button">Ändern</button>
+          </div>
+          <h2 class="op-title">Mit API-Schlüssel verbinden<span class="tag tag--beta">Beta</span></h2>
+          <p id="apiLead" class="imp-lead"></p>
+          <ol id="apiSteps" class="imp-steps"></ol>
+          <label class="field">
+            <span>Kundennummer</span>
+            <input id="apiCustomer" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="apiCustomerHint" />
+            <small id="apiCustomerHint" class="field-hint">8 Stellen, beginnt mit 1</small>
+          </label>
+          <label class="field">
+            <span>API-Schlüssel</span>
+            <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          </label>
+          <label id="apiMeterField" class="field" hidden>
+            <span>Zählpunktnummer</span>
+            <input id="apiMeter" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="apiMeterHint" />
+            <small id="apiMeterHint" class="field-hint">33 Stellen, beginnt mit AT004000. Steht auf der Stromrechnung.</small>
+          </label>
+          <label class="switch">
+            <input id="apiRemember" type="checkbox" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-text">Verbunden bleiben<small>Kundennummer und Schlüssel werden verschlüsselt auf diesem Gerät gespeichert. Neue Werte holt Netzblick dann von selbst.</small></span>
+          </label>
+          <p id="apiError" class="form-error" role="alert" hidden></p>
+          <div id="apiMsg" class="imp-msg" role="status" hidden></div>
+          <button id="apiBtn" class="btn btn--primary" type="submit">Verbinden</button>
+          <button id="apiFile" class="link-btn imp-join" type="button">Lieber mit einer Datei starten</button>
+          <button id="apiDemo" class="btn btn--ghost" type="button">Demo mit Beispieldaten ansehen</button>
         </form>
         <div id="impBox" class="form imp" hidden>
           <div class="op-chosen">
