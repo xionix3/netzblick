@@ -66,15 +66,19 @@ const START = (tempo) => page(`<h1>Verbrauch</h1>
     const steps = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'j', 'k', 'l', 's', 't', 'm', 'n', 'o', 'q', 'r', 'h'];
     for (let i = Number(sessionStorage.getItem('schritt') || 0); i < steps.length; i = Number(sessionStorage.getItem('schritt'))) {
       sessionStorage.setItem('schritt', i + 1);
+      // null: Beim Wechsel zum Download bricht die Web-Ansicht laufende Abfragen der Seite manchmal ab
+      const sent = () => fetch('/stand', { cache: 'no-store' }).then((r) => r.json()).then((x) => x.sent).catch(() => null), before = await sent();
       if (steps[i] === 'h') document.getElementById('h').contentDocument.getElementById('i').click();
       else document.getElementById(steps[i]).click();
+      // erst weiter, wenn der Server die Datei geschickt hat: auf langsamen Rechnern bräche der nächste Klick sie sonst ab
+      if ('defjkltmnoq'.includes(steps[i])) { for (let n = 0, now = before; n < 60 && (now === before || now === null); n++) { await wait(300); now = await sent(); } }
       await wait(['m', 'q', 'r'].includes(steps[i]) ? ${tempo} + 1500 : ${tempo});
     }
     location.href = '/streng';
   })();`);
 const FRAME = page('<button id="i">CSV im Rahmen</button>', `i.onclick = async () => { const x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([await (await fetch('/api/werte?art=8')).text()])); x.download = 'rahmen.csv'; document.body.append(x); x.click(); };`);
 // Eine Seite, die ihren Skripten jede Abfrage verbietet
-const STRICT = (tempo) => page('<a id="p" href="/export.csv?art=14">Strenge Seite</a>', `setTimeout(() => { p.click(); setTimeout(() => { location.href = '/durch'; }, ${tempo}); }, 500);`);
+const STRICT = (tempo) => page('<a id="p" href="/export.csv?art=14">Strenge Seite</a>', `setTimeout(() => { p.click(); setTimeout(() => { location.href = '/durch'; }, ${tempo * 2}); }, 500);`);
 
 /**
  * Vergleicht, was ankam, mit EXPECTED → Mängel als Text. nameless: Ältere Web-Ansichten von Android kennen den Namen einer
@@ -95,7 +99,7 @@ export function compare(files, { nameless = false } = {}) {
 
 /** → {close(), state}: state.reports = Meldungen, state.files = angekommene Dateien, state.logins = Cookies beim Öffnen */
 export async function startPortal({ tempo = 1500, onReport = () => {} } = {}) {
-  const state = { reports: [], files: [], opened: [], through: 0, once: 0 };
+  const state = { reports: [], files: [], opened: [], through: 0, once: 0, sent: 0 };
   const report = (what, value) => { state.reports.push([what, value]); onReport(what, value); };
   const handle = (q, r) => {
     const u = new URL(q.url, `http://127.0.0.1:${PORT}`), signedIn = /sitzung=1/.test(q.headers.cookie || '');
@@ -112,7 +116,7 @@ export async function startPortal({ tempo = 1500, onReport = () => {} } = {}) {
         r.setHeader('access-control-allow-headers', '*');
         r.setHeader('access-control-allow-private-network', 'true');
         if (q.method === 'OPTIONS') return send(204, 'text/plain');
-        if (u.pathname === '/stand') return send(200, 'application/json', JSON.stringify({ through: state.through, opened: state.opened.length }));
+        if (u.pathname === '/stand') return send(200, 'application/json', JSON.stringify({ through: state.through, opened: state.opened.length, sent: state.sent }));
         const what = u.searchParams.get('was');
         if (what === 'datei') { state.files.push({ name: u.searchParams.get('name'), data: body }); report('datei', `${u.searchParams.get('name')} (${body.length} Bytes)`); } else report(what, body.toString());
         return send(204, 'text/plain');
@@ -120,6 +124,7 @@ export async function startPortal({ tempo = 1500, onReport = () => {} } = {}) {
       if (u.pathname === '/') { state.opened.push(signedIn); return html(LOGIN); }
       if (u.pathname === '/login') return send(302, 'text/plain', '', { location: '/start', 'set-cookie': 'sitzung=1; Path=/; HttpOnly' });
       if (!signedIn) return send(403, 'text/plain', 'nicht angemeldet');
+      if (/^\/(export|einmal|werte\/)/.test(u.pathname)) r.on('finish', () => { state.sent++; });
       const kind = Number(u.searchParams.get('art'));
       if (u.pathname === '/start') return html(START(tempo));
       if (u.pathname === '/rahmen') return html(FRAME);

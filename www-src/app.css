@@ -1227,6 +1227,9 @@ body.is-dropping::before {
 :root[data-big] .field-row { grid-template-columns: minmax(0, 1fr); }
 :root[data-big] .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(120px * var(--text-scale, 1))), 1fr)); }
 :root[data-big] .btn { max-width: 100%; }
+:root[data-big] .link-btn, :root[data-big] .btn, :root[data-big] .peak-card-title { word-break: break-word; overflow-wrap: anywhere; }
+:root[data-big] .peak-card-title { flex-wrap: wrap; }
+:root[data-big] .peak-card { min-width: 0; }
 /* Was schon groß ist, wächst nur um ein Viertel mit */
 :root[data-big] #heroValue { font-size: calc(75px / var(--text-scale, 1)); }
 :root[data-big] .big-value { font-size: calc(58px / var(--text-scale, 1)); }
