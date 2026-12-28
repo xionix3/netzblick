@@ -868,7 +868,7 @@ await scenario('Geist und Ratgeber rechnen neu, sobald sich der Tarif ändert', 
       const n = await page.$$eval('.chat-log .chat-msg', (x) => x.length);
       await page.type('.chat-input .input', 'Lohnt sich ein Tarifwechsel?');
       await page.keyboard.press('Enter');
-      await page.waitForFunction((k) => document.querySelectorAll('.chat-log .chat-msg').length > k + 1 && !document.querySelector('.chat-msg--denkt'), { timeout: 40000 }, n);
+      await page.waitForFunction((k) => { const all = [...document.querySelectorAll('.chat-log .chat-msg')]; return all.length > k + 1 && !document.querySelector('.chat-msg--denkt') && !/Ich schau nach/.test(all[all.length - 1].innerText); }, { timeout: 40000 }, n);
       await sleep(300);
       return page.$$eval('.chat-log .chat-msg', (x) => x[x.length - 1].innerText);
     };

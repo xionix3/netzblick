@@ -149,6 +149,8 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
     private var running: [ObjectIdentifier: Running] = [:]
     private var files: [ScoutFile] = []
     private var lastFailed = false
+    /// Rückfrage des Portals, auf die noch niemand geantwortet hat. WebKit verlangt immer eine Antwort.
+    private var openQuestion: ((Bool) -> Void)?
     /// Ablage nur für die Dauer des Downloads
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("portal-\(UUID().uuidString)", isDirectory: true)
 
@@ -327,6 +329,31 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
         return nil
     }
 
+    // MARK: Rückfragen des Portals
+
+    // Ohne diese beiden zeigt iOS nichts an, und jede Rückfrage („Wirklich exportieren?“) gilt als „Nein“.
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        ask(message, from: frame, cancel: nil) { _ in completionHandler() }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        ask(message, from: frame, cancel: "Abbrechen", then: completionHandler)
+    }
+
+    private func ask(_ message: String, from frame: WKFrameInfo, cancel: String?, then answer: @escaping (Bool) -> Void) {
+        if closed || presentedViewController != nil { answer(false); return }
+        openQuestion = answer
+        let reply: (Bool) -> Void = { [weak self] yes in
+            guard let self = self, self.openQuestion != nil else { return } // beim Schließen schon beantwortet
+            self.openQuestion = nil
+            answer(yes)
+        }
+        let alert = UIAlertController(title: frame.securityOrigin.host, message: message, preferredStyle: .alert)
+        if let cancel = cancel { alert.addAction(UIAlertAction(title: cancel, style: .cancel) { _ in reply(false) }) }
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in reply(true) })
+        present(alert, animated: true)
+    }
+
     // MARK: Datei holen
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
@@ -421,6 +448,8 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
         if closed { return }
         closed = true
         progressWatch = nil
+        openQuestion?(false)
+        openQuestion = nil
         if let web = web {
             web.stopLoading()
             web.navigationDelegate = nil
@@ -435,7 +464,8 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
         records = []
         nav = []
         files = []
-        dismiss(animated: true) { [completion] in
+        // auch dann ganz zu, wenn gerade eine Rückfrage darüber liegt
+        (presentingViewController ?? self).dismiss(animated: true) { [completion] in
             completion(result)
         }
         web = nil
