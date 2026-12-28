@@ -1,0 +1,86 @@
+# Prüft das Einrichtungsskript für den Webserver von netzblick.at (tarife/heim-einrichten.sh) in einem frischen Debian 13
+# mit systemd und Nginx: einrichten, zweites Mal ausführen, Adresse aufrufen, wieder entfernen.
+# Die Lieferanten selbst antworten GitHub-Rechnern nicht, darum steht in der Datei hier nur ihr Fehler.
+name: Heim-Leser
+
+on:
+  push:
+    branches: [main]
+    paths: ['tarife/heim*', 'tarife/lib/heim.mjs', '.github/workflows/heim-leser.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    name: Debian 13 mit Nginx
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # Der tägliche Tarif-Lauf holt die Datei von hier aus ab, also muss netzblick.at für GitHub-Rechner offen sein
+      - name: Ist netzblick.at von GitHub aus erreichbar?
+        run: |
+          for u in https://netzblick.at/ https://netzblick.at/tarife-heim.json; do
+            echo "$u → $(curl -sS -m 20 -o /tmp/antwort -w '%{http_code} in %{time_total} s' "$u" 2>&1)"
+          done
+          head -c 400 /tmp/antwort; echo
+
+      - name: Debian wie auf dem Webserver
+        run: |
+          printf 'FROM debian:trixie\nRUN apt-get update -qq && apt-get install -y -qq --no-install-recommends systemd systemd-sysv nginx git ca-certificates curl >/dev/null\nCMD ["/sbin/init"]\n' > /tmp/Dockerfile
+          docker build -q -t web - < /tmp/Dockerfile
+          docker run -d --name web --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp web
+          docker exec web bash -c 'for i in $(seq 30); do systemctl is-system-running 2>/dev/null | grep -qE "running|degraded" && break; sleep 1; done; systemctl is-system-running || true'
+          docker exec -i web bash -s <<'WEB'
+          set -euo pipefail
+          mkdir -p /srv/nbweb/current && echo '<h1>Netzblick</h1>' > /srv/nbweb/current/index.html
+          cat > /etc/nginx/sites-available/netzblick <<'NGINX'
+          # server { nur ein Kommentar }
+          server {
+              listen 80 default_server;
+              server_name netzblick.at www.netzblick.at;
+              root /srv/nbweb/current;
+              location / { try_files $uri $uri/ =404; }
+              location ~ /\. { deny all; }
+          }
+          NGINX
+          ln -sf /etc/nginx/sites-available/netzblick /etc/nginx/sites-enabled/default
+          nginx -t -q && systemctl restart nginx
+          curl -fsS http://127.0.0.1/ | grep -q Netzblick
+          WEB
+          docker cp tarife/heim-einrichten.sh web:/root/heim-einrichten.sh
+
+      - name: Einrichten, zweimal
+        run: |
+          for i in 1 2; do
+            code=0; docker exec web bash /root/heim-einrichten.sh || code=$?
+            # 2 = eingerichtet, aber Lieferanten haben nicht geantwortet (so ist es auf GitHub-Rechnern)
+            if [ "$code" != 0 ] && [ "$code" != 2 ]; then docker exec web journalctl -u nb-tarife -n 40 --no-pager; exit 1; fi
+          done
+
+      - name: Ergebnis
+        run: |
+          docker exec web bash -c '
+            set -euo pipefail
+            curl -fsSi -H "Host: netzblick.at" http://127.0.0.1/tarife-heim.json | tee /tmp/antwort
+            grep -qi "content-type: application/json" /tmp/antwort
+            grep -q "\"kelag\"" /tmp/antwort && grep -q "\"linzag\"" /tmp/antwort
+            curl -fsS http://127.0.0.1/ | grep -q Netzblick
+            [ "$(grep -c "netzblick.d" /etc/nginx/sites-available/netzblick)" = 1 ]
+            systemctl list-timers nb-tarife.timer --no-pager | grep nb-tarife
+            stat -c "%U %a %n" /srv/nbtarife/ausgabe/tarife-heim.json
+            node --version; du -sh /srv/nbtarife/code'
+
+      - name: Entfernen
+        run: |
+          docker exec web bash /root/heim-einrichten.sh --entfernen
+          docker exec web bash -c '
+            set -euo pipefail
+            curl -fsS http://127.0.0.1/ | grep -q Netzblick
+            [ "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/tarife-heim.json)" = 404 ]
+            ! systemctl cat nb-tarife.timer >/dev/null 2>&1
+            ! grep -q "netzblick.d" /etc/nginx/sites-available/netzblick
+            ! id nbtarife >/dev/null 2>&1; [ ! -e /srv/nbtarife ]'

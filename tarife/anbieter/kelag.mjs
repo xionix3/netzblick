@@ -10,6 +10,7 @@ export default {
   web: 'https://www.kelag.at',
   areas: null,
   ignoreRobots: true,
+  heim: true, // seit 23.12.2026 keine Verbindung von GitHub-Rechnern
   sources: ['https://www.kelag.at/privatkunden/strom.htm'],
   parse(pages) {
     const out = [];

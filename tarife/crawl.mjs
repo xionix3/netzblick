@@ -1,6 +1,5 @@
 // Tarif-Crawler: liest die Tarife aller Lieferanten (tarife/anbieter/*.mjs) und trägt sie mit Verlauf ein.
-// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--skip=id,id] [--date=JJJJ-MM-TT]
-// --skip: diese Lieferanten liest ein anderer Lauf (eigener Runner in Österreich); ihr Stand bleibt erhalten.
+// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--date=JJJJ-MM-TT]
 // Schreibt <daten-ordner>/store.json (alles, auch für den nächsten Lauf), tarife.json (für die App) und status.json.
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,13 +7,13 @@ import { politeFetch, renderFetch, closeBrowser } from './lib/fetch.mjs';
 import { htmlToText, pdfToText } from './lib/text.mjs';
 import { emptyStore, addObservations, publicView, iso } from './lib/store.mjs';
 import { validate } from './lib/validate.mjs';
+import { heimTarife, keineVerbindung, ladeHeim } from './lib/heim.mjs';
 import { crawlFeedin, feedinPublic } from './einspeisung.mjs';
 
 const dir = process.argv[2] || 'tarife-daten';
 const opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const today = opt.date || iso(Date.now());
 const only = opt.only ? new Set(opt.only.split(',')) : null;
-const skip = new Set((opt.skip || '').split(',').filter(Boolean));
 
 /** Alle Leser laden */
 export async function loadAdapters() {
@@ -84,37 +83,50 @@ export async function loadPages(adapter, fetcher = null) {
   return pages;
 }
 
+/**
+ * Einen Lieferanten lesen → {raw, pages, date}. Kommt bei „heim: true“ gar keine Verbindung zustande, gelten die Preise,
+ * die der Webserver von netzblick.at gelesen hat, mit deren Datum (via: 'heim').
+ */
+export async function readSupplier(a, date, { load = loadPages, heim = ladeHeim } = {}) {
+  try {
+    const pages = await load(a);
+    return { raw: await a.parse(pages, { date }), pages, date };
+  } catch (e) {
+    if (!a.heim || !keineVerbindung(e)) throw e;
+    const h = heimTarife(await heim(), a, date);
+    if (!h) throw new Error(`${e.message}; auf netzblick.at liegen auch keine Preise der letzten zwei Tage`, { cause: e });
+    return { raw: h.tariffs, pages: [], date: h.date, via: 'heim' };
+  }
+}
+
 async function main() {
   await mkdir(dir, { recursive: true });
   let store;
   try { store = JSON.parse(await readFile(join(dir, 'store.json'), 'utf8')); } catch { store = emptyStore(); }
-  const adapters = (await loadAdapters()).filter((a) => (!only || only.has(a.id)) && !skip.has(a.id));
+  const adapters = (await loadAdapters()).filter((a) => !only || only.has(a.id));
   const status = { date: today, ok: 0, failed: 0, suppliers: {} };
   // Bei Teil-Läufen (--only) bleibt der Stand der übrigen Lieferanten erhalten
   if (only) {
     try { status.suppliers = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; } catch { /* erster Lauf */ }
     for (const id of only) delete status.suppliers[id];
-  } else if (skip.size) {
-    try { const old = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; for (const id of skip) if (old[id]) status.suppliers[id] = old[id]; } catch { /* erster Lauf */ }
   }
   for (const a of adapters) {
     store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
     try {
-      const pages = await loadPages(a);
+      const { raw, pages, date, via } = await readSupplier(a, today);
       for (const p of pages) console.log(`  · ${p.pdf ? 'PDF ' : ''}${p.url.slice(0, 150)} (${p.text.length} Zeichen)`);
-      const raw = await a.parse(pages, { date: today });
       const { tariffs, problems } = validate(raw, a);
       if (!tariffs.length) throw new Error(`keine Tarife erkannt${problems.length ? `: ${problems.join('; ')}` : ''}`);
       // Beobachtungen mit eigenem Datum (archivierte Preisblätter auf der Seite des Lieferanten) zuerst
       const dated = tariffs.filter((t) => t.asOf && t.asOf < today);
       for (const t of dated.sort((x, y) => (x.asOf < y.asOf ? -1 : 1))) addObservations(store, a, [{ ...t, src: t.src || pages[0].url }], t.asOf, { source: 'archive' });
       const now = tariffs.filter((t) => !(t.asOf && t.asOf < today));
-      addObservations(store, a, now.map((t) => ({ ...t, src: t.src || pages[0].url })), today, { complete: true, keep: new Set(dated.map((t) => t.name)) });
+      addObservations(store, a, now.map((t) => ({ ...t, src: t.src || pages[0].url })), date, { complete: true, keep: new Set(dated.map((t) => t.name)) });
       for (const t of dated) if (t.ended) { const x = Object.values(store.tariffs).find((y) => y.supplier === a.id && y.name === t.name); if (x && !now.some((n) => n.name === t.name)) x.ended = t.ended; }
-      store.suppliers[a.id].lastOk = today;
-      status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems };
+      store.suppliers[a.id].lastOk = date;
+      status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems, ...(via ? { via } : {}) };
       status.ok++;
-      console.log(`✔ ${a.name}: ${tariffs.length} Tarife${problems.length ? ` (${problems.length} verworfen)` : ''}`);
+      console.log(`✔ ${a.name}: ${tariffs.length} Tarife${problems.length ? ` (${problems.length} verworfen)` : ''}${via ? ` (keine Verbindung, Preise von netzblick.at, gelesen am ${date})` : ''}`);
     } catch (e) {
       status.suppliers[a.id] = { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) };
       status.failed++;
@@ -133,7 +145,7 @@ async function main() {
   if (store.feedin) pub.feedin = feedinPublic(store.feedin);
   await writeFile(join(dir, 'tarife.json'), JSON.stringify(pub));
   const run = { ok: status.ok, failed: status.failed };
-  if (only || skip.size) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
+  if (only) { status.ok = Object.values(status.suppliers).filter((x) => x.ok).length; status.failed = Object.values(status.suppliers).filter((x) => !x.ok).length; }
   await writeFile(join(dir, 'status.json'), JSON.stringify(status, null, 1));
   await closeBrowser();
   console.log(`${run.ok} Lieferanten gelesen, ${run.failed} fehlgeschlagen`);

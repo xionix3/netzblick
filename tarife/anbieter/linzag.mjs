@@ -10,6 +10,7 @@ export default {
   web: 'https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife',
   // regionaler Lieferant; Belieferung außerhalb Oberösterreichs nicht bestätigt
   areas: ['land:ooe', 'linz', 'ooe'],
+  heim: true, // seit 24.12.2026 keine Verbindung von GitHub-Rechnern
   sources: ['https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife'],
   parse(pages) {
     const out = [];
