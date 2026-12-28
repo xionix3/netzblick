@@ -207,6 +207,9 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
         button.layer.cornerRadius = 8
         button.contentEdgeInsets = UIEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
         button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        // den freien Platz bekommt der Text, nicht der Knopf
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        for text in [label, host] { text.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal) }
         button.addTarget(self, action: #selector(finish), for: .touchUpInside)
         bar.addArrangedSubview(lines)
         bar.addArrangedSubview(button)
