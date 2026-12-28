@@ -23,4 +23,8 @@ jobs:
       - name: Vergleichen
         env:
           OCR: '0'
-        run: node tarife/vergleich.mjs /tmp/alt/lib/text.mjs /tmp/alt/store.json
+        run: |
+          node tarife/vergleich.mjs laden /tmp/alt/store.json /tmp/blaetter
+          node tarife/vergleich.mjs lesen /tmp/alt/lib/text.mjs /tmp/blaetter /tmp/alt.json
+          node tarife/vergleich.mjs lesen "$GITHUB_WORKSPACE/tarife/lib/text.mjs" /tmp/blaetter /tmp/neu.json
+          node tarife/vergleich.mjs vergleichen /tmp/alt.json /tmp/neu.json /tmp/blaetter/liste.json
