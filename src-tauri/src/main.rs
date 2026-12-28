@@ -358,6 +358,12 @@ struct PortalFile {
 
 fn portal_download(app: &tauri::AppHandle, dir: &Path, event: DownloadEvent<'_>) -> bool {
     let state = app.state::<Portal>();
+    #[cfg(debug_assertions)]
+    match &event {
+        DownloadEvent::Requested { url, .. } => println!("Download beginnt: {}", url.as_str().chars().take(80).collect::<String>()),
+        DownloadEvent::Finished { url, success, .. } => println!("Download fertig ({success}): {}", url.as_str().chars().take(80).collect::<String>()),
+        _ => {}
+    }
     match event {
         DownloadEvent::Requested { url, destination } => {
             // eine Datei ohne Namen heißt sonst „ (1)“
@@ -385,6 +391,12 @@ fn portal_download(app: &tauri::AppHandle, dir: &Path, event: DownloadEvent<'_>)
                 Some(s.running.remove(at))
             });
             let Some((id, _, file, name)) = found else {
+                // gescheitert, bevor überhaupt eine Datei begonnen hat: sonst erführe man es nicht
+                if !success {
+                    let last = url.path_segments().and_then(|mut p| p.next_back()).unwrap_or_default();
+                    let name = if last.is_empty() { "Datei".to_string() } else { last.to_string() };
+                    let _ = app.emit("portal-file", PortalFile { id: 0, name, ok: false });
+                }
                 return true;
             };
             let small = std::fs::metadata(&file).is_ok_and(|m| m.len() <= PORTAL_MAX_FILE);

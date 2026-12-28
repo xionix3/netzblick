@@ -127,7 +127,7 @@ export async function startPortal({ tempo = 1500, onReport = () => {} } = {}) {
       if (u.pathname === '/durch') { state.through++; report('portal', 'durch'); return html(page('<p>Fertig.</p>')); }
       if (u.pathname === '/api/werte') return send(200, 'text/plain', csv(kind));
       if (u.pathname === '/export.csv') return attach(csv(kind), `filename="Export ${kind}.csv"`);
-      if (u.pathname === '/einmal/19') { state.once++; return state.once === 1 ? attach(csv(19), 'filename="einmal.csv"') : send(410, 'text/plain', 'schon abgeholt'); }
+      if (u.pathname === '/einmal/19') { state.once++; report('server', `${q.method} /einmal/19, Abruf ${state.once}, ${q.headers.range || 'ganz'}`); return state.once === 1 ? attach(csv(19), 'filename="einmal.csv"') : send(410, 'text/plain', 'schon abgeholt'); }
       if (u.pathname === '/umleitung') return send(302, 'text/plain', '', { location: `/export.csv?art=${kind}` });
       if (u.pathname === '/werte/verbrauch12.csv') return send(200, 'text/csv', csv(12));
       if (u.pathname === '/werte/verbrauch16.txt') return send(200, 'text/plain', csv(16));

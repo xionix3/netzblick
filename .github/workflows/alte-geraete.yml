@@ -60,6 +60,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon -Pandroid.injected.build.abi=x86_64
           cp "$(find app/build -name 'app-debug.apk' | head -1)" ../netzblick-test.apk
+          # ruft der eigene Code etwas auf, das es erst in neueren Android-Versionen gibt?
+          ./gradlew :app:lintDebug --no-daemon -Pandroid.injected.build.abi=x86_64 > /tmp/lint.log 2>&1 || true
+          R="$(find app/build -name 'lint-results-debug.xml' | head -1)"
+          test -n "$R" || { tail -n 40 /tmp/lint.log; exit 1; }
+          python3 - "$R" <<'PY'
+          import sys, xml.etree.ElementTree as E
+          issues = E.parse(sys.argv[1]).getroot().findall('issue')
+          print(len(issues), 'Hinweise von Lint:', ', '.join(sorted({i.get('id') for i in issues})))
+          new = [i for i in issues if i.get('id') in ('NewApi', 'InlinedApi', 'MissingPermission', 'UnsafeIntentLaunch')]
+          for i in new:
+              at = i.find('location')
+              print(i.get('id'), at.get('file').split('/')[-1], at.get('line'), i.get('message'))
+          sys.exit(1 if any(i.get('id') == 'NewApi' for i in new) else 0)
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: apk
