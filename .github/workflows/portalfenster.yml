@@ -1,5 +1,6 @@
 # Prüft „Im Portal holen“ an den echten Programmen: Ein nachgebautes Kundenportal (test/portalfenster) bietet Dateien auf
 # alle Arten an, die in echten Portalen vorkommen. Jede muss in Netzblick ankommen, danach muss die Anmeldung weg sein.
+# Windows und macOS auch so verpackt und abgeschottet wie in den Stores.
 name: Portal-Fenster
 
 on:
@@ -11,6 +12,9 @@ on:
       - 'src/platform.js'
       - 'src-tauri/src/main.rs'
       - 'src-tauri/Cargo.*'
+      - 'src-tauri/msix/**'
+      - 'src-tauri/macstore/**'
+      - 'scripts/msix.sh'
       - 'android/app/src/main/java/at/xionix/netzblick/Portal*.java'
       - 'native/portal-scout/**'
       - 'test/portalfenster/**'
@@ -71,9 +75,18 @@ jobs:
         if: matrix.name == 'Windows'
         shell: bash
         run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 240 -- src-tauri/target/debug/netzblick.exe
+      - name: Prüfen (Windows, Paket wie im Microsoft Store)
+        if: matrix.name == 'Windows'
+        shell: bash
+        run: |
+          REL=src-tauri/target/debug bash scripts/msix.sh 1.0.0 store/test.msix
+          node test/portalfenster/pruefen.mjs --tempo 2000 --limit 300 -- powershell -NoProfile -ExecutionPolicy Bypass -File test/portalfenster/msix.ps1 store/test.msix
       - name: Prüfen (macOS)
         if: matrix.name == 'macOS'
         run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 240 -- src-tauri/target/debug/netzblick
+      - name: Prüfen (macOS, Sandbox wie im Mac App Store)
+        if: matrix.name == 'macOS'
+        run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 300 -- bash test/portalfenster/sandbox.sh src-tauri/target/debug/netzblick
 
   android:
     name: Android ${{ matrix.api }}

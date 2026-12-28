@@ -5,7 +5,7 @@
 # lässt es sich nur im Entwicklermodus mit selbst erstelltem Zertifikat installieren.
 set -euo pipefail
 V="$1"; OUT="$2"
-REL="src-tauri/target/release"
+REL="${REL:-src-tauri/target/release}" # test/portalfenster/msix.ps1 verpackt damit den Entwicklungsstand
 DIR="$(mktemp -d)"
 cp "$REL/netzblick.exe" "$DIR/"
 # KI-Programme liegen nach dem Build neben dem Programm
