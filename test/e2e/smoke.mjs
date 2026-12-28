@@ -1488,6 +1488,64 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
   },
 });
 
+await scenario('Datei-Import: Zähler aus einem anderen Netz, Einspeisung, Vergleich mit Lücken', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const dir = await mkdtemp(resolve(tmpdir(), 'netzblick-import-'));
+    const p2 = (n) => String(n).padStart(2, '0');
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    // die Zeit im Browser kann verstellt sein (HEUTE); die Datei reicht bis gestern und beginnt im Dezember des Vorjahres
+    const today = await page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth(), d.getDate()]; });
+    const lines = ['Zählpunkt;AT0020000000000000000000012345678;', 'Messzeitpunkt;Verbrauch (kWh);Einspeisung (kWh)'];
+    const end = Date.UTC(...today);
+    for (let t = Date.UTC(today[0] - 1, 11, 1); t < end; t += 900000) {
+      const e = new Date(t + 900000), h = new Date(t).getUTCHours();
+      lines.push(`${p2(e.getUTCDate())}.${p2(e.getUTCMonth() + 1)}.${e.getUTCFullYear()} ${p2(e.getUTCHours())}:${p2(e.getUTCMinutes())};${h >= 18 && h < 21 ? '0,350' : '0,050'};${h >= 9 && h < 16 ? '0,400' : '0,000'}`);
+    }
+    const file = resolve(dir, 'Export.csv');
+    await writeFile(file, lines.join('\n'));
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
+    check(/den „Datenexport“ öffnen/.test(await page.$eval('#impSteps', (el) => el.innerText)), 'der Weg zur Datei im Portal der Wiener Netze fehlt');
+    const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), page.click('#impPick')]);
+    await chooser.accept([file]);
+    await page.waitForFunction(() => document.querySelector('.mode-card') && !document.querySelector('#sheet').hidden, { timeout: 30000 });
+    // die Zählpunktnummer verrät den Netzbetreiber
+    const told = await page.$eval('#toast', (el) => el.textContent);
+    check(/Viertelstundenwerte \(Verbrauch und Einspeisung\)/.test(told) && /Laut Zählpunktnummer ist Netz Niederösterreich der Netzbetreiber/.test(told), `Meldung nach dem Import: ${told}`);
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(700);
+    const tap = (t) => page.evaluate((x) => [...document.querySelectorAll('#pageUsage button')].find((b) => b.textContent.trim() === x && b.offsetParent).click(), t);
+    const usage = () => page.$eval('#pageUsage', (el) => el.innerText.replace(/\s+/g, ' '));
+    check(/Netzentgelten für Niederösterreich/.test(await usage()), 'gerechnet wird nicht mit den Netzpreisen von Niederösterreich');
+    // Jahr: vom Vorjahr gibt es nur den Dezember. Verglichen werden nur Tage, für die es beide Werte gibt
+    await tap('Jahr');
+    await sleep(1500);
+    const year = await usage();
+    const december = today[1] === 11;
+    check(december ? /gleich viel wie \d{4} an (den \d+ Tagen|dem einen Tag), für (die|den) es beide Werte gibt/.test(year) : !/mehr als \d{4}/.test(year), `Vergleich mit einem Rumpfjahr: ${year.slice(0, 400)}`);
+    // Einspeisung hat eigene Kennzahlen und Worte
+    await tap('Bezug');
+    await sleep(700);
+    await tap('Monat');
+    await sleep(1500);
+    const feed = await usage();
+    check(/^Einspeisung/.test(feed) && /Bester Tag/.test(feed) && /Mittags 10–15 Uhr/.test(feed), `Kennzahlen der Einspeisung: ${feed.slice(0, 700)}`);
+    check(!/Grundlast|Nachts 22|Anteil am Verbrauch|Strom gebraucht|Mittlerer Verbrauch|Netzentgelten/.test(feed), `Einspeisung spricht vom Verbrauch: ${(/.{40}(?:Grundlast|Nachts 22|Anteil am Verbrauch|Strom gebraucht|Mittlerer Verbrauch|Netzentgelten).{30}/.exec(feed) || [''])[0]}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/einspeisung.png`, fullPage: true });
+    // aufräumen
+    await page.evaluate((v) => new Promise((res) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = () => { r.result.close(); res(); }; }; }), saved);
+    return problems;
+  },
+});
 await scenario('Salzburg Netz: mit API-Schlüssel verbinden, nachladen, Schlüssel erneuern, abmelden', {
   query: '&period=month',
   checks: async (s, page) => {

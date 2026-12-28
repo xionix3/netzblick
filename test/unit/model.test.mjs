@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   meterPointsFrom, meterLabel, firstDataDate, DataStore, mergeSum, mergeMax, missingBuckets, aggregate, seriesOnAxis, bucketAxis, applyFilters, filtersActive,
-  computeStats, likeForLikeCut, forecast, dailyProfile, carpet, weekdayAverages, monthsByYear, DEFAULT_FILTERS, loadView,
+  computeStats, likeForLikeCut, sharedDays, forecast, dailyProfile, carpet, weekdayAverages, monthsByYear, DEFAULT_FILTERS, loadView,
 } from '../../src/model.js';
 import { makePeriod, addDays } from '../../src/time.js';
 import { cacheClear } from '../../src/cache.js';
@@ -186,6 +186,30 @@ test('Kennzahlen: Zukunft zählt nicht als fehlend, Lücken davor schon; Tage be
   assert.equal(Math.round(computeStats(monthly, 'monthly').avgPerDay * 100) / 100, Math.round((580 / 59) * 100) / 100);
 });
 
+test('Vergleich mit Lücken: nur Tage, für die es in beiden Zeiträumen Werte gibt', () => {
+  const days = (from, to, v = 1) => { const out = []; for (let d = new Date(from); d < to; d = addDays(d, 1)) out.push({ t: d, v, s: 'W' }); return out; };
+  const y25 = makePeriod('year', new Date(2025, 5, 1)), y24 = makePeriod('year', new Date(2024, 5, 1));
+  const full = days(new Date(2025, 0, 1), new Date(2026, 0, 1));
+  // beide vollständig, auch wenn 2024 ein Schaltjahr ist; ein, zwei fehlende Tage stören nicht
+  assert.equal(sharedDays(y25, full, y24, days(new Date(2024, 0, 1), new Date(2025, 0, 1))), null);
+  assert.equal(sharedDays(y25, full.slice(2), y24, days(new Date(2024, 0, 3), new Date(2025, 0, 1))), null);
+  // 2024 beginnt erst im Dezember: verglichen wird nur der Dezember
+  const s = sharedDays(y25, full, y24, days(new Date(2024, 11, 1), new Date(2025, 0, 1)));
+  assert.equal(s.days, 31);
+  assert.equal(full.filter((p) => s.cur(p.t)).length, 31);
+  assert.equal(s.cur(new Date(2025, 11, 1)), true);
+  assert.equal(s.cur(new Date(2025, 10, 30)), false);
+  // Loch mitten im Vormonat, Monate zählen nach laufendem Tag
+  const nov = makePeriod('month', new Date(2025, 10, 1)), oct = makePeriod('month', new Date(2025, 9, 1));
+  const holes = days(new Date(2025, 9, 1), new Date(2025, 10, 1)).filter((p) => p.t.getDate() < 10 || p.t.getDate() > 20);
+  const m = sharedDays(nov, days(new Date(2025, 10, 1), new Date(2025, 11, 1)), oct, holes);
+  assert.equal(m.days, 19); // 1.–9. und 21.–30.
+  assert.equal(m.cur(new Date(2025, 10, 15)), false);
+  assert.equal(m.cmp(new Date(2025, 9, 31)), false);
+  // gar keine Werte zum Vergleichen
+  assert.equal(sharedDays(y25, full, y24, []), null);
+});
+
 test('Vergleich „bis zum gleichen Zeitpunkt“ nur bei laufenden Zeiträumen', () => {
   const now = new Date();
   const cur = makePeriod('month', now);
@@ -205,6 +229,17 @@ test('Hochrechnung erst ab genügend Daten', () => {
   const fc = forecast(cur, { avgPerDay: 10, days: 3 });
   if (days > 3) assert.equal(fc, 10 * days);
   assert.equal(forecast(makePeriod('month', new Date(2020, 0, 1)), { avgPerDay: 10, days: 20 }), null);
+  // Jahr: mit dem Verlauf des Vorjahres; ohne Vorjahr erst, wenn genug vom Jahr vorbei ist
+  const year = makePeriod('year', new Date());
+  const last = addDays(year.start, 29);
+  assert.equal(forecast(year, { total: 900, avgPerDay: 30, days: 30, last }, { lastYear: { total: 6000, same: 1000 } }), 5400);
+  assert.equal(forecast(year, { total: 900, avgPerDay: 30, days: 30, last }), null);
+  assert.equal(Math.round(forecast(year, { total: 3000, avgPerDay: 30, days: 100, last })), 30 * Math.round((year.end - year.start) / 86400000));
+  // Einspeisung ohne Vorjahr: der Winter reicht nicht, bis Ende Juni ist gut die Hälfte des Jahres da
+  assert.equal(forecast(year, { total: 200, avgPerDay: 4, days: 50, last: addDays(year.start, 49) }, { feedin: true }), null);
+  const june = new Date(year.start.getFullYear(), 5, 30);
+  const half = Math.round((june - year.start) / 86400000) + 1;
+  assert.ok(Math.abs(forecast(year, { total: 2675, avgPerDay: 2675 / half, days: half, last: june }, { feedin: true }) - 5000) < 1);
 });
 
 /* ------------------------------------------------------------ Analysen */

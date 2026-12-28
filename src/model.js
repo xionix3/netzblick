@@ -508,15 +508,51 @@ export function likeForLikeCut(period, cmpPeriod, curPoints, fine) {
   return addDays(cmpPeriod.start, days);
 }
 
-/** Hochrechnung auf den ganzen Zeitraum (nur laufende Monate/Jahre) */
-export function forecast(period, stats) {
+/**
+ * Fehlen in einem der beiden Zeiträume Tage (der Zähler oder die Datei beginnt erst mittendrin), wäre „2.806 % mehr als
+ * 2025“ Unsinn. Dann nur die Tage vergleichen, für die es in beiden Werte gibt: bei Jahren derselbe Kalendertag, sonst
+ * gleich viele Tage nach dem Beginn. cut: siehe likeForLikeCut()
+ * → null (beide vollständig) oder {days, cur: (t) => zählt mit?, cmp: (t) => zählt mit?}
+ */
+export function sharedDays(period, curPoints, cmpPeriod, cmpPoints, cut = null) {
+  const key = (p, t) => (p.kind === 'year' ? t.getMonth() * 40 + t.getDate() : daysBetween(p.start, t));
+  const set = (p, pts) => new Set(pts.filter((x) => x.v != null).map((x) => key(p, x.t)));
+  const last = lastDataPoint(curPoints);
+  if (!last || !cmpPeriod) return null;
+  const a = set(period, curPoints), b = set(cmpPeriod, cut ? cmpPoints.filter((p) => p.t < cut) : cmpPoints);
+  if (!b.size) return null;
+  const lacks = (have, days) => days - have.size > Math.max(1, days * 0.05);
+  const curDays = cut ? daysBetween(period.start, last.t) + 1 : daysBetween(period.start, period.end);
+  const cmpDays = daysBetween(cmpPeriod.start, cut && cut < cmpPeriod.end ? cut : cmpPeriod.end);
+  if (!lacks(a, curDays) && !lacks(b, cmpDays)) return null;
+  const both = new Set([...a].filter((k) => b.has(k)));
+  return { days: both.size, cur: (t) => both.has(key(period, t)), cmp: (t) => both.has(key(cmpPeriod, t)) };
+}
+
+// Typischer Verlauf einer PV-Anlage in Österreich: Anteil der Monate am Jahresertrag in Prozent
+const PV_MONTHS = [3.5, 5.1, 8.7, 11.4, 12.3, 12.5, 13.3, 12.0, 8.9, 6.1, 3.5, 2.7];
+
+/**
+ * Hochrechnung auf den ganzen Zeitraum (nur laufende Wochen, Monate, Jahre)
+ * lastYear: {total, same} vom Vorjahr, ganz und bis zum gleichen Tag, wenn es dafür lückenlos Werte gibt
+ */
+export function forecast(period, stats, { lastYear = null, feedin = false } = {}) {
   const minDays = { week: 1, month: 3, year: 14 }[period.kind];
   if (!stats.avgPerDay || !minDays || stats.days < minDays) return null;
   const now = new Date();
   if (!(period.start <= now && now < period.end)) return null;
   const totalDays = daysBetween(period.start, period.end);
   if (stats.days >= totalDays) return null;
-  return stats.avgPerDay * totalDays;
+  if (period.kind !== 'year') return stats.avgPerDay * totalDays;
+  // Ein Jahr verläuft nicht gleichmäßig: Im Winter wird geheizt, im Sommer scheint die Sonne. Das Vorjahr kennt den Verlauf.
+  if (lastYear && lastYear.same > 0) return stats.total * (lastYear.total / lastYear.same);
+  if (feedin) {
+    let share = 0;
+    for (let d = addDays(startOfDay(stats.last), 1 - stats.days); d <= stats.last; d = addDays(d, 1)) share += PV_MONTHS[d.getMonth()] / 100 / daysBetween(new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1));
+    return share < 0.3 ? null : stats.total / Math.min(1, share);
+  }
+  // ohne Vorjahr sagen ein paar Winterwochen über das ganze Jahr zu wenig aus
+  return stats.days < 90 ? null : stats.avgPerDay * totalDays;
 }
 
 /* ------------------------------------------------------------------ Analysen (15-min) */

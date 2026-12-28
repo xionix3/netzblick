@@ -166,7 +166,6 @@ export function operatorForMeter(zaehlpunkt) {
   return m ? ALL_OPERATORS.find((o) => o.code === `AT${m[1]}`) || null : null;
 }
 
-
 /**
  * Weitere Datenquellen, die später dazukommen sollen.
  * EDA-Portal: nur für Marktteilnehmer, etwa Betreiber einer Energiegemeinschaft (Registrierung über ebUtilities.at).
@@ -177,18 +176,37 @@ export const FUTURE_SOURCES = [
 
 export const operatorById = (id) => ALL_OPERATORS.find((o) => o.id === id) || null;
 
+/** So kommt man im jeweiligen Portal zur Datei mit den Messwerten, wo der Weg bekannt ist (Stand 2026) */
+const EXPORT_HOW = {
+  wien: 'Unter „Verbrauchsdaten“ den „Datenexport“ öffnen, Zeitraum und „Viertelstundenwerte“ wählen und auf „Exportieren“ tippen.',
+  noe: 'Den Reiter „Verbrauch“ öffnen, auf „Jahr“ stellen und unter „Download“ die Tabelle mit den 15-Minuten-Werten (CSV) nehmen.',
+  ooe: 'Beim Vertrag die „Verbrauchsübersicht“ öffnen, den Zeitraum wählen und die ausgewählten Daten herunterladen.',
+  kaernten: 'Unter „meine.messwerte“ den „Profildownload“ öffnen, den Zähler wählen und herunterladen.',
+  salzburg: 'Bei „Anlagendetails“ die Anlage wählen und die Daten über das Menü mit den drei Strichen herunterladen.',
+  tirol: 'Unter „Zähler“ die „Verbrauchshistorie“ öffnen, den Zeitraum wählen und die Rohdaten als CSV herunterladen.',
+  'ew-clam': 'Auf „Strom“ gehen, den Zeitraum auf „Tag“ stellen (nur dann kommen Viertelstundenwerte) und die angezeigten Werte als CSV speichern.',
+  'stw-kufstein': 'Die „Verbrauchsübersicht“ öffnen, Zeitraum und „Stundenwerte“ wählen, aktualisieren und ganz unten auf „Excel“ tippen.',
+  'hallag-kommunal-hall-in-tirol': 'In der „Verbrauchsübersicht“ die „Expertenvariante“ öffnen, Zeitraum und Auflösung „Stunde“ wählen, aktualisieren und unten auf „Excel“ tippen.',
+};
+export const exportHow = (o) => EXPORT_HOW[o.id] || null;
+
+/** Wo man Viertelstundenwerte einschaltet */
+export const quarterHint = (o) => (o.id === 'burgenland'
+  ? 'Einschalten kannst du sie im Kundenportal von Netz Burgenland unter „Zustimmungen“ mit „Aktivierung Opt-In“.'
+  : `Einschalten kannst du sie im Portal von ${o.name}, meist unter „Opt-in“ oder „Zustimmungen“.`);
+
 /** Gewählter Netzbetreiber aus den Einstellungen; Bestandsnutzer sind immer Netz Burgenland */
 export function currentOperator(settings) {
   const o = operatorById(settings && settings.operator);
   return o && o.ready ? o : operatorById(DEFAULT_OPERATOR);
 }
 
-/** Hat jemand schon gewählt (oder ist schon angemeldet gewesen)? Dann gleich zur Anmeldung */
 /** Portale, die für alle Netzbetreiber gelten (Vorschläge bei „Portal erkunden“) */
 export const SHARED_PORTALS = [
   { id: 'eda', name: 'EDA-Portal', url: 'https://prod.eda-portal.at/' },
 ];
 
+/** Hat jemand schon gewählt (oder ist schon angemeldet gewesen)? Dann gleich zur Anmeldung */
 export const operatorChosen = (settings) => !!(settings && operatorById(settings.operator));
 
 /** Netzbetreiber der laufenden Sitzung, auch wenn er (noch) nur über den Datei-Import geht */

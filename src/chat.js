@@ -73,7 +73,7 @@ export function parse(q, now = new Date()) {
 const pctText = (a, b) => (b > 0 ? `${a >= b ? '+' : '−'}${num(Math.abs((a / b - 1) * 100), 0)} %` : '');
 
 /**
- * Antwort auf eine Frage. api: {sumKwh(from,to), cost(from,to), peak(from,to), profile(days), feedin(from,to),
+ * Antwort auf eine Frage. api: {sumKwh(from,to), days(from,to): Tage mit Werten, cost(from,to), peak(from,to), profile(days), feedin(from,to),
  * facts(), tips(), hasTariff} – alles async außer hasTariff. → {text, page?, label?}
  */
 export async function reply(q, api, now = new Date()) {
@@ -114,18 +114,25 @@ async function answerFor(p, api, now) {
   }
   const kwh = await api.sumKwh(per.from, to);
   if (kwh == null) return { text: `Für ${per.label.replace(/^im /, 'den ')} habe ich keine Werte.` };
-  const days = Math.max(1, Math.round((to - per.from) / DAY));
+  // Schnitt über die Tage mit Werten: Der Zähler oder die Datei beginnt vielleicht erst mittendrin
+  const all = Math.max(1, Math.round((to - per.from) / DAY));
+  const have = (api.days && (await api.days(per.from, to))) || all;
+  const days = Math.min(have, all);
+  const gaps = all - days > Math.max(2, all * 0.05);
   if (p.intent === 'schnitt') return { text: `${cap(per.label)} hast du im Schnitt ${num(kwh / days, 1)} kWh pro Tag gebraucht (${num(kwh, 0)} kWh in ${num(days, 0)} Tagen).` };
   if (p.intent === 'kosten') {
     const c = await api.cost(per.from, to);
     if (!c) return { text: `${cap(per.label)} hast du ${num(kwh, 1)} kWh gebraucht. Die Kosten kann ich erst rechnen, wenn ich deinen Tarif kenne.`, page: 'tariff', label: 'Tarif eintragen' };
     return { text: `${cap(per.label)} hat dein Strom etwa ${euro(c.total)} gekostet${c.withSupplier ? '' : ' (nur Netz und Abgaben, ohne Lieferant)'}, bei ${num(kwh, 1)} kWh, also ${num((c.total / kwh) * 100, 1)} Cent pro kWh im Schnitt.`, page: 'costs', label: 'Kosten ansehen' };
   }
-  let text = `${cap(per.label)} hast du ${num(kwh, 1)} kWh verbraucht${days > 1 ? `, im Schnitt ${num(kwh / days, 1)} kWh pro Tag` : ''}.`;
+  let text = `${cap(per.label)} hast du ${num(kwh, 1)} kWh verbraucht${days > 1 ? `, im Schnitt ${num(kwh / days, 1)} kWh pro Tag` : ''}.${gaps ? ` Werte gibt es nur für ${num(days, 0)} von ${num(all, 0)} Tagen.` : ''}`;
   if (p.compare || per.kind !== 'day') {
     const prevP = p.compare ? yearBefore({ from: per.from, to }) : previousPeriod({ ...per, to });
     const prev = await api.sumKwh(prevP.from, prevP.to);
-    if (prev) text += ` ${p.compare ? 'Im selben Zeitraum ein Jahr davor' : 'Im Zeitraum davor'} waren es ${num(prev, 1)} kWh (${pctText(kwh, prev)}).`;
+    const prevDays = prev && api.days ? await api.days(prevP.from, prevP.to) : days;
+    // verschieden viele Tage mit Werten: ein Vergleich der Summen wäre schief
+    if (prev && Math.abs(prevDays - days) > Math.max(3, days * 0.1)) text += ` ${p.compare ? 'Ein Jahr davor' : 'Im Zeitraum davor'} gibt es an ${num(prevDays, 0)} Tagen Werte, im Schnitt ${num(prev / prevDays, 1)} kWh pro Tag.`;
+    else if (prev) text += ` ${p.compare ? 'Im selben Zeitraum ein Jahr davor' : 'Im Zeitraum davor'} waren es ${num(prev, 1)} kWh (${pctText(kwh, prev)}).`;
   }
   return { text, page: 'usage', label: 'Verbrauch ansehen' };
 }

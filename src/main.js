@@ -3,7 +3,7 @@ import { PortalApi, ApiError } from './api.js';
 import { KundenportalApi, extractTokens } from './kundenportal.js';
 import {
   DataStore, meterPointsFrom, meterLabel, compactId, firstDataDate, loadView, mergeSum, applyFilters, filtersActive, hourFilterActive,
-  DEFAULT_FILTERS, bucketAxis, seriesOnAxis, computeStats, likeForLikeCut, forecast, dailyProfile, carpet, weekdayAverages,
+  DEFAULT_FILTERS, bucketAxis, seriesOnAxis, computeStats, likeForLikeCut, sharedDays, forecast, dailyProfile, carpet, weekdayAverages,
   monthsByYear, dailyTotals, STATUS_LABEL, splitByDayPart, splitByWeekpart, splitByMeter, normalizeSelection,
 } from './model.js';
 import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, addDays, startOfDay } from './time.js';
@@ -29,7 +29,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore, spotSource } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
-import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator, operatorForMeter, exportHow, quarterHint } from './netzbetreiber.js';
 import { readFile, formatReport } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { SalzburgApi, syncSalzburg, syncDue, cleanCustomer, cleanKey, cleanMeter, SB_PORTAL } from './salzburg.js';
@@ -82,12 +82,12 @@ if (!state.settings.chartTypes) state.settings.chartTypes = {};
 
 /* ================================================================ Thema */
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => state.settings.theme === 'dark' || (state.settings.theme !== 'light' && darkQuery.matches);
 function applyTheme() {
   const t = state.settings.theme;
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
-  const dark = t === 'dark' || (t !== 'light' && darkQuery.matches);
-  setSystemBars(dark);
+  setSystemBars(isDark());
   syncThemeSeg();
   if (state.view) renderAll();
   if (state.page !== 'usage') renderPage();
@@ -269,10 +269,11 @@ function importSummary(result) {
 }
 
 /** Meldung nach dem Import: Was wurde gelesen, was war neu, was ging nicht? */
-function importToast({ files, failed, added, changed }) {
+function importToast({ files, failed, added, changed, switched }) {
+  const grid = switched ? ` Laut Zählpunktnummer ist ${switched.name} der Netzbetreiber, gerechnet wird mit den Netzpreisen von dort.` : '';
   const bad = failed.length ? ` ${failed.length === 1 ? 'Eine Datei konnte' : `${failed.length} Dateien konnten`} nicht gelesen werden, siehe Einstellungen.` : '';
   if (!added) return toast(`${changed ? `${num(changed, 0)} vorhandene Werte wurden ersetzt.` : 'Diese Werte waren schon importiert.'}${bad}`);
-  toast(`${files.length === 1 ? `Gelesen: ${importSummary(files[0].result)}.` : `${files.length} Dateien gelesen, ${num(added, 0)} neue Werte.`}${bad}`);
+  toast(`${files.length === 1 ? `Gelesen: ${importSummary(files[0].result)}.` : `${files.length} Dateien gelesen, ${num(added, 0)} neue Werte.`}${grid}${bad}`);
 }
 
 /** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
@@ -326,7 +327,7 @@ function structureBox({ intro, text, subject, filename, title, kind, operator, p
 
 /**
  * Gewählte Dateien übernehmen. meterId: Zähler für Dateien ohne Zählpunktnummer (null = neuer Zähler)
- * → {added, changed, files: [gelesene], failed: [nicht gelesene]}
+ * → {added, changed, files: [gelesene], failed: [nicht gelesene], switched: Netzbetreiber, wenn er sich dadurch geändert hat}
  */
 async function takeImportFiles(files, operator, { meterId } = {}) {
   const store = await getImportStore();
@@ -339,7 +340,12 @@ async function takeImportFiles(files, operator, { meterId } = {}) {
     changed += r.changed;
     if (!target) target = r.meters[0]; // mehrere Dateien ohne Zählpunktnummer gehören zum selben Zähler
   }
-  return { added, changed, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
+  // Die Netzpreise hängen am Netzbetreiber, und den verrät die Zählpunktnummer: Gehören alle Zähler zu einem anderen, gilt der
+  const owners = new Set(store.meta.meters.map((m) => (operatorForMeter(m.id) || {}).id));
+  const moved = owners.size === 1 && operatorById([...owners][0]);
+  const switched = moved && moved.id !== chosenOperator(state.settings).id ? moved : null;
+  if (switched) { state.settings.operator = switched.id; saveSettings(state.settings); }
+  return { added, changed, switched, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
 }
 
 function importFailText(f) {
@@ -354,8 +360,8 @@ function showImportBox(o, message) {
     : `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
   $('impSteps').replaceChildren(
     h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
-    h('li', { text: 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte über einen möglichst langen Zeitraum.' }),
-    h('li', { text: 'Die Datei hier auswählen.' }));
+    h('li', { text: exportHow(o) || 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte.' }),
+    h('li', { text: 'Die Datei hier auswählen. Mehrere gehen auch auf einmal. Je länger der Zeitraum, desto mehr kann Netzblick auswerten.' }));
   const msg = $('impMsg');
   msg.replaceChildren();
   msg.hidden = true;
@@ -542,6 +548,7 @@ function syncAuto({ manual = false, rest = false } = {}) {
     if (!(e instanceof ApiError)) console.error(e);
     state.autoError = e instanceof ApiError ? e : new ApiError('SERVER', `Die Werte von ${o.name} konnten nicht geladen werden.`);
     state.autoError.api = api;
+    if (manual && state.page !== 'usage' && state.page !== 'settings') toast(state.autoError.message); // auf den beiden Seiten steht es ohnehin
   }).finally(() => {
     autoRun = null;
     autoNotice();
@@ -1208,6 +1215,7 @@ function pageCtx() {
     saveSettings: () => saveSettings(state.settings),
     billingBanner: (el, mps) => pages.billingBanner(el, pageCtx(), mps),
     costOptions,
+    quarterHint: () => quarterHint(chosenOperator(state.settings)),
     ensureSpot,
     ensureZoneCatalog,
     refreshUsage: async () => {
@@ -1461,6 +1469,15 @@ function chatApi() {
     facts: () => ensureFacts(),
     tips: async () => { await ensureFacts(); return state.tips || []; },
     sumKwh: (from, to) => sum(cons, 'consumption', from, to),
+    /** An wie vielen Tagen gibt es Werte? Der Zähler oder die Datei beginnt vielleicht erst mittendrin */
+    days: async (from, to) => {
+      const have = new Set();
+      for (const mp of cons) {
+        const r = await state.store.load(mp, 'consumption', from, to, 'daily').catch(() => null);
+        for (const p of (r && r.points) || []) if (p.v != null) have.add(isoDate(p.t));
+      }
+      return have.size;
+    },
     feedin: async (from, to) => { const fm = state.mps.filter((m) => m.flows.feedin); return fm.length ? (await sum(fm, 'feedin', from, to)) ?? 0 : null; },
     cost: async (from, to) => {
       let total = 0, any = false, withSupplier = true;
@@ -2441,9 +2458,14 @@ function derive() {
   const baseWindow = baseHoursNow();
   const stats = computeStats(combined, res, { baseWindow });
   const cut = combinedCmpRaw ? likeForLikeCut(v.period, v.comparePeriod, combined, v.fine) : null;
-  const cmpForDelta = combinedCmpRaw ? (cut ? combinedCmpRaw.filter((p) => p.t < cut) : combinedCmpRaw) : null;
+  // Tage zählen vor dem Filtern: „nur Wochenenden“ ist keine Lücke
+  const raw = (k) => mergeSum(v.perMp.map((x) => x[k].points));
+  const shared = combinedCmpRaw && (v.fine || v.res === 'daily') ? sharedDays(v.period, raw('cur'), v.comparePeriod, raw('cmp'), cut) : null;
+  const cmpForDelta = combinedCmpRaw ? combinedCmpRaw.filter((p) => (!cut || p.t < cut) && (!shared || shared.cmp(p.t))) : null;
   const cmpStats = cmpForDelta ? computeStats(cmpForDelta, res, { baseWindow }) : null;
+  if (cmpStats && shared) Object.assign(cmpStats, { sharedDays: shared.days, against: computeStats(combined.filter((p) => shared.cur(p.t)), res, { baseWindow }).total });
   const d = { v, per, combined, combinedCmpRaw, res, stats, cut, cmpStats };
+  if (v.period.kind === 'year' && cut && cmpStats && !shared) d.lastYear = { total: computeStats(combinedCmpRaw, res).total, same: cmpStats.total };
   d.costs = periodCosts(d);
   return d;
 }
@@ -2570,8 +2592,9 @@ function renderHero(d) {
 
   const delta = $('heroDelta');
   delta.textContent = '';
-  if (cmpStats && cmpStats.total && stats.total != null) {
-    const ch = (stats.total - cmpStats.total) / cmpStats.total;
+  const base = cmpStats && cmpStats.sharedDays != null ? cmpStats.against : stats.total;
+  if (cmpStats && cmpStats.total && base != null) {
+    const ch = (base - cmpStats.total) / cmpStats.total;
     const more = ch > 0.005, less = ch < -0.005;
     const good = state.flow === 'feedin' ? more : less;
     const word = more ? 'mehr als' : less ? 'weniger als' : 'gleich viel wie';
@@ -2579,7 +2602,8 @@ function renderHero(d) {
       h('span', { class: 'delta-ic ' + (more || less ? (good ? 'is-good' : 'is-bad') : ''), html: more ? icons.up : less ? icons.downArrow : '' }),
       h('span', { class: 'delta-text' }, more || less ? h('b', { text: pct(Math.abs(ch)) }) : null, `${more || less ? ' ' : ''}${word} ${periodShortName(v.comparePeriod)}`),
     );
-    if (cut) delta.append(h('span', { class: 'delta-sub', text: `bis zum gleichen Zeitpunkt (${num(cmpStats.total)} kWh)` }));
+    if (cmpStats.sharedDays != null) delta.append(h('span', { class: 'delta-sub', text: `${cmpStats.sharedDays === 1 ? 'an dem einen Tag, für den' : `an den ${num(cmpStats.sharedDays, 0)} Tagen, für die`} es beide Werte gibt: ${num(base)} statt ${num(cmpStats.total)} kWh` }));
+    else if (cut) delta.append(h('span', { class: 'delta-sub', text: `bis zum gleichen Zeitpunkt (${num(cmpStats.total)} kWh)` }));
     else delta.append(h('span', { class: 'delta-sub', text: `${num(cmpStats.total)} kWh` }));
   } else if (v.comparePeriod && stats.total != null) {
     delta.append(h('span', { class: 'delta-sub', text: `Keine Vergleichswerte für ${periodShortName(v.comparePeriod)}` }));
@@ -2592,7 +2616,7 @@ function renderHero(d) {
 
   const extra = $('heroExtra');
   extra.textContent = '';
-  const fc = filtered ? null : forecast(v.period, stats);
+  const fc = filtered ? null : forecast(v.period, stats, { lastYear: d.lastYear, feedin: state.flow === 'feedin' });
   if (fc) extra.append(h('div', { class: 'pill' }, h('span', { text: 'Hochrechnung' }), h('b', { text: kwh(fc) })));
   const c = d.costs;
   const periodDays = daysBetween(v.period.start, v.period.end);
@@ -3054,7 +3078,12 @@ function renderKpis(d) {
   const over = peak && state.flow === 'consumption' && peak.kw > POWER_TARIFF.limitKw;
   el.append(kpi('Spitzenleistung', peak ? kw(peak.kw) : '–', over ? `${peakText}, über ${POWER_TARIFF.limitKw} kW` : peakText));
 
-  if (v.fine) {
+  if (state.flow === 'feedin') {
+    // Grundlast und Nachtanteil sagen über eine PV-Anlage nichts, der beste Tag schon
+    const best = stats.days > 1 && (v.fine || v.res === 'daily') ? dailyTotals(d.combined).filter((x) => x.v != null).sort((a, b) => b.v - a.v)[0] : null;
+    if (best) el.append(kpi('Bester Tag', kwh(best.v), dateShort(best.t)));
+    if (v.fine && stats.total > 0) el.append(kpi('Mittags 10–15 Uhr', pct(d.combined.reduce((a, p) => a + (p.v != null && p.t.getHours() >= 10 && p.t.getHours() < 15 ? p.v : 0), 0) / stats.total), 'Anteil an der Einspeisung'));
+  } else if (v.fine) {
     const bw = stats.baseWindowed ? baseHoursNow() : null;
     el.append(kpi('Grundlast', stats.baseLoad == null ? '–' : watt(stats.baseLoad), bw ? `${bw.from} bis ${bw.to === 24 ? 0 : bw.to} Uhr (10-%-Wert)` : 'läuft fast immer (10-%-Wert)'));
     el.append(kpi('Nachts 22–6 Uhr', stats.nightShare == null ? '–' : pct(stats.nightShare), 'Anteil am Verbrauch'));
@@ -3092,6 +3121,8 @@ function seqLegend(T, max) {
 
 function renderAnalysis(d) {
   const { v, combined } = d;
+  const feed = state.flow === 'feedin';
+  const strong = isDark() ? 'heller' : 'dunkler'; // in der dunklen Ansicht läuft die Farbskala umgekehrt
   const root = $('analysis');
   root.querySelectorAll('.chart').forEach((c) => charts.dispose(c));
   root.textContent = '';
@@ -3103,7 +3134,7 @@ function renderAnalysis(d) {
 
   if (v.fine && days >= 3 && covered >= 2) {
     const cp = carpet(combined, v.period);
-    const a = analysisPanel('Wann Strom gebraucht wird', 'Jede Zeile ein Tag, jede Spalte eine Stunde. Je dunkler, desto mehr Leistung.', days > 10 ? 'chart--carpet' : 'chart--carpet-short');
+    const a = analysisPanel(feed ? 'Wann eingespeist wird' : 'Wann Strom gebraucht wird', `Jede Zeile ein Tag, jede Spalte eine Stunde. Je ${strong}, desto mehr Leistung.`, days > 10 ? 'chart--carpet' : 'chart--carpet-short');
     root.append(a.panel);
     const opt = charts.carpetOption(T, cp);
     a.chart.style.height = `${Math.max(150, 34 + cp.days.length * (days > 10 ? 11 : 22))}px`;
@@ -3122,7 +3153,7 @@ function renderAnalysis(d) {
   if (((v.fine && days >= 7) || v.res === 'daily') && covered >= 7) {
     const avgs = weekdayAverages(combined);
     if (avgs.some((x) => x != null)) {
-      const c = analysisPanel('Nach Wochentag', 'Mittlerer Verbrauch pro Tag.');
+      const c = analysisPanel('Nach Wochentag', feed ? 'Mittlere Einspeisung pro Tag.' : 'Mittlerer Verbrauch pro Tag.');
       root.append(c.panel);
       charts.render(c.chart, charts.weekdayOption(T, avgs));
     }
@@ -3130,7 +3161,7 @@ function renderAnalysis(d) {
 
   if (v.period.kind === 'year' && v.res === 'daily') {
     const daysData = dailyTotals(combined);
-    const c = analysisPanel('Tage im Jahr', 'Tagesverbrauch im Kalender. Je dunkler, desto mehr.', 'chart--calendar');
+    const c = analysisPanel('Tage im Jahr', `${feed ? 'Einspeisung' : 'Verbrauch'} je Tag im Kalender. Je ${strong}, desto mehr.`, 'chart--calendar');
     root.append(c.panel);
     const opt = charts.calendarOption(T, v.period.start.getFullYear(), daysData);
     charts.render(c.chart, opt);
@@ -3193,12 +3224,12 @@ function renderFoot(d) {
   const f = $('foot');
   f.textContent = '';
   const parts = [];
-  if (stats.last) parts.push(`Letzter Messwert: ${dateTime(stats.last)} Uhr.`);
+  if (stats.last) parts.push(`Letzter Messwert: ${v.fine ? `${dateTime(stats.last)} Uhr` : dateLong(stats.last)}.`); // Tageswerte haben keine Uhrzeit
   if (state.auto) parts.push(`Werte von ${chosenOperator(state.settings).name}, abgerufen am ${dateNum(new Date(importStore.meta.api.at))} um ${time(new Date(importStore.meta.api.at))} Uhr.`);
   else if (state.imported) parts.push('Werte aus deinen importierten Dateien. Neuere Werte kommen mit der nächsten Datei (Einstellungen).');
   else parts.push(`Geladen um ${time(v.loadedAt)} Uhr${state.demo ? ' (Demo-Daten)' : ''}.`);
   f.append(h('p', { text: parts.join(' ') }));
-  if (foreignGrid()) f.append(h('p', { text: FOREIGN_GRID_TEXT() }));
+  if (foreignGrid() && state.flow === 'consumption') f.append(h('p', { text: FOREIGN_GRID_TEXT() }));
   f.append(h('p', { text: state.imported ? `Netzblick ist eine inoffizielle App von geister-it, nicht von ${chosenOperator(state.settings).name}.` : 'Netzblick ist eine inoffizielle App von geister-it und zeigt die Daten aus den Portalen von Netz Burgenland.' }));
 }
 
@@ -3525,7 +3556,7 @@ function importPanel(panel) {
   if (store) {
     facts.push(`${num(store.count, 0)} Werte, die neuesten vom ${dateNum(new Date(store.lastData - 1))}.`);
     if (store.coarsest > 900) facts.push('Die Datei enthält Stundenwerte. Lastspitzen sind deshalb Mittel über eine Stunde und fallen niedriger aus als echte Viertelstundenwerte.');
-    else if (!store.coarsest) facts.push('Die Datei enthält Tageswerte. Für Lastspitzen und den Tagesverlauf braucht es Viertelstundenwerte.');
+    else if (!store.coarsest) facts.push(`Die Datei enthält Tageswerte. Für Lastspitzen und den Tagesverlauf braucht es Viertelstundenwerte. ${quarterHint(o)}`);
     if (o.api) facts.push(`${o.name} lässt sich auch direkt verbinden (Beta), dann kommen neue Werte von selbst: „Import beenden“ wählen und in der Auswahl wieder ${o.name} nehmen.`);
   }
   const out = h('div', { class: 'imp-msg', role: 'status', hidden: '' });
@@ -3665,7 +3696,7 @@ function bindDashboard() {
   $('navScrim').addEventListener('click', () => closeNav());
   $('meterBtn').addEventListener('click', openMeterSheet);
   $('refreshBtn').addEventListener('click', () => { refresh({ force: true }); loadReadings(); syncAuto({ manual: true }); });
-  $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); savings.clearFineCache(); renderPage(); });
+  $('pageRefresh').addEventListener('click', () => { ensureKp({ force: true }).catch(() => {}); savings.clearFineCache(); renderPage(); syncAuto({ manual: true }); });
   $('prevBtn').addEventListener('click', () => shift(-1));
   $('nextBtn').addEventListener('click', () => shift(1));
   $('periodTitle').addEventListener('click', openPeriodPicker);

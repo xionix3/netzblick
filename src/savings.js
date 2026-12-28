@@ -175,7 +175,7 @@ export function renderSavings(body, ctx) {
       if (!box.isConnected) return;
       if (!data.days) {
         status.remove();
-        box.append(section('Keine Viertelstundenwerte', null, h('p', { class: 'panel-text', text: 'Für diesen Zählpunkt liefert das Portal keine Viertelstundenwerte. Die braucht Netzblick für diese Auswertungen.' })));
+        box.append(section('Keine Viertelstundenwerte', null, h('p', { class: 'panel-text', text: `Für diesen Zählpunkt gibt es keine Viertelstundenwerte. Die braucht Netzblick für diese Auswertungen. ${ctx.quarterHint ? ctx.quarterHint() : ''}`.trim() })));
         return;
       }
       status.lastChild.textContent = 'Lade Börsenpreise …';
