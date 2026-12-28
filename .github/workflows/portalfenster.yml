@@ -129,7 +129,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: node test/portalfenster/pruefen.mjs --tempo 3000 --limit 300 -- bash test/portalfenster/android.sh "$(find android/app/build -name 'app-debug.apk' | head -1)"
+          script: node test/portalfenster/pruefen.mjs --tempo 3000 --limit 600 -- bash test/portalfenster/android.sh "$(find android/app/build -name 'app-debug.apk' | head -1)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -137,6 +137,13 @@ jobs:
           path: ${{ runner.temp }}/portalfenster.png
           if-no-files-found: ignore
           retention-days: 3
+      - name: Bild klein ins Protokoll
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/portalfenster.png" || exit 0
+          sudo apt-get install -y imagemagick > /dev/null 2>&1
+          convert "$RUNNER_TEMP/portalfenster.png" -resize 420x -quality 60 /tmp/klein.jpg
+          echo "BILD-ANFANG"; base64 -w 160 /tmp/klein.jpg; echo "BILD-ENDE"
 
   ios:
     name: iPhone
@@ -179,7 +186,7 @@ jobs:
           ID="$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const d=Object.entries(JSON.parse(s).devices).filter(([k])=>/iOS/.test(k)).sort().reverse().flatMap(([,v])=>v).find((x)=>/iPhone/.test(x.name));console.log(d.udid)})')"
           xcrun simctl boot "$ID"
           xcrun simctl bootstatus "$ID" -b
-          node test/portalfenster/pruefen.mjs --tempo 3000 --limit 300 -- bash test/portalfenster/ios.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          node test/portalfenster/pruefen.mjs --tempo 3000 --limit 1200 -- bash test/portalfenster/ios.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -187,3 +194,9 @@ jobs:
           path: ${{ runner.temp }}/portalfenster.png
           if-no-files-found: ignore
           retention-days: 3
+      - name: Bild klein ins Protokoll
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/portalfenster.png" || exit 0
+          sips -Z 900 -s format jpeg -s formatOptions 60 "$RUNNER_TEMP/portalfenster.png" --out /tmp/klein.jpg > /dev/null
+          echo "BILD-ANFANG"; base64 -b 160 -i /tmp/klein.jpg; echo "BILD-ENDE"

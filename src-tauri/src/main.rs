@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent};
+use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -434,6 +434,11 @@ async fn portal_open(app: tauri::AppHandle, url: String, title: String, script: 
                 });
             }
             NewWindowResponse::Deny
+        })
+        // mehrere Dateien auf einmal (eine je Zähler): Windows würde bei der zweiten nachfragen
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::AutomaticDownloads => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
         })
         // auf welcher Seite man gerade ist: wer sein Passwort eingibt, soll das sehen
         .on_page_load(move |w, page| {

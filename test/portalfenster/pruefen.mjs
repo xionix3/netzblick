@@ -23,16 +23,19 @@ if (www) {
 }
 
 const started = Date.now();
+const marker = '/tmp/netzblick-portal-offen'; // ab jetzt lohnt sich ein Bild (android.sh, ios.sh)
+if (process.platform !== 'win32') rmSync(marker, { force: true });
 let finish;
 const ended = new Promise((r) => { finish = r; });
 const portal = await startPortal({
   tempo: Number(option('--tempo', 1500)),
-  onReport: (what, value) => { console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)} s  ${what}: ${value}`); if (what === 'ende' || what === 'fehler') finish(); },
+  onReport: (what, value) => { console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)} s  ${what}: ${value}`); if (what === 'fremd' && process.platform !== 'win32') writeFileSync(marker, ''); if (what === 'ende' || what === 'fehler') finish(); },
 });
 const command = args.slice(args.indexOf('--') + 1);
 // eigene Prozessgruppe, damit am Ende auch alles zugeht, was der Befehl gestartet hat
 const child = args.includes('--') && command.length ? spawn(command[0], command.slice(1), { stdio: 'inherit', env: process.env, detached: process.platform !== 'win32' }) : null;
 if (child) child.on('error', (e) => { console.log(`Programm startet nicht: ${e.message}`); finish(); });
+if (child) child.on('exit', (code) => { if (code) { console.log(`Der Befehl ist mit ${code} beendet`); finish(); } });
 await Promise.race([ended, new Promise((r) => { setTimeout(r, Number(option('--limit', 180)) * 1000); })]);
 if (child && child.pid) {
   try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']); else process.kill(-child.pid, 'SIGKILL'); } catch { /* schon zu */ }

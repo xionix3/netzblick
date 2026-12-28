@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTips, visibleTips, notifyPick, prefsOf } from '../../src/ratgeber.js';
+import { buildTips, importTip, visibleTips, notifyPick, prefsOf } from '../../src/ratgeber.js';
 
 const now = new Date(2026, 11, 3);
 const facts = {
@@ -13,6 +13,27 @@ const facts = {
 test('Ratgeber: Hinweise aus den Fakten', () => {
   const ids = buildTips(facts, now).map((t) => `${t.id}:${t.prio}`);
   assert.deepEqual(ids, ['rabatt:3', 'tarif:3', 'dynamisch:2', 'grundlast:2', 'spitzen:2', 'pv:1']);
+});
+
+test('Ratgeber: aus wenigen Tagen wird nichts auf ein Jahr hochgerechnet', () => {
+  const ids = (more) => buildTips({ ...facts, ...more }, now).map((t) => t.id);
+  assert.deepEqual(ids({ days: 3, baseDays: 3 }), ['rabatt', 'spitzen', 'pv']);
+  assert.deepEqual(ids({ days: 20, baseDays: 20 }), ['rabatt', 'grundlast', 'spitzen', 'pv']);
+  assert.deepEqual(ids({ days: 28, baseDays: 28 }), ['rabatt', 'tarif', 'dynamisch', 'grundlast', 'spitzen', 'pv']);
+});
+
+test('Ratgeber: Hinweis auf alte Werte bei importierten Dateien', () => {
+  const tip = (last, inside = true) => importTip({ last, operator: 'Wiener Netze', inside }, now);
+  assert.equal(tip(new Date(2026, 10, 25, 23, 45)), null); // eine gute Woche ist nicht alt
+  assert.equal(tip(null), null);
+  const old = tip(new Date(2026, 9, 31, 23, 45));
+  assert.equal(old.title, 'Deine neuesten Werte sind vom 31.10.2026');
+  assert.match(old.text, /im Portal von Wiener Netze an.*Netzblick übernimmt sie/);
+  assert.match(tip(new Date(2026, 9, 31), false).text, /mit einer neuen Datei aus dem Portal von Wiener Netze/);
+  // ausgeblendet bleibt er, bis nach einem weiteren Import auch diese Werte alt sind
+  const hidden = prefsOf({ ratgeber: { dismissed: { werte: old.key } } });
+  assert.equal(visibleTips([old], hidden).length, 0);
+  assert.equal(visibleTips([tip(new Date(2026, 10, 10))], hidden).length, 1);
 });
 
 test('Ratgeber: Stufen und Ausblenden', () => {

@@ -418,7 +418,7 @@ function showImportBox(o, message) {
   }
   const say = (text) => { msg.append(h('p', { class: 'form-error', text })); msg.hidden = false; };
   const use = async (files, btn) => {
-    const label = btn.textContent;
+    const label = [...btn.childNodes];
     btn.disabled = true;
     btn.textContent = 'Datei wird gelesen …';
     msg.replaceChildren();
@@ -441,7 +441,7 @@ function showImportBox(o, message) {
       say('Die Datei konnte nicht gelesen werden. Versuch es noch einmal.');
     } finally {
       btn.disabled = false;
-      btn.textContent = label;
+      btn.replaceChildren(...label);
     }
   };
   $('impPick').onclick = () => $('impFile').click();
@@ -1411,19 +1411,22 @@ const RATGEBER_RABATT_ID = 4731;
 async function runRatgeber({ force = false } = {}) {
   const prefs = ratgeber.prefsOf(state.settings);
   if (prefs.level === 'aus') { state.tips = []; renderRatgeber(); return; }
+  const old = importTip();
   const cache = state.settings.ratgeberCache;
   let tips = !force && cache && Date.now() - cache.at < 20 * 3600e3 ? cache.tips : null;
   if (!tips) {
     const mp = savings.chosenMeter(pageCtx());
-    if (!mp) return;
-    const facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
-    if (!facts) return;
-    tips = ratgeber.buildTips(facts);
-    state.facts = facts;
-    state.settings.ratgeberCache = { at: Date.now(), tips };
-    if (facts.firstYearEnd) planRabattReminder(facts, prefs);
-    saveSettings(state.settings);
+    const facts = mp && await savings.adviceFacts(pageCtx(), mp).catch(() => null);
+    if (!facts && !old) return;
+    if (facts) {
+      tips = ratgeber.buildTips(facts);
+      state.facts = facts;
+      state.settings.ratgeberCache = { at: Date.now(), tips };
+      if (facts.firstYearEnd) planRabattReminder(facts, prefs);
+      saveSettings(state.settings);
+    }
   }
+  tips = [old, ...(tips || [])].filter(Boolean);
   state.tips = tips;
   renderRatgeber();
   if (PARAMS.has('demo')) return;
@@ -1436,6 +1439,13 @@ async function runRatgeber({ force = false } = {}) {
   const p = state.settings.ratgeber = { ...ratgeber.prefsOf(state.settings), lastNotify: Date.now() };
   p.notified = { ...p.notified, [pick.id]: pick.key };
   saveSettings(state.settings);
+}
+
+/** Hinweis auf alte Werte, nur bei importierten Dateien. Eine Schnittstelle holt neue Werte von selbst. */
+function importTip() {
+  if (!state.imported || state.auto || !importStore || !importStore.lastData) return null;
+  const o = chosenOperator(state.settings);
+  return ratgeber.importTip({ last: new Date(importStore.lastData - 1), operator: o.name, inside: canFetch(o) });
 }
 
 /** Erinnerung 30 Tage bevor der Neukundenpreis endet (einmal je Enddatum) */
@@ -1476,7 +1486,8 @@ function renderRatgeber() {
       h('p', { class: 'tip-title', text: t.title }),
       h('p', { class: 'tip-text', text: t.text }),
       h('div', { class: 'tip-actions' },
-        t.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(t.page) }, 'Ansehen') : null,
+        t.id === 'werte' ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => moreImport() }, t.label)
+          : t.page ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => goto(t.page) }, 'Ansehen') : null,
         h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => dismiss(t) }, 'Ausblenden'))))) : null,
     list.length > (isSimple() ? 1 : 3) ? h('p', { class: 'hint', text: `Dazu ${list.length - (isSimple() ? 1 : 3)} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
 }
@@ -1487,7 +1498,7 @@ async function ensureFacts() {
   const mp = savings.chosenMeter(pageCtx());
   if (!mp) return null;
   state.facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
-  if (state.facts) state.tips = ratgeber.buildTips(state.facts);
+  if (state.facts) state.tips = [importTip(), ...ratgeber.buildTips(state.facts)].filter(Boolean);
   return state.facts;
 }
 
@@ -3262,7 +3273,9 @@ function renderTable(d) {
   const total = seriesOnAxis(combined, axis, tb);
   const rows = axis.map((t, i) => ({ t, v: total[i].v, s: total[i].s, parts: perRows.map((r) => r[i].v) })).filter((r) => r.v != null);
   if (!rows.length) {
-    wrap.append(h('p', { class: 'empty', text: 'Für diesen Zeitraum liegen noch keine Werte vor. Das Portal liefert Messwerte meist mit einem Tag Verzögerung.' }));
+    wrap.append(state.imported && !state.auto && importStore.lastData
+      ? h('p', { class: 'empty' }, `Für diesen Zeitraum liegen keine Werte vor. Importiert ist bis ${dateNum(new Date(importStore.lastData - 1))}. `, moreImportLink())
+      : h('p', { class: 'empty', text: 'Für diesen Zeitraum liegen noch keine Werte vor. Das Portal liefert Messwerte meist mit einem Tag Verzögerung.' }));
     return;
   }
   const label = (t) => (tb === 'hour' ? `${time(t)}–${time(new Date(t.getTime() + 3600000))}` : tb === 'day' ? dateLong(t) : tb === 'month' ? `${MONTHS_LONG[t.getMonth()]} ${t.getFullYear()}` : String(t.getFullYear()));
@@ -3289,9 +3302,9 @@ function renderFoot(d) {
   const parts = [];
   if (stats.last) parts.push(`Letzter Messwert: ${v.fine ? `${dateTime(stats.last)} Uhr` : dateLong(stats.last)}.`); // Tageswerte haben keine Uhrzeit
   if (state.auto) parts.push(`Werte von ${chosenOperator(state.settings).name}, abgerufen am ${dateNum(new Date(importStore.meta.api.at))} um ${time(new Date(importStore.meta.api.at))} Uhr.`);
-  else if (state.imported) parts.push('Werte aus deinen importierten Dateien. Neuere Werte kommen mit der nächsten Datei (Einstellungen).');
+  else if (state.imported) parts.push('Werte aus deinen importierten Dateien.');
   else parts.push(`Geladen um ${time(v.loadedAt)} Uhr${state.demo ? ' (Demo-Daten)' : ''}.`);
-  f.append(h('p', { text: parts.join(' ') }));
+  f.append(h('p', {}, parts.join(' '), state.imported && !state.auto ? ' ' : null, state.imported && !state.auto ? moreImportLink() : null));
   if (foreignGrid() && state.flow === 'consumption') f.append(h('p', { text: FOREIGN_GRID_TEXT() }));
   f.append(h('p', { text: state.imported ? `Netzblick ist eine inoffizielle App von geister-it, nicht von ${chosenOperator(state.settings).name}.` : 'Netzblick ist eine inoffizielle App von geister-it und zeigt die Daten aus den Portalen von Netz Burgenland.' }));
 }
@@ -3612,6 +3625,15 @@ function autoPanel(panel) {
 }
 
 /** Einstellungen beim Datei-Import: was importiert ist, weitere Dateien, Aufbau einer nicht gelesenen Datei senden */
+let importFetch = null; // „Neue Werte im Portal holen“ der gerade gezeigten Einstellungen
+
+/** Neue Werte für importierte Dateien, von überall: Anstoß in den Einstellungen, dort stehen auch die Meldungen */
+function moreImport() {
+  openSettings('settings-import');
+  if (importFetch) importFetch({ home: true });
+}
+const moreImportLink = () => h('button', { class: 'link-btn', type: 'button', onclick: moreImport }, canFetch(chosenOperator(state.settings)) ? 'Neue Werte im Portal holen' : 'Weitere Datei importieren');
+
 function importPanel(panel) {
   const store = importStore;
   const o = chosenOperator(state.settings);
@@ -3634,7 +3656,7 @@ function importPanel(panel) {
   if (importLeftover) { showFailed(importLeftover); importLeftover = null; }
   const input = h('input', { type: 'file', multiple: '', hidden: '' });
   let target; // undefined: zum ersten Zähler, null: neuer Zähler
-  const use = async (files) => {
+  const use = async (files, { home = false } = {}) => {
     out.replaceChildren(h('p', { text: 'Datei wird gelesen …' }));
     out.hidden = false;
     try {
@@ -3644,7 +3666,7 @@ function importPanel(panel) {
       if (res.files.length) {
         if (res.failed.length) importLeftover = res.failed;
         await startImport();
-        goto('settings');
+        if (!home || res.failed.length) goto('settings');
         importToast(res);
       }
     } catch (e) {
@@ -3658,34 +3680,41 @@ function importPanel(panel) {
     if (files.length) use(files);
   });
   const pick = (t) => { target = t; input.click(); };
-  const fetchNew = async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
+  const fetchBtn = canFetch(o) ? h('button', { class: 'btn btn--primary', type: 'button', onclick: () => fetchNew() }, 'Neue Werte im Portal holen') : null;
+  // home: von der Startseite aus angestoßen, dorthin geht es danach auch zurück
+  const fetchNew = async ({ home = false } = {}) => {
+    const say = (text) => {
+      out.replaceChildren(h('p', { class: 'form-error', text }), h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, 'Portal im Browser öffnen'));
+      out.hidden = false;
+    };
+    fetchBtn.disabled = true;
     out.hidden = true;
     target = undefined;
     try {
       const files = await fetchFromPortal(o);
-      if (files.length) { await use(files); return; }
-      out.replaceChildren(h('p', { class: 'form-error', text: NOTHING_CAME }));
-      out.hidden = false;
+      if (files.length) await use(files, { home });
+      else say(NOTHING_CAME);
     } catch (err) {
       console.error(err);
-      out.replaceChildren(h('p', { class: 'form-error', text: 'Das Fenster für das Portal ließ sich nicht öffnen.' }));
-      out.hidden = false;
+      say('Das Fenster für das Portal ließ sich nicht öffnen.');
     } finally {
-      btn.disabled = false;
+      fetchBtn.disabled = false;
     }
   };
-  return panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
+  importFetch = fetchBtn && fetchNew;
+  const el = panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
     ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
     ...(store ? store.meta.meters.map((m) => importMeter(store, m)) : []),
     input,
     h('div', { class: 'btn-row' },
-      canFetch(o) ? h('button', { class: 'btn btn--primary', type: 'button', onclick: fetchNew }, 'Neue Werte im Portal holen') : null,
-      h('button', { class: `btn ${canFetch(o) ? 'btn--ghost' : 'btn--primary'}`, type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
+      fetchBtn,
+      h('button', { class: `btn ${fetchBtn ? 'btn--ghost' : 'btn--primary'}`, type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => pick(null) }, 'Datei für einen weiteren Zähler'),
-      o.portal ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
+      o.portal && !fetchBtn ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
+    fetchBtn ? h('p', { class: 'hint', text: `„Im Portal holen“ ist neu (Beta): Netzblick öffnet das Portal von ${o.name} in einem eigenen Fenster, du meldest dich dort an und lädst die Datei herunter. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.` }) : null,
     out);
+  el.id = 'settings-import';
+  return el;
 }
 
 /** Ein importierter Zähler: was Netzblick erkannt hat, und ein Weg, die Richtung zu berichtigen */

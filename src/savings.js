@@ -141,12 +141,14 @@ export async function adviceFacts(ctx, mp) {
   const all = (ctx.state.settings.supplier && ctx.state.settings.supplier.all) || {};
   const end = firstYearEnd(all);
   return {
+    days: data.days, // so viele Tage mit Werten in den letzten 12 Monaten
     yearCost: mine && mine.missingKwh < mine.kwh * 0.05 ? mine.total : null,
     best, bestDynamic,
     isDynamic: !!(o.supplier && o.supplier.kind === 'dynamic'),
     firstYearEnd: end, firstYearAp: end ? Number(all.ap1) : null, regularAp: end ? Number(all.ap) : null,
     baseW: bl ? bl.kw * 1000 : null,
-    baseGridKwh: bl && fromGridOnly(bl) ? bl.gridYearKwh : null,
+    baseDays: bl ? bl.days : null,
+    baseGridKwh: bl && fromGridOnly(cur) ? bl.gridYearKwh : null,
     priceCt: pricePerKwh(ctx, mp, data).ct,
     peak: maxKw != null ? { maxKw, over: ps.over, limitKw: POWER_TARIFF.limitKw, powerSince: op && op.powerSince ? new Date(op.powerSince) : null } : null,
     hasPv: ctx.state.mps.some((m) => m.flows.feedin),
@@ -203,13 +205,13 @@ export function renderSavings(body, ctx) {
 
 /* ---- Grundlast */
 const hasPv = (ctx) => ctx.state.mps.some((m) => m.flows.feedin);
-/** Grundlast mit dem Stundenfenster aus den Einstellungen (oder selbst erkannt) → {b, why, window} */
+/** Grundlast mit dem Stundenfenster aus den Einstellungen (oder selbst erkannt) → {b, why, window, solar} */
 function baseFor(ctx, points) {
   const w = baseWindow(points, ctx.state.settings.baseHours, { hasPv: hasPv(ctx) });
-  return { b: baseLoad(points, { window: w.window }), ...w };
+  return { b: baseLoad(points, { window: w.window }), ...w, solar: ['pv', 'pattern'].includes(w.why) || (w.why !== 'auto' && (hasPv(ctx) || solarDays(points) >= 10)) };
 }
-/** Deckt tagsüber etwas anderes einen merklichen Teil der Grundlast (PV)? Dann zählt für die Kosten nur, was aus dem Netz kommt. */
-const fromGridOnly = (b) => b.gridYearKwh != null && b.gridYearKwh < b.yearKwh * 0.9;
+/** Deckt tagsüber die Sonne einen merklichen Teil der Grundlast? Dann zählt für die Kosten nur, was aus dem Netz kommt. */
+const fromGridOnly = ({ b, solar }) => solar && b.gridYearKwh != null && b.gridYearKwh < b.yearKwh * 0.9;
 const hoursText = (w) => `zwischen ${w.from} und ${w.to === 24 ? 0 : w.to} Uhr`;
 const BASE_WHY = {
   pv: () => `Gemessen wird die ruhigste Stunde nachts ${hoursText(NIGHT)}. Tagsüber deckt deine PV-Anlage den Verbrauch, dann käme hier fast nichts heraus.`,
@@ -267,7 +269,7 @@ function baseSection(ctx, mp, data, post) {
       baseHoursControl(ctx, cur));
   }
   const price = pricePerKwh(ctx, mp, data);
-  const grid = fromGridOnly(b);
+  const grid = fromGridOnly(cur);
   const paidKwh = grid ? b.gridYearKwh : b.yearKwh;
   const perYearEuro = price.ct != null ? (paidKwh * price.ct) / 100 : null;
   const perWatt = price.ct != null ? (8.76 * price.ct * (paidKwh / b.yearKwh)) / 100 : null;

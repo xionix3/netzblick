@@ -6,13 +6,20 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Neu
+- **Im Portal holen (Beta).** Netzblick öffnet das Portal deines Netzbetreibers in einem eigenen Fenster. Du meldest dich dort an und lädst die Datei mit deinen Werten herunter, Netzblick übernimmt sie gleich. Den Umweg über den Ordner für Downloads gibt es damit nicht mehr, auch nicht für neue Werte. Die Anmeldung geht direkt an den Netzbetreiber, Netzblick liest dein Passwort nicht, und nach dem Schließen ist die Anmeldung in diesem Fenster gelöscht. Geprüft auf allen Geräten mit einem nachgebauten Portal, aber noch nicht mit jedem echten, darum Beta.
 - **Salzburg Netz direkt verbinden (Beta).** Salzburg Netz bietet seinen Kundinnen und Kunden eine offizielle Schnittstelle an. Mit der Kundennummer und einem API-Schlüssel, den man sich im Serviceportal selbst erstellt, holt Netzblick die Viertelstundenwerte bis zu drei Jahre zurück und danach von selbst, was neu dazukommt. Ein Passwort braucht es dafür nicht. Läuft der Schlüssel ab (höchstens zwei Jahre), bleiben die Werte da, und in den Einstellungen trägt man einen neuen ein. Gebaut nach der Beschreibung des Netzbetreibers und noch mit keinem echten Zugang geprüft, darum Beta: Versteht Netzblick eine Antwort nicht, kann man ihren Aufbau ohne Inhalte schicken.
 - **Datei-Import liest jetzt auch Excel.** Dateien mit den Endungen .xlsx und .xls gehen direkt, auch mit mehreren Blättern, ebenso ZIP-Archive mit solchen Dateien. So liefern zum Beispiel Netz OÖ, eww Wels, Ebner Strom, Hall AG, Stadtwerke Kufstein und KWG ihre Werte. Bisher musste man die Datei zuerst in Excel als CSV speichern.
 - **Datei-Import: sehen, was erkannt wurde.** Nach dem Import und in den Einstellungen steht je Zähler, ob es Verbrauch oder Einspeisung ist, in welchem Raster und für welchen Zeitraum. Stimmt die Richtung nicht, lässt sie sich dort umstellen.
+- **Datei-Import: Erinnerung an neue Werte.** Sind die importierten Werte älter als zwei Wochen, sagt das der Ratgeber auf der Startseite. Von dort und aus der Fußzeile geht es mit einem Tipp zu den neuen.
+- **Einspeisung mit eigenen Kennzahlen.** Die Startseite zeigt für die PV-Anlage den besten Tag und den Anteil der Mittagsstunden, statt Grundlast und Nachtverbrauch.
 - **Ersatz, wenn die Börsenpreise ausfallen.** Antwortet Energy-Charts nicht, holt Netzblick dieselben Preise direkt bei SMARD.de, der Plattform der deutschen Bundesnetzagentur: für Österreich und die Nachbarländer, auch rückwirkend für die Kosten mit dynamischem Tarif. Unten auf der Seite „Börsenpreis“ steht, woher die Preise gerade kommen.
 
 ### Geändert
 - **Datei-Import: auf die Formate der Netzbetreiber abgestimmt.** Geprüft am Aufbau von Exportdateien aus 19 österreichischen Netzen und aus dem Kundenportal der TIWAG. Stehen in einer Datei Tageswerte neben Viertelstundenwerten, übernimmt Netzblick beides. Nennt eine Datei keine Richtung, erkennt Netzblick eine PV-Anlage am Tagesgang.
+- **Datei-Import: der Weg zur Datei.** Für jedes Portal steht da, wo der Export steckt und wie man Viertelstundenwerte einschaltet. Verrät die Zählpunktnummer einen anderen Netzbetreiber als den gewählten, rechnet Netzblick mit dessen Netzpreisen und sagt das dazu.
+- **Vergleiche nur über Tage, für die es beide Werte gibt.** Beginnen die Werte mitten im Vorjahr, hieß es bisher „viel mehr als im Vorjahr“. Jetzt zählen nur gemeinsame Tage, und ihre Zahl steht dabei.
+- **Hochrechnung fürs Jahr.** Gibt es Werte vom Vorjahr, verteilt Netzblick den Verbrauch nach dessen Verlauf auf die Monate. Ohne sie rechnet es erst ab 90 Tagen hoch.
+- **Aus wenigen Tagen wird nichts auf ein Jahr hochgerechnet.** Ratgeber und Geist vergleichen Tarife erst ab vier Wochen mit Werten und nennen eine Grundlast erst ab einer Woche.
 - Schickt man den Aufbau einer nicht gelesenen Datei, bleibt auch der selbst gewählte Name des Zählers draußen.
 - Sind beide Dienste nicht erreichbar oder ist das Gerät offline, steht das verständlich da, mit dem Knopf „Erneut versuchen“. Bisher hieß es beim zweiten Öffnen, für diesen Tag gebe es keine Börsenpreise.
 
@@ -25,6 +32,8 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
   - Wiener Netze: Begann die Datei mit Tagen ohne Werte, wurde sie abgelehnt.
   - Kärnten Netz: Einspeisung landete als Verbrauch, weil die Richtung nur über der Tabelle steht.
 - **Datei-Import: Lastprofile mit OBIS-Kennzahl.** Dateien mit der Spalte „OBIS“ (so liefert Salzburg Netz die Werte) liest Netzblick jetzt nach dieser Kennzahl. Bisher landete der Verbrauch als Einspeisung, weil in der Beschreibung „Restverbrauch/-einspeisung“ steht. Die Spalte mit dem Abstand zu UTC macht die Zeitumstellung eindeutig, und die gerechneten Anteile einer Energiegemeinschaft zählen nicht als Messwerte.
+- **Grundlast ohne PV-Anlage.** Schwankte der Verbrauch stark, hieß es manchmal, nur ein Teil der Grundlast komme aus dem Netz. Das steht jetzt nur noch da, wenn es eine PV-Anlage gibt.
+- Fehlermeldungen in Rot sind besser lesbar, und lange Meldungen am unteren Rand bleiben länger stehen.
 
 ## [1.21.3] – 2026-12-26
 

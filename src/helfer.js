@@ -1,6 +1,7 @@
 // Helfer: erklärt die Seiten, beantwortet fertige Fragen aus deinen Daten und führt im Sparcheck Schritt für Schritt
 // durch die wichtigsten Stellen. Nutzt die Zahlen des Ratgebers (savings.adviceFacts), läuft auf dem Gerät.
 import { num, euro, dateNum } from './format.js';
+import { enoughForYear, enoughForBase } from './ratgeber.js';
 
 /** Kurze Erklärung je Seite und der nächste sinnvolle Schritt */
 export const PAGE_HELP = {
@@ -29,6 +30,8 @@ export const QUESTIONS = [
 export function answer(q, f, tips = [], { hasTariff = true } = {}) {
   if (!f) return { text: 'Dafür braucht Netzblick deine Viertelstundenwerte der letzten Monate. Sobald sie geladen sind, kann ich antworten.', page: null };
   const save = f.best && f.yearCost != null ? f.yearCost - f.best.total : null;
+  const only = (n) => (n === 1 ? 'erst einen Tag' : `erst ${num(n, 0)} Tage`);
+  const short = { text: `Ich kenne ${only(f.days)} von dir. Auf ein Jahr hochgerechnet wäre das geraten. Ab etwa vier Wochen vergleiche ich die Tarife mit deinem Verbrauch.`, page: 'savings', label: 'Sparen öffnen' };
   switch (q) {
     case 'sparen': {
       const top = tips.filter((t) => t.euro).sort((a, b) => b.euro - a.euro).slice(0, 3);
@@ -37,16 +40,19 @@ export function answer(q, f, tips = [], { hasTariff = true } = {}) {
     }
     case 'tarif':
       if (!hasTariff || f.yearCost == null) return { text: 'Dafür muss ich wissen, was du jetzt zahlst. Trag deinen Tarif ein oder wähle ihn aus der Liste, dann vergleiche ich mit allen Tarifen in deinem Netz.', page: 'tariff', label: 'Tarif eintragen' };
+      if (!enoughForYear(f)) return short;
       if (save != null && save >= 40) return { text: `Ja: ${f.best.name} käme dich mit deinem Verbrauch ${f.best.later ? 'im ersten Jahr ' : ''}auf etwa ${euro(f.best.total)} statt ${euro(f.yearCost)}, also rund ${euro(Math.round(save / 10) * 10)} weniger.${f.best.later ? ` Ab dem zweiten Jahr ${euro(f.best.later)}.` : ''} Achte auf Bindung und Preisgarantie.`, page: 'savings', label: 'Vergleich ansehen' };
       return { text: `Kaum: Der günstigste Tarif in deinem Netz liegt nur ${save != null && save > 0 ? `${euro(save)} ` : ''}unter deinem. Ein Wechsel lohnt sich eher, wenn dein Neukundenpreis ausläuft oder die Preise steigen.`, page: 'savings', label: 'Vergleich ansehen' };
     case 'grundlast':
       if (f.baseW == null) return { text: 'Dafür fehlen mir die Nachtwerte.', page: 'savings', label: 'Sparen öffnen' };
+      if (!enoughForBase(f)) return { text: `Ich kenne ${only(f.baseDays)} von dir. Was bei dir rund um die Uhr läuft, lässt sich erst ab etwa einer Woche sagen.`, page: 'savings', label: 'Sparen öffnen' };
       return { text: `Rund um die Uhr laufen bei dir etwa ${num(f.baseW, 0)} W, das sind ${num((f.baseW / 1000) * 8760, 0)} kWh im Jahr${f.priceCt ? (f.baseGridKwh != null ? `. Davon kommen ${num(f.baseGridKwh, 0)} kWh aus dem Netz, das kostet ${euro(f.baseGridKwh * f.priceCt / 100)}` : ` oder ${euro((f.baseW / 1000) * 8760 * f.priceCt / 100)}`) : ''}. ${f.baseW >= 150 ? 'Das ist eher viel; üblich sind 50 bis 150 W. Typisch sind alte Kühl- und Gefriergeräte, Umwälzpumpen, Server, Aquarien und Geräte im Bereitschaftsbetrieb. Zieh nachts testweise einzelne Stecker und schau am nächsten Tag in die Grundlast.' : 'Das ist im üblichen Bereich.'}`, page: 'savings', label: 'Grundlast ansehen' };
     case 'leistung':
       if (!f.peak) return { text: 'Dafür fehlen mir Viertelstundenwerte.', page: 'power', label: 'Leistung öffnen' };
       return { text: `${f.peak.powerSince ? `Ab ${dateNum(f.peak.powerSince)} ` : ''}zahlt man im Netzentgelt auch für die Leistung. Deine höchste Viertelstunde lag bei ${num(f.peak.maxKw, 1)} kW${f.peak.over ? `, ${num(f.peak.over, 0)}-mal über ${num(f.peak.limitKw, 0)} kW` : ''}. ${f.peak.maxKw > f.peak.limitKw ? 'Verteile große Verbraucher (E-Auto laden, Herd, Wärmepumpe, Trockner) über den Tag, dann bleibt die Spitze niedriger.' : 'Du bleibst unter der Grenze, gut so.'}`, page: 'power', label: 'Spitzen ansehen' };
     case 'dynamisch': {
       if (f.isDynamic) return { text: 'Du hast schon einen dynamischen Tarif. Am meisten holst du heraus, wenn du große Verbraucher in die günstigen Stunden legst; die Börsenpreise zeigt die Seite Börse.', page: 'spot', label: 'Börsenpreise' };
+      if (!enoughForYear(f)) return short;
       const d = f.bestDynamic && f.yearCost != null ? f.yearCost - f.bestDynamic.total : null;
       if (d == null) return { text: 'Dafür brauche ich deinen jetzigen Tarif und die Börsenpreise.', page: 'tariff', label: 'Tarif eintragen' };
       return { text: d > 0 ? `Mit ${f.bestDynamic.name} hättest du in den letzten 12 Monaten etwa ${euro(d)} weniger gezahlt, ohne etwas zu ändern. Verlegst du Verbrauch in günstige Stunden, wird es mehr.` : `Eher nicht: Mit ${f.bestDynamic.name} hättest du etwa ${euro(-d)} mehr gezahlt. Es lohnt sich erst, wenn du viel Verbrauch verschieben kannst (E-Auto, Wärmepumpe).`, page: 'savings', label: 'Vergleich ansehen' };
@@ -69,7 +75,7 @@ export function sparcheckSteps(f, tips = [], { hasTariff = true } = {}) {
     { title: 'Dynamisch oder fix?', ...a('dynamisch') },
     { title: 'Sonne vom eigenen Dach', ...a('pv') },
   ];
-  const top = tips.slice().sort((x, y) => y.prio - x.prio || (y.euro || 0) - (x.euro || 0)).slice(0, 4);
+  const top = tips.filter((t) => t.id !== 'werte').sort((x, y) => y.prio - x.prio || (y.euro || 0) - (x.euro || 0)).slice(0, 4);
   steps.push({ title: 'Deine Vorschläge', text: top.length ? top.map((t, i) => `${i + 1}. ${t.title}`).join('\n') : 'Alles im grünen Bereich. Der Ratgeber meldet sich, sobald sich etwas lohnt.', page: 'savings', label: 'Zum Sparen' });
   return steps;
 }

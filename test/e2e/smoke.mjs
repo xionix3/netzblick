@@ -56,7 +56,8 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 /* ---------- Test-Helfer ---------- */
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+// ohne Zwischenspeicher für „Zurück“, wie in der Web-Ansicht von Android
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-features=BackForwardCache'] });
 if (process.env.HEUTE) {
   // Uhr verstellen, hier und in jeder Seite
   const shiftClock = (day) => {
@@ -1546,6 +1547,165 @@ await scenario('Datei-Import: Zähler aus einem anderen Netz, Einspeisung, Vergl
     return problems;
   },
 });
+await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts angekommen, Fenster geht nicht auf', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const p2 = (n) => String(n).padStart(2, '0');
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    // das Fenster des Portals ist hier ersetzt: window.__come = was es liefert
+    await page.evaluateOnNewDocument(() => {
+      window.__asked = [];
+      window.__nbTestPortal = async (o) => {
+        window.__asked.push({ url: o.url, title: o.title, texts: Object.keys(o.texts).sort().join() });
+        const come = JSON.parse(sessionStorage.getItem('__come') || '[]');
+        if (come === 'kaputt') throw new Error('geht nicht auf');
+        return come.map(([name, text]) => ({ name, data: new TextEncoder().encode(text) }));
+      };
+      const real = window.console.error; window.console.error = (...a) => { if (!/geht nicht auf/.test(String(a[0]))) real(...a); };
+    });
+    const come = (v) => page.evaluate((x) => sessionStorage.setItem('__come', JSON.stringify(x)), v);
+    const day = (d, m, kwh) => `Datum;Zeit von;Zeit bis;Verbrauch [kWh]\n${Array.from({ length: 96 }, (_, q) => `${p2(d)}.${p2(m)}.2026;${p2(Math.floor(q / 4))}:${p2((q % 4) * 15)}:00;${p2(Math.floor(((q + 1) % 96) / 4))}:${p2(((q + 1) % 4) * 15)}:00;${kwh}`).join('\n')}\n`;
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#impBox').hidden && !document.querySelector('#impPortal').hidden, { timeout: 5000 });
+    await sleep(300);
+    const box = await page.$eval('#impBox', (el) => el.innerText);
+    check(/Auf „Im Portal holen“ tippen und dich bei Wiener Netze anmelden/.test(box) && /Netzblick liest dein Passwort nicht/.test(box) && /Datei auswählen, die schon da ist/.test(box), `Anleitung zum Portal-Fenster: ${box.slice(0, 500)}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-holen.png`, fullPage: true });
+
+    // nichts heruntergeladen: sagen, wie es sonst geht
+    await come([]);
+    await page.click('#impPortal');
+    await page.waitForFunction(() => !document.querySelector('#impMsg').hidden, { timeout: 5000 });
+    const none = await page.$eval('#impMsg', (el) => el.innerText);
+    check(/Es ist keine Datei angekommen/.test(none) && /Portal im Browser öffnen/.test(none), `Hinweis ohne Datei: ${none}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-nichts.png`, fullPage: true });
+    // das Fenster geht nicht auf
+    await come('kaputt');
+    await page.click('#impPortal');
+    await page.waitForFunction(() => /ließ sich nicht öffnen/.test(document.querySelector('#impMsg').innerText), { timeout: 5000 }).catch(() => problems.push('keine Meldung, wenn das Fenster nicht aufgeht'));
+
+    // zwei Dateien auf einmal, eine davon ohne Messwerte
+    await come([['Verbrauch.csv', day(2, 11, '0,100') + day(3, 11, '0,200').split('\n').slice(1).join('\n')], ['Rechnung.csv', 'Kunde;Max\nBetrag;12,30\n']]);
+    await page.click('#impPortal');
+    await page.waitForFunction(() => document.querySelector('.mode-card') && !document.querySelector('#sheet').hidden, { timeout: 15000 });
+    const asked = await page.evaluate(() => window.__asked);
+    check(asked.length === 3 && asked.every((a) => a.url === 'https://smartmeter-web.wienernetze.at/' && a.texts === 'busy,fail,got'), `Aufruf des Fensters: ${JSON.stringify(asked)}`);
+    const told = await page.$eval('#toast', (el) => el.textContent);
+    check(/192 Viertelstundenwerte/.test(told), `Meldung nach dem Holen: ${told}`);
+    await page.evaluate(() => [...document.querySelectorAll('.mode-card')].find((b) => /Ausführlich/.test(b.textContent)).click());
+    await sleep(700);
+
+    // später: neue Werte wieder aus dem Portal
+    await openMenuItem(page, 'settings');
+    await page.waitForFunction(() => /Neue Werte im Portal holen/.test(document.querySelector('#pageBody').innerText), { timeout: 8000 });
+    check(/Rechnung\.csv/.test(await page.$eval('#pageBody', (el) => el.innerText)), 'die Datei ohne Messwerte wird in den Einstellungen nicht erklärt');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-einstellungen.png`, fullPage: true });
+    const fetchNew = () => page.evaluate(() => [...document.querySelectorAll('#pageBody .btn')].find((b) => b.textContent === 'Neue Werte im Portal holen').click());
+    await come([]);
+    await fetchNew();
+    await page.waitForFunction(() => /Es ist keine Datei angekommen/.test(document.querySelector('#pageBody').innerText), { timeout: 5000 }).catch(() => problems.push('kein Hinweis in den Einstellungen, wenn nichts ankommt'));
+    await come([['Neu.csv', day(4, 11, '0,300')]]);
+    await fetchNew();
+    await page.waitForFunction(() => /288 Werte, die neuesten vom 04\.11\.2026/.test(document.querySelector('#pageBody').innerText), { timeout: 10000 }).catch(async () => problems.push(`neue Werte nicht übernommen: ${(await page.$eval('#pageBody', (el) => el.innerText)).slice(0, 400)}`));
+
+    // alte Werte: Hinweis auf der Startseite, ein Tipp holt neue, danach ist man wieder dort
+    await openMenuItem(page, 'usage');
+    await page.waitForFunction(() => /Deine neuesten Werte sind vom 04\.11\.2026/.test(document.querySelector('#ratgeber').innerText), { timeout: 20000 }).catch(() => problems.push('Hinweis auf alte Werte fehlt auf der Startseite'));
+    check(/Werte aus deinen importierten Dateien\. Neue Werte im Portal holen/.test((await page.$eval('#foot', (el) => el.innerText)).replace(/\s+/g, ' ')), `Fußzeile: ${await page.$eval('#foot', (el) => el.innerText)}`);
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('#ratgeber').scrollIntoView({ block: 'center' })); await sleep(400); await page.screenshot({ path: `${process.env.SHOTS}/portal-hinweis.png` }); }
+    await come([['Neuer.csv', day(5, 11, '0,400')]]);
+    await page.evaluate(() => [...document.querySelectorAll('#ratgeber .btn')].find((b) => b.textContent === 'Im Portal holen').click());
+    await page.waitForFunction(() => /Gelesen: 96 Viertelstundenwerte/.test(document.querySelector('#toast').textContent) && !document.querySelector('#toast').hidden, { timeout: 10000 }).catch(() => problems.push('neue Werte von der Startseite aus nicht übernommen'));
+    await sleep(500);
+    check(await page.evaluate(() => !document.querySelector('#pageUsage').hidden && /November 2026/.test(document.querySelector('#periodTitle').textContent)), 'nach dem Holen von der Startseite aus nicht wieder dort');
+    // gestern und heute gibt es keine Werte: sagen, bis wann importiert ist
+    await page.evaluate(() => [...document.querySelectorAll('#pageUsage button')].find((b) => b.textContent.trim() === 'Tag' && b.offsetParent).click());
+    await sleep(1200);
+    for (let i = 0; i < 3 && !/Importiert ist bis/.test(await page.$eval('#pageUsage', (el) => el.innerText)); i++) { await page.evaluate(() => document.querySelector('#nextBtn, [aria-label="Nächster Zeitraum"], .period-next')?.click()); await sleep(1200); }
+    check(/Importiert ist bis 05\.11\.2026\. Neue Werte im Portal holen/.test((await page.$eval('#pageUsage', (el) => el.innerText)).replace(/\s+/g, ' ')), `leerer Tag: ${(await page.$eval('#pageUsage', (el) => el.innerText)).slice(0, 500)}`);
+    await page.evaluate((v) => new Promise((res) => { sessionStorage.removeItem('__come'); if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = () => { r.result.close(); res(); }; }; }), saved);
+    return problems;
+  },
+});
+
+// Das Skript, das unter Android im Fenster des Portals läuft, im echten Chrome am nachgebauten Portal. Was dort die App
+// macht (Downloads melden, Dateien annehmen, notfalls selbst holen), macht hier der Test. Die echten Programme prüft
+// .github/workflows/portalfenster.yml.
+await scenario('Im Portal holen: Skript im Fenster wie unter Android, alle Arten von Downloads', {
+  checks: async () => {
+    const { startPortal, EXPECTED, PORT } = await import('../portalfenster/portal.mjs');
+    const { build } = await import('esbuild');
+    // so verkleinert wie in der App
+    const out = await build({ entryPoints: [resolve(root, 'src/portalfenster.js')], bundle: true, minify: true, format: 'iife', globalName: 'P', target: ['chrome80'], write: false });
+    const scripts = new Function(`${out.outputFiles[0].text}; return P.PORTAL_SCRIPT + '\\n' + P.LINKS_SCRIPT;`)();
+    const portal = await startPortal({ tempo: 700 });
+    const context = await browser.createBrowserContext();
+    const problems = [];
+    try {
+      const page = await context.newPage();
+      const open = new Map(), files = [], native = [];
+      const failed = [];
+      const take = async (what, id, a, b) => {
+        if (what === 'begin') open.set(id, { name: a, size: null, parts: [] });
+        const e = open.get(id);
+        if (!e) return;
+        if (what === 'expect') e.size = a;
+        if (what === 'part') e.parts.push(Buffer.from(a, 'base64'));
+        if (what === 'failed') { failed.push(e.name); open.delete(id); }
+        if (what === 'end') { files.push({ name: a || e.name, data: Buffer.concat(e.parts), size: e.size }); open.delete(id); }
+        if (what === 'fallback') {
+          native.push(a);
+          const cookies = await page.cookies(a);
+          const r = await fetch(a, { headers: { cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') } });
+          const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
+          files.push({ name: name ? name[1] : b, data: Buffer.from(await r.arrayBuffer()), size: null });
+          open.delete(id);
+        }
+      };
+      await page.exposeFunction('nbTake', (j) => take(...JSON.parse(j)));
+      await page.evaluateOnNewDocument(() => {
+        const send = (...a) => { window.nbTake(JSON.stringify(a)); };
+        window.NetzblickPortal = {
+          begin: (name) => { const id = Math.floor(Math.random() * 2e9); send('begin', id, name); return id; },
+          expect: (id, size) => { send('expect', id, size); return size < 2e7; },
+          part: (id, b64) => send('part', id, b64), end: (id, name) => send('end', id, name), failed: (id) => send('failed', id), fallback: (id, url) => send('fallback', id, url),
+        };
+      });
+      await page.evaluateOnNewDocument(scripts);
+      const cdp = await browser.target().createCDPSession();
+      await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId: context.id, eventsEnabled: true });
+      cdp.on('Browser.downloadWillBegin', (e) => { page.evaluate((u, n) => !!window.__nbGrab(u, n), e.url, e.suggestedFilename).then((ok) => { if (!ok) problems.push(`Skript nimmt ${e.url.slice(0, 80)} nicht`); }, (err) => problems.push(`beim Übergeben: ${err.message}`)); });
+      page.on('pageerror', (e) => problems.push(`Fehler im Portal: ${e.message}`));
+      const targets = [];
+      context.on('targetcreated', (t) => { if (t.type() === 'page') targets.push(t.url()); });
+      await page.goto(`http://127.0.0.1:${PORT}/`);
+      for (let i = 0; i < 150 && !portal.state.through; i++) await sleep(200);
+      await sleep(800);
+      if (!portal.state.through) problems.push(`das Portal kam nicht bis zum Ende: ${page.url()}`);
+      for (const [name, data] of EXPECTED) {
+        const got = files.filter((f) => f.name === name);
+        if (got.length !== 1) problems.push(got.length ? `„${name}“ kam ${got.length}-mal` : `„${name}“ fehlt`);
+        else if (!got[0].data.equals(data) || (got[0].size !== null && got[0].size !== data.length)) problems.push(`„${name}“ ist nicht dieselbe Datei`);
+      }
+      if (files.length !== EXPECTED.size) problems.push(`Dateien: ${files.map((f) => f.name).join(', ')}`);
+      if (failed.length || open.size) problems.push(`gescheitert: ${failed.join(', ')}, offen: ${open.size}`);
+      if (targets.length) problems.push(`neue Fenster: ${targets.join(', ')}`);
+      // nur, was die Seite selbst nicht lesen darf, holt die App mit den Cookies des Fensters
+      if (native.length !== 2) problems.push(`selbst geholt: ${native.join(', ')}`);
+    } finally {
+      await context.close();
+      portal.close();
+    }
+    return problems;
+  },
+});
+
 await scenario('Salzburg Netz: mit API-Schlüssel verbinden, nachladen, Schlüssel erneuern, abmelden', {
   query: '&period=month',
   checks: async (s, page) => {

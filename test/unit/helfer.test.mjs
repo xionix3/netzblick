@@ -15,6 +15,15 @@ test('Helfer: Antworten aus den Fakten', () => {
   assert.match(answer('sparen', null).text, /Viertelstundenwerte/);
 });
 
+test('Helfer: wenige Tage werden nicht hochgerechnet', () => {
+  const few = { ...f, days: 3, baseDays: 1 };
+  assert.match(answer('tarif', few).text, /^Ich kenne erst 3 Tage von dir/);
+  assert.match(answer('dynamisch', few).text, /Ab etwa vier Wochen/);
+  assert.match(answer('grundlast', few).text, /^Ich kenne erst einen Tag von dir/);
+  assert.match(answer('leistung', few).text, /12,5 kW/); // eine Spitze ist auch nach einem Tag eine
+  assert.match(answer('tarif', { ...f, days: 60 }).text, /^Ja: /);
+});
+
 test('Helfer: Sparcheck mit sieben Schritten, am Ende die Vorschläge', () => {
   const steps = sparcheckSteps(f, buildTips(f, new Date(2026, 11, 3)));
   assert.equal(steps.length, 7);

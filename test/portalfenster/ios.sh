@@ -3,5 +3,5 @@
 set -e
 APP="$1"
 xcrun simctl install booted "$APP"
-(sleep 25; xcrun simctl io booted screenshot "${BILD:-/tmp/portalfenster.png}") &
+(until [ -f /tmp/netzblick-portal-offen ]; do sleep 1; done; sleep 20; xcrun simctl io booted screenshot "${BILD:-/tmp/portalfenster.png}") &
 exec xcrun simctl launch --console-pty booted at.xionix.netzblick

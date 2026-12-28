@@ -15,13 +15,19 @@ export function prefsOf(settings) {
 
 const round10 = (x) => Math.round(x / 10) * 10;
 
+/** Weniger Tage auf ein Jahr hochzurechnen, wäre geraten (kurze Exportdatei, neuer Zähler) */
+export const YEAR_FROM = 28;
+export const BASE_FROM = 7;
+export const enoughForYear = (f) => f.days == null || f.days >= YEAR_FROM;
+export const enoughForBase = (f) => f.baseDays == null || f.baseDays >= BASE_FROM;
+
 /**
  * Fakten → Hinweise [{id, key, prio 1–3, title, text, page, euro}]. key ändert sich, wenn sich der Inhalt wesentlich
  * ändert (dann zählt ein ausgeblendeter Hinweis wieder als neu).
  */
 export function buildTips(f, now = new Date()) {
   const tips = [];
-  const mine = f.yearCost;
+  const mine = enoughForYear(f) ? f.yearCost : null;
   // Neukundenpreis läuft aus
   if (f.firstYearEnd) {
     const days = Math.round((f.firstYearEnd - now) / DAY);
@@ -50,7 +56,7 @@ export function buildTips(f, now = new Date()) {
     }
   }
   // Grundlast
-  if (f.baseW != null && f.baseW >= 150 && f.priceCt) {
+  if (f.baseW != null && f.baseW >= 150 && f.priceCt && enoughForBase(f)) {
     const kwhYear = (f.baseW / 1000) * 8760;
     const cost = ((f.baseGridKwh != null ? f.baseGridKwh : kwhYear) * f.priceCt) / 100; // mit PV kostet nur, was aus dem Netz kommt
     tips.push({ id: 'grundlast', key: `grundlast:${Math.round(f.baseW / 25) * 25}`, prio: f.baseW >= 300 ? 2 : 1, page: 'savings', euro: cost,
@@ -72,6 +78,21 @@ export function buildTips(f, now = new Date()) {
       text: 'Der PV-Rechner rechnet mit deinem echten Verbrauch und der Sonne an deinem Ort, auch mit Speicher.' });
   }
   return tips;
+}
+
+/** Ab so vielen Tagen gelten importierte Werte als alt */
+export const IMPORT_OLD = 14;
+
+/**
+ * Hinweis bei importierten Dateien, wenn die neuesten Werte schon länger her sind. inside: Netzblick kann das Portal selbst
+ * öffnen. Der Schlüssel hängt am letzten Wert: Nach dem nächsten Import kommt der Hinweis erst wieder, wenn der alt ist.
+ */
+export function importTip({ last, operator, inside }, now = new Date()) {
+  if (!last || now - last < IMPORT_OLD * DAY) return null;
+  return { id: 'werte', key: `werte:${dateNum(last)}`, prio: 2, page: 'settings', section: 'settings-import', label: inside ? 'Im Portal holen' : 'Zum Import',
+    title: `Deine neuesten Werte sind vom ${dateNum(last)}`,
+    text: inside ? `Hol dir, was seither dazugekommen ist: Melde dich im Portal von ${operator} an und lade die Datei herunter, Netzblick übernimmt sie.`
+      : `Was seither dazugekommen ist, holst du mit einer neuen Datei aus dem Portal von ${operator}.` };
 }
 
 /** Was gerade zu zeigen ist (Stufe, ausgeblendet), wichtigste zuerst */
