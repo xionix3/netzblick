@@ -1,3 +1,4 @@
+import './setup.mjs'; // feste Zeitzone: die Schnittstelle liefert Ortszeit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SalzburgApi, syncSalzburg, syncDue, readProfile, metersIn, cleanCustomer, cleanKey, cleanMeter, SB_BASE } from '../../src/salzburg.js';
