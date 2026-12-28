@@ -282,6 +282,9 @@ h1, h2, h3, p { margin: 0; }
   font: 400 17px var(--font-ui);
 }
 .select { height: 44px; padding: 0 10px; }
+/* iPhone: Datumsfelder sind sonst breiter als ihr Platz, und das Datum steht in der Mitte */
+input[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .field input:focus, .input:focus, .select:focus { outline: 2px solid var(--series-1); outline-offset: 0; border-color: transparent; }
 .switch { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1217,13 +1220,21 @@ body.is-dropping::before {
    Nichts darf über den Rand stehen oder abgeschnitten sein: Raster geben nach, Nebeneinander wird Untereinander,
    lange Wörter werden getrennt. */
 :root[data-big] body { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-:root[data-big] :is(.op-list, .form, .plain-list, .link-list, .stack, .settings-body, .cards, .panel, .page-body, .field, .dl) { grid-template-columns: minmax(0, 1fr); }
-:root[data-big] :is(.op-list, .plain-list, .link-list, .settings-body, .stack, .form) > * { min-width: 0; max-width: 100%; }
-:root[data-big] :is(.panel-head, .hero-value, .btn-row, .period-nav, .legend, .big-block, .maker, .tip-actions) { flex-wrap: wrap; }
+:root[data-big] .op-list, :root[data-big] .form, :root[data-big] .plain-list, :root[data-big] .link-list, :root[data-big] .stack, :root[data-big] .settings-body, :root[data-big] .cards, :root[data-big] .panel, :root[data-big] .page-body, :root[data-big] .field, :root[data-big] .dl { grid-template-columns: minmax(0, 1fr); }
+:root[data-big] .op-list > *, :root[data-big] .plain-list > *, :root[data-big] .link-list > *, :root[data-big] .settings-body > *, :root[data-big] .stack > *, :root[data-big] .form > * { min-width: 0; max-width: 100%; }
+:root[data-big] .panel-head, :root[data-big] .hero-value, :root[data-big] .btn-row, :root[data-big] .period-nav, :root[data-big] .legend, :root[data-big] .big-block, :root[data-big] .maker, :root[data-big] .tip-actions { flex-wrap: wrap; }
 :root[data-big] .panel-head > * { min-width: 0; }
 :root[data-big] .field-row { grid-template-columns: minmax(0, 1fr); }
 :root[data-big] .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(120px * var(--text-scale, 1))), 1fr)); }
 :root[data-big] .btn { max-width: 100%; }
+/* Was schon groß ist, wächst nur um ein Viertel mit */
+:root[data-big] #heroValue { font-size: calc(75px / var(--text-scale, 1)); }
+:root[data-big] .big-value { font-size: calc(58px / var(--text-scale, 1)); }
+:root[data-big] .login-title { font-size: calc(55px / var(--text-scale, 1)); }
+:root[data-big] .big-unit { display: inline-block; max-width: 100%; }
+:root[data-big] .callcard-number { font-size: calc(34px / var(--text-scale, 1)); }
+:root[data-big] .callcard { grid-template-columns: auto minmax(0, 1fr); }
+:root[data-big] .callcard-go { grid-column: 2; justify-self: start; margin-top: 6px; }
 :root[data-big] .period-title { height: auto; min-height: 44px; min-width: 0; white-space: normal; line-height: 1.15; }
 :root[data-big] .period-nav { flex-wrap: nowrap; }
 :root[data-big] .tbl { font-size: 12.5px; }

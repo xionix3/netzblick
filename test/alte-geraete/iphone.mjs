@@ -39,7 +39,7 @@ for (const [size, factor] of [['large', 1], ['accessibility-medium', 1.65]]) {
   await wait(1500);
   const seen = [];
   await new Promise((done) => {
-    const app = spawn('xcrun', ['simctl', 'launch', '--console', '--terminate-running-process', first, 'at.xionix.netzblick']);
+    const app = spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', first, 'at.xionix.netzblick']);
     const stop = setTimeout(() => { problems.push(`${size}: nicht fertig geworden, gesehen: ${seen.map((x) => x.seite).join(', ') || 'nichts'}`); app.kill('SIGKILL'); done(); }, 300000);
     let rest = '';
     const read = (d) => {
