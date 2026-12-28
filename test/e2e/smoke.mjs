@@ -1419,6 +1419,21 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-einstellungen.png` });
     await upload('Weitere Datei importieren', more);
     await page.waitForFunction(() => /3\.072 Werte, die neuesten vom 02\.12\.2026/.test(document.querySelector('#pageBody')?.innerText || ''), { timeout: 15000 });
+    const told = () => page.$eval('#toast', (el) => (el.hidden ? '' : el.textContent));
+    check(/^Gelesen: 192 Viertelstundenwerte \(Verbrauch\) von 01\.12\.2026 bis 02\.12\.2026\.$/.test(await told()), `Meldung nach dem Import: ${await told()}`);
+    // eine alte Excel-Datei wird direkt gelesen
+    await upload('Weitere Datei importieren', resolve('test/fixtures/netzooe.xls'));
+    await page.waitForFunction(() => /ersetzt/.test(document.querySelector('#toast').textContent), { timeout: 15000 }).catch(() => {});
+    check(/^\d\d vorhandene Werte wurden ersetzt\.$/.test(await told()), `Excel-Datei: ${await told()}`); // dieselben Zeitpunkte, andere Beträge
+    // Übersicht je Zähler; die Richtung lässt sich umstellen und zurückstellen
+    const meter = () => page.$eval('.imp-meter', (el) => el.innerText.replace(/\n+/g, ' | '));
+    check(/^Zähler 1 \| Verbrauch: Viertelstundenwerte, 01\.11\.2026 bis 02\.12\.2026 \| Auf Einspeisung ändern$/.test(await meter()), `Übersicht je Zähler: ${await meter()}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-zaehler.png` });
+    for (const [label, want] of [['Auf Einspeisung ändern', /Einspeisung: Viertelstundenwerte.*Auf Verbrauch ändern/], ['Auf Verbrauch ändern', /Verbrauch: Viertelstundenwerte.*Auf Einspeisung ändern/]]) {
+      await page.evaluate((t) => [...document.querySelectorAll('.imp-meter button')].find((b) => b.textContent === t).click(), label);
+      await page.waitForFunction((src) => new RegExp(src).test((document.querySelector('.imp-meter')?.innerText || '').replace(/\n+/g, ' | ')), { timeout: 15000 }, want.source).catch(() => {});
+      check(want.test(await meter()), `Richtung umstellen (${label}): ${await meter()}`);
+    }
 
     // Feedback: eigener Text, darunter Version und Art des Geräts, sonst nichts
     await page.evaluate(() => [...document.querySelectorAll('.nav-item')].find((b) => /Feedback geben/.test(b.textContent)).click());
@@ -1438,6 +1453,22 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     await page.goto(base, { waitUntil: 'networkidle0' });
     await waitDash();
     check(/Dezember 2026/.test(await page.$eval('#periodTitle', (el) => el.textContent)), 'nach dem Neustart nicht beim neuesten Monat');
+
+    check(!(await visible('#banner')), 'Hinweis auf alte Werte ohne Grund');
+
+    // Werte aus Version 1.21 und älter: bei Netzbetreibern mit damals falsch gelesenen Dateien kommt ein Hinweis
+    await page.evaluate(() => new Promise((res, rej) => {
+      const x = JSON.parse(localStorage.getItem('nb.settings')); x.operator = 'tirol'; localStorage.setItem('nb.settings', JSON.stringify(x));
+      const r = indexedDB.open('netzblick-import', 1);
+      r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'), kv = t.objectStore('kv'), q = kv.get('meta'); q.onsuccess = () => { delete q.result.reader; kv.put(q.result, 'meta'); }; t.oncomplete = () => { r.result.close(); res(); }; };
+      r.onerror = () => rej(r.error);
+    }));
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await waitDash();
+    await page.waitForFunction(() => !document.querySelector('#banner').hidden, { timeout: 5000 }).catch(() => {});
+    const old = await page.$eval('#banner', (el) => (el.hidden ? '' : el.innerText));
+    check(/manche Dateien von TINETZ bisher falsch gelesen/.test(old) && /Import beenden/.test(old), `Hinweis auf falsch gelesene Dateien: ${old}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-alt.png` });
 
     // Import beenden: nachfragen, löschen, zurück zur Auswahl
     if (await page.$eval('.menu-btn', (b) => getComputedStyle(b).display !== 'none')) { await page.click('#pageUsage .menu-btn'); await sleep(350); }

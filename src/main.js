@@ -30,7 +30,7 @@ import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tarif
 import { SpotStore, spotSource } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
 import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator } from './netzbetreiber.js';
-import { analyse, formatReport, decodeBytes, binaryKind } from './dateiimport.js';
+import { readFile, formatReport } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { SalzburgApi, syncSalzburg, syncDue, cleanCustomer, cleanKey, cleanMeter, SB_PORTAL } from './salzburg.js';
 import { SCOUT_SCRIPT, buildScoutReport, portalName } from './erkundung.js';
@@ -233,38 +233,46 @@ async function getImportStore() {
 }
 
 const IMPORT_WHY = {
-  xlsx: 'Das ist eine Excel-Datei. Netzblick liest CSV-Dateien: Wähle im Portal beim Herunterladen „CSV“. Gibt es das nicht, öffne die Datei in Excel und speichere sie als „CSV (Trennzeichen-getrennt)“.',
-  xls: 'Das ist eine Excel-Datei. Netzblick liest CSV-Dateien: Wähle im Portal beim Herunterladen „CSV“. Gibt es das nicht, öffne die Datei in Excel und speichere sie als „CSV (Trennzeichen-getrennt)“.',
-  pdf: 'Das ist ein PDF. Netzblick braucht die Verbrauchswerte als CSV-Datei. Im Portal heißt das meist „Export“ oder „Download“.',
+  pdf: 'Das ist ein PDF. Netzblick braucht die Verbrauchswerte als CSV- oder Excel-Datei. Im Portal heißt das meist „Export“ oder „Download“.',
+  locked: 'Diese Datei ist mit einem Kennwort geschützt. Öffne sie, speichere sie ohne Kennwort und wähle sie noch einmal.',
+  unreadable: 'Netzblick kann diese Datei nicht öffnen. Lade sie im Portal noch einmal herunter, am besten als CSV oder Excel.',
   'too-coarse': 'Die Datei enthält Monats- oder Jahreswerte. Wähle beim Herunterladen Viertelstundenwerte oder Tageswerte.',
+  'no-times': 'In der Datei stehen viele Werte je Tag, aber keine Uhrzeiten. Wähle im Portal ein anderes Format oder hilf mit und schick uns den Aufbau.',
+  empty: 'Die Datei ist leer. Vielleicht gibt es für den gewählten Zeitraum noch keine Werte: Wähle im Portal einen anderen.',
 };
 
-/** Dateien lesen und auswerten → [{name, ok, reason, text, result}] */
+/** Dateien lesen und auswerten → [{name, ok, reason, text, result}], ein ZIP ergibt einen Eintrag je Datei darin */
 async function readImportFiles(files) {
   const out = [];
   for (const f of files) {
     try {
       const buf = new Uint8Array(await f.arrayBuffer());
-      const kind = binaryKind(buf);
-      if (kind) { out.push({ name: f.name, ok: false, reason: kind }); continue; }
-      const text = decodeBytes(buf);
-      const result = analyse(text);
-      out.push({ name: f.name, ok: result.ok, reason: result.reason, text, result });
-    } catch {
+      await new Promise((r) => setTimeout(r, 30)); // erst „Datei wird gelesen …“ zeigen, große Dateien brauchen ein paar Sekunden
+      out.push(...readFile(f.name, buf));
+    } catch (e) {
+      console.error(e);
       out.push({ name: f.name, ok: false, reason: 'unreadable' });
     }
   }
   return out;
 }
 
+const gridName = (sec) => (sec === 900 ? 'Viertelstundenwerte' : sec === 1800 ? 'Halbstundenwerte' : sec === 3600 ? 'Stundenwerte' : 'Tageswerte');
+
 /** Kurz, was in einer Datei gefunden wurde */
 function importSummary(result) {
   const i = result.info;
-  const grid = i.interval === 900 ? 'Viertelstundenwerte' : i.interval === 1800 ? 'Halbstundenwerte' : i.interval === 3600 ? 'Stundenwerte' : 'Tageswerte';
   const feed = result.meters.some((m) => m.flows.feedin);
   const use = result.meters.some((m) => m.flows.consumption);
   const what = use && feed ? 'Verbrauch und Einspeisung' : feed ? 'Einspeisung' : 'Verbrauch';
-  return `${num(i.count, 0)} ${grid} (${what}) von ${dateNum(new Date(i.from))} bis ${dateNum(new Date(i.to - 1))}`;
+  return `${num(i.count, 0)} ${gridName(i.interval)} (${what}) von ${dateNum(new Date(i.from))} bis ${dateNum(new Date(i.to - 1))}`;
+}
+
+/** Meldung nach dem Import: Was wurde gelesen, was war neu, was ging nicht? */
+function importToast({ files, failed, added, changed }) {
+  const bad = failed.length ? ` ${failed.length === 1 ? 'Eine Datei konnte' : `${failed.length} Dateien konnten`} nicht gelesen werden, siehe Einstellungen.` : '';
+  if (!added) return toast(`${changed ? `${num(changed, 0)} vorhandene Werte wurden ersetzt.` : 'Diese Werte waren schon importiert.'}${bad}`);
+  toast(`${files.length === 1 ? `Gelesen: ${importSummary(files[0].result)}.` : `${files.length} Dateien gelesen, ${num(added, 0)} neue Werte.`}${bad}`);
 }
 
 /** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
@@ -318,19 +326,20 @@ function structureBox({ intro, text, subject, filename, title, kind, operator, p
 
 /**
  * Gewählte Dateien übernehmen. meterId: Zähler für Dateien ohne Zählpunktnummer (null = neuer Zähler)
- * → {added, files: [gelesene], failed: [nicht gelesene]}
+ * → {added, changed, files: [gelesene], failed: [nicht gelesene]}
  */
 async function takeImportFiles(files, operator, { meterId } = {}) {
   const store = await getImportStore();
   const read = await readImportFiles(files);
-  let added = 0;
+  let added = 0, changed = 0;
   let target = meterId !== undefined ? meterId : (store.meta.meters[0] || {}).id || null;
   for (const f of read.filter((x) => x.ok)) {
     const r = await store.add(f.result, { meterId: target, operator: operator ? operator.id : null });
     added += r.added;
+    changed += r.changed;
     if (!target) target = r.meters[0]; // mehrere Dateien ohne Zählpunktnummer gehören zum selben Zähler
   }
-  return { added, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
+  return { added, changed, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
 }
 
 function importFailText(f) {
@@ -345,7 +354,7 @@ function showImportBox(o, message) {
     : `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
   $('impSteps').replaceChildren(
     h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
-    h('li', { text: 'Dort die Verbrauchswerte als CSV-Datei herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte über einen möglichst langen Zeitraum.' }),
+    h('li', { text: 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte über einen möglichst langen Zeitraum.' }),
     h('li', { text: 'Die Datei hier auswählen.' }));
   const msg = $('impMsg');
   msg.replaceChildren();
@@ -370,7 +379,12 @@ function showImportBox(o, message) {
     msg.hidden = true;
     try {
       const res = await takeImportFiles(files, o);
-      if (res.files.length) { await startImport(); return; }
+      if (res.files.length) {
+        if (res.failed.length) importLeftover = res.failed;
+        await startImport();
+        importToast(res);
+        return;
+      }
       for (const f of res.failed) {
         msg.append(h('p', { class: 'form-error', text: `${res.failed.length > 1 ? `${f.name}: ` : ''}${importFailText(f)}` }));
         if (f.text) msg.append(importReportBox(f, o));
@@ -557,9 +571,18 @@ async function reloadImported() {
 /** Hinweis auf der Übersicht, wenn der letzte Abruf nicht geklappt hat */
 function autoNotice() {
   const e = state.auto && state.autoError;
+  const o = chosenOperator(state.settings);
+  const stale = state.imported && importStore && importStore.staleFor(o.id);
   const b = $('banner');
-  if (!e || $('dash').hidden) {
+  if ((!e && !stale) || $('dash').hidden) {
     if (b.dataset.auto) { b.hidden = true; delete b.dataset.auto; } // erledigt
+    return;
+  }
+  if (stale) {
+    b.dataset.auto = '1';
+    b.replaceChildren(icon('warn'), h('span', { text: `Netzblick hat manche Dateien von ${o.name} bisher falsch gelesen. Das ist behoben: Beende den Import und lies deine Dateien danach noch einmal ein.` }),
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => askLogout() }, 'Import beenden'));
+    b.hidden = false;
     return;
   }
   const own = ['KEY_INVALID', 'KEY_MISSING', 'FORBIDDEN', 'FORMAT'].includes(e.code);
@@ -2152,7 +2175,7 @@ function showWhatsNew() {
   const items = [
     ['link', 'Salzburg Netz: direkt verbinden mit einem API-Schlüssel, den du im Serviceportal erstellst (Beta). Neue Werte kommen dann von selbst.'],
     ['spot', 'Börsenpreis und dynamische Tarife: Fällt die eine Quelle aus, holt Netzblick die Preise bei einer zweiten.'],
-    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der CSV-Datei aus seinem Portal. Gerechnet wird mit den Netzentgelten deines Netzbereichs.'],
+    ['chart', 'Nicht bei Netz Burgenland? Wähl deinen Netzbetreiber und starte mit der Datei (CSV oder Excel) aus seinem Portal. Gerechnet wird mit den Netzentgelten deines Netzbereichs.'],
     ['link', 'Portal erkunden: Hilf mit, deinen Netzbetreiber direkt anzubinden. Du meldest dich in seinem Portal an, Netzblick notiert den Aufbau ohne Inhalte, du schickst den Bericht.'],
     ['mail', 'Feedback geben: im Menü ganz unten. Schreib, was nicht passt oder fehlt.'],
     ['info', 'Der Geist hält sich zurück: Seiten erklärt er nur noch, wenn du unten auf ihn tippst. Wer die Erklärung oben auf jeder Seite möchte, schaltet sie in den Einstellungen ein.'],
@@ -3528,10 +3551,10 @@ function importPanel(panel) {
       out.replaceChildren();
       showFailed(res.failed);
       if (res.files.length) {
-        toast(res.added ? `${num(res.added, 0)} neue Werte importiert` : 'Diese Werte waren schon importiert');
         if (res.failed.length) importLeftover = res.failed;
         await startImport();
         goto('settings');
+        importToast(res);
       }
     } catch (e) {
       console.error(e);
@@ -3541,12 +3564,36 @@ function importPanel(panel) {
   const pick = (t) => { target = t; input.click(); };
   return panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
     ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
+    ...(store ? store.meta.meters.map((m) => importMeter(store, m)) : []),
     input,
     h('div', { class: 'btn-row' },
       h('button', { class: 'btn btn--primary', type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => pick(null) }, 'Datei für einen weiteren Zähler'),
       o.portal ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
     out);
+}
+
+/** Ein importierter Zähler: was Netzblick erkannt hat, und ein Weg, die Richtung zu berichtigen */
+function importMeter(store, m) {
+  const span = (k) => `${dateNum(new Date(k.from))} bis ${dateNum(new Date(k.to - 1))}`;
+  const line = (flow, f) => {
+    const name = flow === 'feedin' ? 'Einspeisung' : 'Verbrauch';
+    if (!f.q) return `${name}: Tageswerte, ${span(f.d)}`;
+    return `${name}: ${gridName(f.q.source || 900)}, ${span(f.q)}${f.d && f.d.from < f.q.from ? `; Tageswerte ab ${dateNum(new Date(f.d.from))}` : ''}`;
+  };
+  const flows = Object.keys(m.flows);
+  const label = flows.length > 1 ? 'Verbrauch und Einspeisung tauschen' : flows[0] === 'feedin' ? 'Auf Verbrauch ändern' : 'Auf Einspeisung ändern';
+  return h('div', { class: 'imp-meter' },
+    h('div', {},
+      h('b', { text: (state.settings.meterNames || {})[m.id] || m.id }),
+      ...Object.entries(m.flows).map(([flow, f]) => h('p', { text: line(flow, f) }))),
+    h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      await store.turnFlow(m.id);
+      await startImport();
+      goto('settings');
+      toast('Geändert. Kosten und Auswertungen rechnen jetzt damit.');
+    } }, label));
 }
 
 /* ================================================================ CSV */

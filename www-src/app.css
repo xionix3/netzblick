@@ -238,6 +238,9 @@ h1, h2, h3, p { margin: 0; }
 .imp-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
 .imp-steps .link-btn { padding: 0; text-align: left; }
 .imp-msg { display: grid; gap: 10px; }
+.imp-meter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.imp-meter b { overflow-wrap: anywhere; }
+.imp-meter p { margin: 2px 0 0; color: var(--ink-2); }
 .imp-help { display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .imp-report { margin: 0; max-height: 180px; overflow: auto; font: 12px/1.45 var(--font-mono, ui-monospace, monospace); color: var(--ink-2); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; }
 .imp-join { text-align: left; padding: 0; font-size: 14px; }
@@ -484,7 +487,8 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--sab) + 24px); z-index: 40;
   transform: translate(-50%, 20px); opacity: 0; transition: all 0.2s;
-  background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 12px; font-weight: 500; font-size: 15px;
+  background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 12px; font-weight: 500; font-size: 15px; line-height: 1.4;
+  width: max-content; max-width: min(92vw, 560px);
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 

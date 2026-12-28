@@ -17,7 +17,7 @@
 
 - **Netz Burgenland:** you sign in with your usual account. The [smart meter portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) and the [customer portal](https://portal.netzburgenland.at/) share the same login; Netzblick combines both and also shows your installations, bills and energy communities.
 - **Salzburg Netz (beta, from version 1.22):** you connect Netzblick through the grid operator's [official interface](https://www.salzburgnetz.at/service/serviceportal/programmierschnittstelle.html) with an API key that you create yourself in the service portal. Netzblick does not need your password, and new values arrive by themselves.
-- **All other grid operators:** you download the CSV file from your grid operator's portal and open it in Netzblick. Costs use the grid prices of your grid area.
+- **All other grid operators:** you download the file with your values (CSV or Excel) from your grid operator's portal and open it in Netzblick. Costs use the grid prices of your grid area.
 
 > Netzblick is a private project by geister-it and **not an official app** of Netz Burgenland or any other grid operator. For Netz Burgenland it uses the same interfaces as the web portals. If Netz Burgenland changes them, the app may stop working for a while.
 >
@@ -156,7 +156,7 @@ On first start you choose your grid operator.
 
 - **Netz Burgenland:** sign in with the username (or e-mail) and password of your portal account. If you use a different account for the customer portal, expand "Andere Zugangsdaten für das Kundenportal?". No account yet? Register at [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
 - **Salzburg Netz (beta, from version 1.22):** create an API key in the [service portal](https://www.salzburgnetz.at/portal) under "Mein Benutzerkonto" and enter it in Netzblick together with your customer number.
-- **All others:** download the CSV file with your consumption values from your grid operator's portal and pick it in Netzblick.
+- **All others:** download the file with your consumption values (CSV or Excel) from your grid operator's portal and pick it in Netzblick.
 
 To try it out, tap **"Demo mit Beispieldaten ansehen"**.
 

@@ -17,7 +17,7 @@
 
 - **Netz Burgenland:** Du meldest dich mit deinem gewohnten Zugang an. Das [Smart-Meter-Portal](https://smartmeter.netzburgenland.at/enview/enView.Portal/) und das [Kundenportal](https://portal.netzburgenland.at/) verwenden dieselbe Anmeldung, Netzblick verbindet beide und zeigt auch deine Anlagen, Abrechnungen und Energiegemeinschaften.
 - **Salzburg Netz (Beta, ab Version 1.22):** Du verbindest Netzblick über die [offizielle Schnittstelle](https://www.salzburgnetz.at/service/serviceportal/programmierschnittstelle.html) des Netzbetreibers, mit einem API-Schlüssel, den du dir im Serviceportal selbst erstellst. Dein Passwort braucht Netzblick nicht, neue Werte kommen von selbst.
-- **Alle anderen Netzbetreiber:** Du lädst die CSV-Datei aus dem Portal deines Netzbetreibers und öffnest sie in Netzblick. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
+- **Alle anderen Netzbetreiber:** Du lädst die Datei mit deinen Werten (CSV oder Excel) aus dem Portal deines Netzbetreibers und öffnest sie in Netzblick. Gerechnet wird mit den Netzpreisen deines Netzbereichs.
 
 > Netzblick ist ein privates Projekt von geister-it und **keine offizielle App** von Netz Burgenland oder einem anderen Netzbetreiber. Bei Netz Burgenland nutzt es dieselben Schnittstellen wie die Web-Portale. Ändert Netz Burgenland diese, kann die App vorübergehend ausfallen.
 
@@ -154,7 +154,7 @@ Beim ersten Start wählst du deinen Netzbetreiber.
 
 - **Netz Burgenland:** mit Benutzername (oder E-Mail-Adresse) und Passwort deines Portal-Zugangs anmelden. Hast du im Kundenportal ein anderes Konto, klapp „Andere Zugangsdaten für das Kundenportal?“ auf. Noch keinen Zugang? Registrieren kannst du dich unter [portal.netzburgenland.at](https://portal.netzburgenland.at/auth/).
 - **Salzburg Netz (Beta, ab Version 1.22):** im [Serviceportal](https://www.salzburgnetz.at/portal) unter „Mein Benutzerkonto“ einen API-Schlüssel erstellen und mit der Kundennummer in Netzblick eingeben.
-- **Alle anderen:** CSV-Datei mit deinen Verbrauchswerten aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen.
+- **Alle anderen:** Datei mit deinen Verbrauchswerten (CSV oder Excel) aus dem Portal deines Netzbetreibers laden und in Netzblick auswählen.
 
 Zum Ausprobieren gibt es **„Demo mit Beispieldaten ansehen“**.
 

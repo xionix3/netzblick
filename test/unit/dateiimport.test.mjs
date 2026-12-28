@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyse, formatReport, parseNumber, parseDateTime, parseTime, splitRows, decodeBytes, binaryKind } from '../../src/dateiimport.js';
+import './setup.mjs';
+import { analyse, readFile, formatReport, parseNumber, parseDateTime, parseTime, splitRows, decodeBytes } from '../../src/dateiimport.js';
+import { binaryKind } from '../../src/tabellen.js';
 import { ImportStore, importHttp, toQuarters } from '../../src/importquelle.js';
 import { PortalApi } from '../../src/api.js';
 import { meterPointsFrom, DataStore } from '../../src/model.js';
@@ -34,7 +36,9 @@ test('Datum und Zeit in den üblichen Schreibweisen', () => {
   assert.equal(parseDateTime('31.12.2026 23:45 - 00:00').range, true);
   assert.equal(parseDateTime('0,123'), null);
   assert.equal(parseDateTime('Datum'), null);
-  assert.deepEqual(parseTime('00:15 - 00:30'), { H: 0, M: 15, range: true });
+  assert.equal(parseDateTime('25.10.2026 02:15 MEZ').off, 60);
+  assert.deepEqual(parseTime('00:15 - 00:30'), { H: 0, M: 15, range: true, till: { H: 0, M: 30 } });
+  assert.deepEqual(parseTime('0:15 Uhr'), { H: 0, M: 15, range: false });
   assert.equal(parseTime('12,5'), null);
 });
 
@@ -156,8 +160,13 @@ test('kWh und kW nebeneinander: es zählt die Energie; HT und NT werden addiert'
 test('Wh, Vorzeichen für Einspeisung, Monatswerte werden abgelehnt', () => {
   const start = new Date(2026, 5, 1);
   const r = analyse('Zeit;Wert [Wh]\n' + quarters(start, 20, (d, i) => `${de(d)} ${hm(d)};${i % 2 ? -250 : 500}`));
-  assert.equal(flow(r).points[0].v, 0.5);
-  assert.equal(flow(r, 'feedin').points[0].v, 0.25);
+  // je Viertelstunde steht entweder Bezug oder Einspeisung in der Datei, die andere Richtung ist dann null
+  assert.deepEqual(flow(r).points.slice(0, 3).map((p) => p.v), [0.5, 0, 0.5]);
+  assert.deepEqual(flow(r, 'feedin').points.slice(0, 3).map((p) => p.v), [0, 0.25, 0]);
+  // ein einzelner negativer Ausreißer ist keine Einspeisung
+  const o = analyse('Zeit;Verbrauch [kWh]\n' + quarters(start, 96, (d, i) => `${de(d)} ${hm(d)};${i === 7 ? '-0,001' : '0,1'}`));
+  assert.equal(o.meters[0].flows.feedin, undefined);
+  assert.equal(flow(o).points[7].v, 0);
   let text = 'Monat;kWh\n';
   for (let i = 1; i <= 12; i++) text += `01.${p2(i)}.2026;300\n`;
   assert.equal(analyse(text).reason, 'too-coarse');
@@ -180,7 +189,7 @@ test('Bericht über den Aufbau: keine Ziffern, keine Namen, aber die Spaltentite
 test('Bytes: UTF-8, Windows-1252, Excel wird erkannt', () => {
   assert.equal(decodeBytes(new TextEncoder().encode('\uFEFFZähler')), 'Zähler');
   assert.equal(decodeBytes(Uint8Array.from([0x5a, 0xe4, 0x68, 0x6c, 0x65, 0x72])), 'Zähler');
-  assert.equal(binaryKind(Uint8Array.from([0x50, 0x4b, 3, 4])), 'xlsx');
+  assert.equal(binaryKind(Uint8Array.from([0x50, 0x4b, 3, 4])), 'zip');
   assert.equal(binaryKind(new TextEncoder().encode('Datum;kWh')), null);
 });
 

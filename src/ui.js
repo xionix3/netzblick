@@ -129,7 +129,8 @@ export function toast(msg) {
   t.hidden = false;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.classList.remove('show'); setTimeout(() => (t.hidden = true), 250); }, 2600);
+  // längere Meldungen bleiben länger stehen, damit man sie lesen kann
+  toastTimer = setTimeout(() => { t.classList.remove('show'); setTimeout(() => (t.hidden = true), 250); }, Math.min(9000, Math.max(2600, msg.length * 65)));
 }
 
 /** Beschriftete Zeile in einer Detail-Liste */

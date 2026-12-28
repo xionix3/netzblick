@@ -7,12 +7,23 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Neu
 - **Salzburg Netz direkt verbinden (Beta).** Salzburg Netz bietet seinen Kundinnen und Kunden eine offizielle Schnittstelle an. Mit der Kundennummer und einem API-Schlüssel, den man sich im Serviceportal selbst erstellt, holt Netzblick die Viertelstundenwerte bis zu drei Jahre zurück und danach von selbst, was neu dazukommt. Ein Passwort braucht es dafür nicht. Läuft der Schlüssel ab (höchstens zwei Jahre), bleiben die Werte da, und in den Einstellungen trägt man einen neuen ein. Gebaut nach der Beschreibung des Netzbetreibers und noch mit keinem echten Zugang geprüft, darum Beta: Versteht Netzblick eine Antwort nicht, kann man ihren Aufbau ohne Inhalte schicken.
+- **Datei-Import liest jetzt auch Excel.** Dateien mit den Endungen .xlsx und .xls gehen direkt, auch mit mehreren Blättern, ebenso ZIP-Archive mit solchen Dateien. So liefern zum Beispiel Netz OÖ, eww Wels, Ebner Strom, Hall AG, Stadtwerke Kufstein und KWG ihre Werte. Bisher musste man die Datei zuerst in Excel als CSV speichern.
+- **Datei-Import: sehen, was erkannt wurde.** Nach dem Import und in den Einstellungen steht je Zähler, ob es Verbrauch oder Einspeisung ist, in welchem Raster und für welchen Zeitraum. Stimmt die Richtung nicht, lässt sie sich dort umstellen.
 - **Ersatz, wenn die Börsenpreise ausfallen.** Antwortet Energy-Charts nicht, holt Netzblick dieselben Preise direkt bei SMARD.de, der Plattform der deutschen Bundesnetzagentur: für Österreich und die Nachbarländer, auch rückwirkend für die Kosten mit dynamischem Tarif. Unten auf der Seite „Börsenpreis“ steht, woher die Preise gerade kommen.
 
 ### Geändert
+- **Datei-Import: auf die Formate der Netzbetreiber abgestimmt.** Geprüft am Aufbau von Exportdateien aus 19 österreichischen Netzen und aus dem Kundenportal der TIWAG. Stehen in einer Datei Tageswerte neben Viertelstundenwerten, übernimmt Netzblick beides. Nennt eine Datei keine Richtung, erkennt Netzblick eine PV-Anlage am Tagesgang.
+- Schickt man den Aufbau einer nicht gelesenen Datei, bleibt auch der selbst gewählte Name des Zählers draußen.
 - Sind beide Dienste nicht erreichbar oder ist das Gerät offline, steht das verständlich da, mit dem Knopf „Erneut versuchen“. Bisher hieß es beim zweiten Öffnen, für diesen Tag gebe es keine Börsenpreise.
 
 ### Behoben
+- **Datei-Import: falsch gelesene Dateien.** Wer Werte von TINETZ, Stromnetz Graz oder den Innsbrucker Kommunalbetrieben importiert hat, sollte den Import beenden und die Dateien noch einmal einlesen. Netzblick weist beim Öffnen darauf hin.
+  - TINETZ: Standen die Tageswerte links, landeten sie als Viertelstundenwerte in der App und die echten Viertelstunden fehlten.
+  - Stromnetz Graz: Alle Werte lagen um 15 Minuten zu spät, und Viertelstunden ohne Verbrauch fehlten.
+  - Innsbrucker Kommunalbetriebe: Alle Werte lagen um 15 Minuten zu spät.
+  - Vorarlberger Energienetze: Die Datei wurde gar nicht gelesen (Zeichensatz UTF-16).
+  - Wiener Netze: Begann die Datei mit Tagen ohne Werte, wurde sie abgelehnt.
+  - Kärnten Netz: Einspeisung landete als Verbrauch, weil die Richtung nur über der Tabelle steht.
 - **Datei-Import: Lastprofile mit OBIS-Kennzahl.** Dateien mit der Spalte „OBIS“ (so liefert Salzburg Netz die Werte) liest Netzblick jetzt nach dieser Kennzahl. Bisher landete der Verbrauch als Einspeisung, weil in der Beschreibung „Restverbrauch/-einspeisung“ steht. Die Spalte mit dem Abstand zu UTC macht die Zeitumstellung eindeutig, und die gerechneten Anteile einer Energiegemeinschaft zählen nicht als Messwerte.
 
 ## [1.21.3] – 2026-12-26

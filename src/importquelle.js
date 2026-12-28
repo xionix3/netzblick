@@ -60,6 +60,9 @@ export function toQuarters(points, intervalSec) {
 const keyOf = (meter, flow, kind) => `s|${meter}|${flow}|${kind}`;
 const VID = { consumption: { q: '1-0:1.8.0*H15', d: '1-0:1.8.0*H24' }, feedin: { q: '1-0:2.8.0*H15', d: '1-0:2.8.0*H24' } };
 
+/** Stand der Leselogik. Fehlt er im Speicher, stammen die Werte aus Version 1.21 oder älter, siehe staleFor(). */
+const READER = 2;
+
 export class ImportStore {
   constructor(backend = memoryBackend()) {
     this.b = backend;
@@ -92,6 +95,7 @@ export class ImportStore {
    */
   async add(result, { meterId = null, operator = null } = {}) {
     const epoch = this.epoch;
+    if (this.empty) this.meta.reader = READER;
     let added = 0, changed = 0, total = 0;
     const ids = [];
     for (const m of result.meters) {
@@ -99,9 +103,14 @@ export class ImportStore {
       ids.push(id);
       let entry = this.meta.meters.find((x) => x.id === id);
       if (!entry) { entry = { id, flows: {} }; this.meta.meters.push(entry); }
-      for (const [flow, f] of Object.entries(m.flows)) {
-        const kind = f.interval >= 86400 ? 'd' : 'q';
-        const pts = kind === 'd' ? f.points.map((p) => ({ t: dayStart(p.t), v: p.v })) : toQuarters(f.points, f.interval);
+      // eine Datei kann feine Werte und daneben Tageswerte enthalten (daily), etwa aus der Zeit vor der Freischaltung
+      const sets = Object.entries(m.flows).flatMap(([name, f]) => {
+        const flow = f.assumed && entry.dir ? entry.dir : name; // nennt die Datei keine Richtung, gilt, was hier schon einmal richtiggestellt wurde
+        return [{ flow, interval: f.interval, points: f.points }, ...(f.daily ? [{ flow, interval: 86400, points: f.daily }] : [])];
+      });
+      for (const { flow, interval, points } of sets) {
+        const kind = interval >= 86400 ? 'd' : 'q';
+        const pts = kind === 'd' ? points.map((p) => ({ t: dayStart(p.t), v: p.v })) : toQuarters(points, interval);
         const old = await this.series(id, flow, kind);
         if (epoch !== this.epoch) return { meters: ids, added: 0, changed: 0, total };
         const map = new Map();
@@ -123,13 +132,30 @@ export class ImportStore {
         await this.b.set(keyOf(id, flow, kind), s);
         if (epoch !== this.epoch) return { meters: ids, added: 0, changed: 0, total };
         const info = (entry.flows[flow] ||= {});
-        info[kind] = { from: ts[0], to: ts[ts.length - 1] + (kind === 'd' ? DAY : Q), count: ts.length, source: kind === 'q' ? Math.max(f.interval, info[kind]?.source || 0) : 86400 };
+        info[kind] = { from: ts[0], to: ts[ts.length - 1] + (kind === 'd' ? DAY : Q), count: ts.length, source: kind === 'q' ? Math.max(interval, info[kind]?.source || 0) : 86400 };
       }
     }
     if (operator) this.meta.operator = operator;
     this.meta.at = Date.now();
     await this.b.set('meta', this.meta);
     return { meters: ids, added, changed, total };
+  }
+
+  /**
+   * Die Richtung war falsch erkannt: Werte eines Zählers von Verbrauch auf Einspeisung legen oder umgekehrt.
+   * Gibt es beide, werden sie getauscht. Spätere Dateien ohne Angabe zur Richtung landen dann gleich richtig.
+   */
+  async turnFlow(meter) {
+    const entry = this.meta.meters.find((m) => m.id === meter);
+    if (!entry) return;
+    for (const kind of ['q', 'd']) {
+      const a = await this.series(meter, 'consumption', kind), b = await this.series(meter, 'feedin', kind);
+      for (const [flow, s] of [['consumption', b], ['feedin', a]]) { this.mem.set(keyOf(meter, flow, kind), s); await this.b.set(keyOf(meter, flow, kind), s); }
+    }
+    const { consumption, feedin } = entry.flows;
+    entry.flows = { ...(feedin ? { consumption: feedin } : {}), ...(consumption ? { feedin: consumption } : {}) };
+    entry.dir = consumption ? 'feedin' : 'consumption';
+    await this.b.set('meta', this.meta);
   }
 
   nextName() {
@@ -159,6 +185,11 @@ export class ImportStore {
     this.meta = { v: 1, meters: [], operator: null };
     this.mem.clear();
     await this.b.clear();
+  }
+
+  /** Bis Version 1.21 las Netzblick manche Dateien dieser Netzbetreiber falsch: Tageswerte als Viertelstunden, Zeiten um 15 Minuten versetzt */
+  staleFor(operator) {
+    return !this.empty && !this.meta.api && !this.meta.reader && ['tirol', 'graz', 'innsbruck'].includes(operator);
   }
 
   /** Letzter Zeitpunkt mit Werten (ms), über alle Zähler */
