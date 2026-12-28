@@ -1,0 +1,41 @@
+name: Sandbox-Probe
+on:
+  push:
+    branches: ['test/sandbox']
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          key: portalfenster-${{ matrix.os }}
+      - run: npm ci
+      - name: Bauen
+        env:
+          TAURI_CONFIG: '{"build":{"frontendDist":"../test-www"}}'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          sw_vers
+          node test/portalfenster/pruefen.mjs --www test-www
+          cd src-tauri && cargo build --locked --features tauri/custom-protocol
+      - name: Mehrmals in der Sandbox
+        run: |
+          for i in 1 2 3; do echo "=== Sandbox $i"; node test/portalfenster/pruefen.mjs --tempo 2000 --limit 200 -- bash test/portalfenster/sandbox.sh src-tauri/target/debug/netzblick || true; sleep 2; done
+      - name: Mehrmals ohne Sandbox
+        run: |
+          for i in 1 2; do echo "=== frei $i"; node test/portalfenster/pruefen.mjs --tempo 2000 --limit 200 -- src-tauri/target/debug/netzblick || true; sleep 2; done
