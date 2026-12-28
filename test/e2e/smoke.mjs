@@ -58,17 +58,27 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 /* ---------- Test-Helfer ---------- */
 // ohne Zwischenspeicher für „Zurück“, wie in der Web-Ansicht von Android
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-features=BackForwardCache'] });
-if (process.env.HEUTE) {
-  // Uhr verstellen, hier und in jeder Seite
-  const shiftClock = (day) => {
-    const Real = Date;
-    const off = new Real(`${day}T12:00:00`).getTime() - Real.now();
-    globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
-  };
-  shiftClock(process.env.HEUTE);
-  const open = browser.newPage.bind(browser);
-  browser.newPage = async () => { const page = await open(); await page.evaluateOnNewDocument(shiftClock, process.env.HEUTE); return page; };
-}
+// Uhr verstellen, hier und in jeder Seite
+const shiftClock = (day) => {
+  const Real = Date;
+  const off = new Real(`${day}T12:00:00`).getTime() - Real.now();
+  globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
+};
+if (process.env.HEUTE) shiftClock(process.env.HEUTE);
+// Zwischen Zahl und Einheit steht ein Leerzeichen, das nicht umbricht (glue in src/ui.js). Beim Lesen zählt es wie jedes andere.
+const plainSpaces = () => {
+  for (const [proto, key] of [[HTMLElement.prototype, 'innerText'], [Node.prototype, 'textContent']]) {
+    const d = Object.getOwnPropertyDescriptor(proto, key);
+    Object.defineProperty(proto, key, { ...d, get() { const v = d.get.call(this); return typeof v === 'string' ? v.replace(/\u00a0/g, ' ').replace(/\u2060/g, '') : v; } });
+  }
+};
+const openPage = browser.newPage.bind(browser);
+browser.newPage = async () => {
+  const page = await openPage();
+  await page.evaluateOnNewDocument(plainSpaces);
+  if (process.env.HEUTE) await page.evaluateOnNewDocument(shiftClock, process.env.HEUTE);
+  return page;
+};
 // Preise des laufenden Jahres, so wie die App sie anzeigt (brutto)
 const THIS_YEAR = Math.min(new Date().getFullYear(), Math.max(...Object.keys(LEVIES).map(Number)));
 const ctGross = (net) => `${num(net * (1 + VAT), 2)} ct`;

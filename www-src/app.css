@@ -591,6 +591,7 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .tbl--values td:first-child { white-space: nowrap; padding-right: 10px; }
 .tbl--values th.num { white-space: normal; }
 .tbl-scroll { overflow-x: auto; }
+.tbl-scroll > .field-title { margin-top: 12px; }
 
 /* Mehrfachauswahl der Zählpunkte */
 .option--check { padding: 0; gap: 0; }
@@ -1144,7 +1145,7 @@ body.has-fab .content { padding-bottom: calc(var(--sab, 0px) + 88px); }
 .link-list { display: grid; gap: 6px; justify-items: start; }
 
 /* Hinweis ganz oben, wenn etwas fehlt (z. B. keine PV-Anlage) */
-.callout--tip { display: grid; grid-template-columns: auto 1fr; justify-content: normal; gap: 4px 14px; margin: 12px 14px 16px; padding: 16px 18px; border-radius: var(--r-lg, 14px); background: color-mix(in srgb, var(--series-1) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--series-1) 35%, transparent); }
+.callout--tip { display: grid; grid-template-columns: auto 1fr; justify-content: normal; gap: 4px 14px; margin: 12px 14px 16px; padding: 16px 18px; border-radius: var(--r-lg, 14px); background: var(--surface); background: color-mix(in srgb, var(--series-1) 12%, var(--surface)); border: 1px solid var(--line); border-color: color-mix(in srgb, var(--series-1) 35%, transparent); }
 .callout--tip > .ic { grid-column: 1; grid-row: 1 / span 4; width: 28px; height: 28px; color: var(--series-1); margin-top: 2px; }
 .callout--tip > :not(.ic) { grid-column: 2; }
 .callout--tip h2 { margin: 0; font-size: 1.1rem; }

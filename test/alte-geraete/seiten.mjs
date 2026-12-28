@@ -23,6 +23,13 @@ export function lookAtPage() {
   if (text.length < 150) bad.push('fast leer: ' + text.slice(0, 80));
   var over = document.documentElement.scrollWidth - window.innerWidth;
   if (over > 1) bad.push(over + ' px breiter als der Bildschirm');
+  // Diagramme: jede Zeichenfläche, die zu sehen ist, muss auch etwas zeigen
+  Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+    if (!c.width || !c.height || !c.offsetParent) return;
+    var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, any = false;
+    for (var i = 3; i < d.length && !any; i += 16) any = d[i] > 0;
+    if (!any) bad.push('leeres Diagramm (' + ((c.closest('.panel, .chart') || c).id || c.parentNode.parentNode.className) + ')');
+  });
   if (/undefined|NaN|\[object/.test(text)) bad.push('kaputter Text: ' + (/.{0,40}(undefined|NaN|\[object).{0,40}/.exec(text) || [])[0]);
   return bad;
 }

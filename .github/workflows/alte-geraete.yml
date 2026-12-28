@@ -92,7 +92,10 @@ jobs:
           HOME: /root
         run: |
           node --version
-          ls /ms-playwright
+          # die Browser liegen je nach Alter des Abbilds woanders
+          PLAYWRIGHT_BROWSERS_PATH="$(dirname "$(find / -maxdepth 6 -type d -name 'webkit-*' -not -path '/proc/*' 2>/dev/null | head -1)")"
+          export PLAYWRIGHT_BROWSERS_PATH
+          ls "$PLAYWRIGHT_BROWSERS_PATH"
           mkdir -p /tmp/pw && npm install --no-save --prefix /tmp/pw "playwright@${{ matrix.version }}" > /dev/null
           node test/alte-geraete/pruefen.mjs ${{ matrix.browser }} www
 

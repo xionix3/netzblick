@@ -49,8 +49,8 @@ for (const id of ['', ...PAGES]) {
     for (let i = 0; i < 60 && !await run(`(${loaded.toString()})()`); i++) await wait(400);
     found.push(...await run(`(${lookAtPage.toString()})()`));
     if (process.env.BILDER && ['', 'usage', 'savings', 'spot', 'tariff', 'settings'].includes(id)) {
-      const { data } = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(`${process.env.BILDER}/${name}.png`, Buffer.from(data, 'base64'));
+      // Bild vom Gerät, nicht von der Entwicklerschnittstelle: ihr fehlen im Emulator die Zeichenflächen der Diagramme
+      writeFileSync(`${process.env.BILDER}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
     }
   } catch (e) { found.push(`Abbruch: ${e.message}`); }
   console.log(`${found.length ? '✖' : '✔'} ${name}`);
