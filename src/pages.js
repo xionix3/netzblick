@@ -457,7 +457,7 @@ export function renderInfo(body, ctx) {
     section('Datenschutz', null, list(
       ...(ctx.state.auto
         ? [isDesktop ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Kundennummer und API-Schlüssel liegen bei „Verbunden bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Kundennummer und API-Schlüssel werden bei „Verbunden bleiben“ verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
-          'Sie gehen nur an Salzburg Netz. Netzblick fragt dort nur Zählpunkte und Messwerte ab.']
+          'Sie gehen nur an Salzburg Netz. Von dort verwendet Netzblick nur die Zählpunktnummern und die Messwerte.']
         : ctx.state.imported
         ? ['Deine importierten Messwerte bleiben auf diesem Gerät. Netzblick meldet sich dafür bei keinem Portal an.']
         : [isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
