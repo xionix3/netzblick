@@ -176,8 +176,8 @@ public class PortalScoutPlugin extends Plugin {
         label = new TextView(a);
         label.setText(title);
         label.setTextColor(Color.WHITE);
-        label.setTextSize(15);
-        label.setMaxLines(3);
+        label.setTextSize(files == null ? 15 : 14); // mit dem Weg zur Datei wird es länger
+        label.setMaxLines(5);
         label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         texts.addView(label);
         // auf welcher Seite man gerade ist: wer sein Passwort eingibt, soll das sehen

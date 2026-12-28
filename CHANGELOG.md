@@ -33,6 +33,8 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
   - Wiener Netze: Begann die Datei mit Tagen ohne Werte, wurde sie abgelehnt.
   - Kärnten Netz: Einspeisung landete als Verbrauch, weil die Richtung nur über der Tabelle steht.
 - **Datei-Import: Lastprofile mit OBIS-Kennzahl.** Dateien mit der Spalte „OBIS“ (so liefert Salzburg Netz die Werte) liest Netzblick jetzt nach dieser Kennzahl. Bisher landete der Verbrauch als Einspeisung, weil in der Beschreibung „Restverbrauch/-einspeisung“ steht. Die Spalte mit dem Abstand zu UTC macht die Zeitumstellung eindeutig, und die gerechneten Anteile einer Energiegemeinschaft zählen nicht als Messwerte.
+- **Ratgeber und Geist mit alten Zahlen.** Wer seinen Tarif geändert oder neue Werte importiert hat, bekam bis zu einen Tag lang noch Hinweise und Antworten zum alten Stand. Jetzt wird gleich neu gerechnet.
+- **Zurück-Geste unter Android 16** funktioniert auch im Fenster eines Portals.
 - **Grundlast ohne PV-Anlage.** Schwankte der Verbrauch stark, hieß es manchmal, nur ein Teil der Grundlast komme aus dem Netz. Das steht jetzt nur noch da, wenn es eine PV-Anlage gibt.
 - Fehlermeldungen in Rot sind besser lesbar, und lange Meldungen am unteren Rand bleiben länger stehen.
 

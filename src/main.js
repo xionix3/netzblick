@@ -175,7 +175,7 @@ function showOperatorPicker() {
       class: `op ${ready || api ? 'op--ready' : file ? 'op--file' : 'op--soon'}${(ready || api) && state.settings.operator === o.id ? ' is-on' : ''}`,
       'aria-disabled': open ? null : 'true',
       'aria-describedby': open ? null : 'opMsg',
-    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Anmelden' : api ? 'Mit Schlüssel (Beta)' : file ? 'Mit Datei' : 'kommt später' }));
+    }, h('span', { class: 'op-name', text: o.name }), h('span', { class: 'op-area', text: o.area }), h('span', { class: 'op-state', text: ready ? 'Anmelden' : api ? 'Mit Schlüssel (Beta)' : file ? (hasWindow() ? 'Aus dem Portal' : 'Mit Datei') : 'kommt später' }));
     btn.addEventListener('click', () => {
       if (!open) {
         msg.textContent = why || `${o.name} ist noch nicht angebunden. Netzblick funktioniert derzeit mit Netz Burgenland.`;
@@ -366,17 +366,21 @@ const ADDRESS_WHY = 'Trag die Adresse ein, unter der du dich dort sonst im Brows
 /** Fenster öffnen, warten, bis es zu ist → übernommene Dateien, brauchbar wie jene aus einem Dateidialog */
 async function fetchFromPortal(o) {
   const list = h('p', { class: 'scout-note', role: 'status', text: 'Noch keine Datei angekommen.' });
+  const how = exportHow(o);
   if (isDesktop) {
     // am Desktop liegt das Portal in einem zweiten Fenster, hier steht, wie es weitergeht
     openSheet('Datei im Portal holen', h('div', { class: 'whatsnew scout' },
       h('p', { text: `Das Portal von ${o.name} ist in einem eigenen Fenster offen. Melde dich dort an und lade deine Werte herunter. Netzblick übernimmt die Datei von selbst, sie landet nicht im Ordner für Downloads.` }),
+      how ? h('p', { text: how }) : null,
       list,
+      h('p', { class: 'hint', text: 'Bleibt das Fenster leer, ist das Portal gerade nicht erreichbar. Versuch es dann später noch einmal.' }),
       h('div', { class: 'sheet-actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => portalClose() }, 'Fertig'))));
   }
   try {
     const files = await (window.__nbTestPortal || portalFiles)({
       url: portalOf(o),
-      title: isDesktop ? `${o.name}: anmelden und Datei herunterladen` : 'Anmelden und Datei herunterladen',
+      // am Handy steht der Weg zur Datei in der Leiste über dem Portal, dort sieht man die Anleitung sonst nicht mehr
+      title: isDesktop ? `${o.name}: anmelden und Datei herunterladen` : how ? `Anmelden, dann: ${how}` : 'Anmelden und Datei herunterladen',
       done: 'Fertig',
       texts: {
         got: 'Dateien übernommen: {n}. Lade noch eine herunter oder tippe auf „Fertig“.',
@@ -436,7 +440,7 @@ function showImportBox(o, message) {
   $('impSteps').replaceChildren(...(inside ? [
     h('li', { text: `${o.portal ? 'Auf „Im Portal holen“ tippen' : 'Unten die Adresse des Portals eintragen, auf „Im Portal holen“ tippen'} und dich bei ${o.name} anmelden. Die Anmeldung geht direkt dorthin, Netzblick liest dein Passwort nicht.` }),
     h('li', { text: how }),
-    h('li', { text: 'Auf „Fertig“ tippen. Netzblick übernimmt, was du heruntergeladen hast. Je länger der Zeitraum, desto mehr lässt sich auswerten.' }),
+    h('li', { text: `${isDesktop ? 'Das Fenster wieder schließen.' : 'Auf „Fertig“ tippen.'} Netzblick übernimmt, was du heruntergeladen hast. Je länger der Zeitraum, desto mehr lässt sich auswerten.` }),
   ] : [
     h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
     h('li', { text: how }),
@@ -850,7 +854,7 @@ function showScoutReport(o, run) {
 /** Sitzung mit den importierten Werten beginnen */
 async function startImport() {
   const store = await getImportStore();
-  state.facts = null; // Hinweise des Ratgebers gehören zu den alten Werten
+  state.facts = state.tips = null; // Hinweise des Ratgebers gehören zu den alten Werten
   await doLogin('import', 'import', { imp: store });
 }
 
@@ -1291,6 +1295,8 @@ function goto(page) {
   renderGeistFab();
   if (usage) {
     if (state.view) renderAll();
+    // Tarif geändert oder neue Werte: die alten Hinweise stimmen nicht mehr
+    if (state.tipsKey && state.tipsKey !== factsKey()) { state.tips = null; renderRatgeber(); runRatgeber().catch(() => {}); }
     return;
   }
   $('pageTitle').textContent = PAGE_TITLES[page] || '';
@@ -1455,21 +1461,31 @@ function baseHoursNow() {
 const RATGEBER_NOTIFY_ID = 4730;
 const RATGEBER_RABATT_ID = 4731;
 
+/** Wovon Hinweise und Antworten abhängen. Ändert sich etwas davon (Tarif, Zähler, neue Werte), wird neu gerechnet. */
+function factsKey() {
+  const s = state.settings;
+  const text = JSON.stringify([s.operator, s.supplier, s.baseHours, s.savingsMeter, state.demo, state.imported && importStore ? [importStore.count, importStore.lastData] : 0]);
+  let n = 5381;
+  for (let i = 0; i < text.length; i++) n = ((n * 33) ^ text.charCodeAt(i)) >>> 0;
+  return `${text.length}-${n.toString(36)}`;
+}
+
 /** Hinweise aus den eigenen Daten (höchstens einmal am Tag neu gerechnet), Karte auf der Startseite, Benachrichtigung */
 async function runRatgeber({ force = false } = {}) {
   const prefs = ratgeber.prefsOf(state.settings);
   if (prefs.level === 'aus') { state.tips = []; renderRatgeber(); return; }
   const old = importTip();
+  const key = state.tipsKey = factsKey();
   const cache = state.settings.ratgeberCache;
-  let tips = !force && cache && Date.now() - cache.at < 20 * 3600e3 ? cache.tips : null;
+  let tips = !force && cache && cache.key === key && Date.now() - cache.at < 20 * 3600e3 ? cache.tips : null;
   if (!tips) {
     const mp = savings.chosenMeter(pageCtx());
     const facts = mp && await savings.adviceFacts(pageCtx(), mp).catch(() => null);
-    if (!facts && !old) return;
+    if (state.tipsKey !== key || (!facts && !old)) return; // inzwischen läuft schon eine neue Rechnung
     if (facts) {
       tips = ratgeber.buildTips(facts);
-      state.facts = facts;
-      state.settings.ratgeberCache = { at: Date.now(), tips };
+      setFacts(facts, key);
+      state.settings.ratgeberCache = { at: Date.now(), key, tips };
       if (facts.firstYearEnd) planRabattReminder(facts, prefs);
       saveSettings(state.settings);
     }
@@ -1540,12 +1556,18 @@ function renderRatgeber() {
     list.length > (isSimple() ? 1 : 3) ? h('p', { class: 'hint', text: `Dazu ${list.length - (isSimple() ? 1 : 3)} weitere Hinweise; blende erledigte aus, dann rücken sie nach.` }) : null));
 }
 
+function setFacts(facts, key) {
+  state.facts = facts;
+  state.factsKey = key;
+}
+
 /** Fakten für Helfer und Sparcheck: aus dem letzten Ratgeber-Lauf oder neu gerechnet */
 async function ensureFacts() {
-  if (state.facts) return state.facts;
+  const key = factsKey();
+  if (state.facts && state.factsKey === key) return state.facts;
   const mp = savings.chosenMeter(pageCtx());
   if (!mp) return null;
-  state.facts = await savings.adviceFacts(pageCtx(), mp).catch(() => null);
+  setFacts(await savings.adviceFacts(pageCtx(), mp).catch(() => null), key);
   if (state.facts) state.tips = [importTip(), ...ratgeber.buildTips(state.facts)].filter(Boolean);
   return state.facts;
 }

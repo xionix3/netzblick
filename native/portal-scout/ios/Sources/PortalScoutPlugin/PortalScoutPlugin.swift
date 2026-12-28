@@ -187,8 +187,8 @@ final class ScoutViewController: UIViewController, WKNavigationDelegate, WKUIDel
         bar.translatesAutoresizingMaskIntoConstraints = false
         label.text = barTitle
         label.textColor = .white
-        label.font = .systemFont(ofSize: 15)
-        label.numberOfLines = 3
+        label.font = .systemFont(ofSize: texts == nil ? 15 : 14) // mit dem Weg zur Datei wird es länger
+        label.numberOfLines = 5
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         // auf welcher Seite man gerade ist: wer sein Passwort eingibt, soll das sehen
         host.textColor = UIColor(red: 0xB8 / 255.0, green: 0xC7 / 255.0, blue: 0xD9 / 255.0, alpha: 1)

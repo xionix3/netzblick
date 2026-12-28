@@ -424,6 +424,7 @@ async fn portal_open(app: tauri::AppHandle, url: String, title: String, script: 
     let window = WebviewWindowBuilder::new(&app, "portal", WebviewUrl::External(parsed))
         .title(title.as_str())
         .inner_size(1100.0, 820.0)
+        .center()
         .incognito(true)
         .initialization_script_for_all_frames(script)
         .on_download(move |_, event| portal_download(&downloads, &folder, event))
@@ -465,11 +466,13 @@ async fn portal_open(app: tauri::AppHandle, url: String, title: String, script: 
 #[cfg(target_os = "linux")]
 fn download_unknown(window: &tauri::WebviewWindow) {
     use webkit2gtk::glib::Cast;
-    use webkit2gtk::{PolicyDecisionExt, PolicyDecisionType, ResponsePolicyDecision, ResponsePolicyDecisionExt, WebViewExt};
+    use webkit2gtk::{PolicyDecisionExt, PolicyDecisionType, ResponsePolicyDecision, ResponsePolicyDecisionExt, URIResponseExt, WebViewExt};
     let _ = window.with_webview(|view| {
         view.inner().connect_decide_policy(|_, decision, kind| {
+            // eine Fehlermeldung ist keine Datei
+            let good = |d: &ResponsePolicyDecision| d.response().is_some_and(|r| r.status_code() == 200);
             let unknown = kind == PolicyDecisionType::Response
-                && decision.downcast_ref::<ResponsePolicyDecision>().is_some_and(|d| !d.is_mime_type_supported());
+                && decision.downcast_ref::<ResponsePolicyDecision>().is_some_and(|d| !d.is_mime_type_supported() && good(d));
             if unknown {
                 decision.download();
             }

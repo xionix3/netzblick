@@ -857,6 +857,47 @@ await scenario('Einfache Ansicht ohne PV: Menüpunkt Einspeisung, deutlicher Hin
   },
 });
 
+await scenario('Geist und Ratgeber rechnen neu, sobald sich der Tarif ändert', {
+  query: `&period=month&date=${PREV_MONTH}&sel=all`,
+  checks: async (s, page) => {
+    const problems = [];
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    const ask = async () => {
+      await openMenuItem(page, 'geist');
+      await page.waitForSelector('.chat-chips .chip', { timeout: 8000 });
+      const n = await page.$$eval('.chat-log .chat-msg', (x) => x.length);
+      await page.type('.chat-input .input', 'Lohnt sich ein Tarifwechsel?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction((k) => document.querySelectorAll('.chat-log .chat-msg').length > k + 1 && !document.querySelector('.chat-msg--denkt'), { timeout: 40000 }, n);
+      await sleep(300);
+      return page.$$eval('.chat-log .chat-msg', (x) => x[x.length - 1].innerText);
+    };
+    const tariff = async (ct) => {
+      await openMenuItem(page, 'tariff');
+      await page.waitForFunction(() => [...document.querySelectorAll('section.panel')].some((x) => x.innerText.startsWith('Dein Stromlieferant')), { timeout: 20000 });
+      await page.evaluate((v) => {
+        const sec = [...document.querySelectorAll('section.panel')].find((x) => x.innerText.startsWith('Dein Stromlieferant'));
+        const i = [...sec.querySelectorAll('label.field')].find((l) => l.querySelector('span').textContent.startsWith('Arbeitspreis')).querySelector('input');
+        i.value = v; i.dispatchEvent(new Event('input', { bubbles: true }));
+        [...sec.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Speichern').click();
+      }, ct);
+      await sleep(600);
+    };
+    await tariff('60');
+    const high = await ask();
+    if (!/^(.*\n)?Ja: /.test(high)) problems.push(`bei 60 Cent sollte sich ein Wechsel lohnen: ${high}`);
+    await openMenuItem(page, 'usage');
+    await page.waitForFunction(() => /Tarifwechsel spart/.test(document.querySelector('#ratgeber').innerText), { timeout: 40000 }).catch(() => problems.push('Ratgeber nennt den Tarifwechsel nicht'));
+    await tariff('1');
+    const low = await ask();
+    if (!/Kaum:/.test(low)) problems.push(`nach dem Ändern auf 1 Cent antwortet der Geist mit alten Zahlen: ${low}`);
+    await openMenuItem(page, 'usage');
+    if (/Tarifwechsel spart/.test(await page.$eval('#ratgeber', (el) => el.innerText))) problems.push('Ratgeber zeigt den Hinweis zum alten Tarif weiter');
+    await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
+});
+
 await scenario('Stromlieferant: Preise exkl. USt und Neukundenrabatt werden brutto gespeichert', {
   query: '&page=tariff',
   actions: async (page) => {
@@ -1571,6 +1612,7 @@ await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts ang
     await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
     await page.goto(base, { waitUntil: 'networkidle0' });
     await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    check(/Wiener Netze\s+Wien\s+Aus dem Portal/.test(await page.$eval('#opList', (el) => el.innerText)), 'Auswahl nennt das Portal nicht');
     // LINZ NETZ: Netzblick kennt die Adresse des Portals nicht, man trägt sie ein
     await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /LINZ NETZ/.test(b.textContent)).click());
     await page.waitForFunction(() => !document.querySelector('#impBox').hidden && !document.querySelector('#impAddressBox').hidden, { timeout: 5000 });

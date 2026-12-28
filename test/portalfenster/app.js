@@ -24,7 +24,7 @@ async function round(n, afterwards) {
     portalClose();
   })();
   const files = await portalFiles({
-    url: `${SERVER}/`, title: 'Testportal', done: 'Fertig',
+    url: `${SERVER}/`, title: 'Anmelden, dann: Unter „Verbrauchsdaten“ den „Datenexport“ öffnen, Zeitraum und „Viertelstundenwerte“ wählen und auf „Exportieren“ tippen.', done: 'Fertig',
     texts: { got: 'Dateien übernommen: {n}.', busy: 'Datei wird übernommen …', fail: 'Diese Datei ließ sich nicht übernehmen.' },
     onFile: ({ name, ok, count }) => tell('live', `${name} ${ok} ${count}`),
   });

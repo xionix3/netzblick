@@ -9,7 +9,7 @@ adb install -r -t "$APK" # -t: für einen einzelnen Prozessor gebaut, gilt als T
 adb logcat -c
 adb shell am start -W -n at.xionix.netzblick/.MainActivity
 # Bild vom Fenster, solange der Test läuft
-(until [ -f /tmp/netzblick-portal-offen ]; do sleep 1; done; sleep 20; adb exec-out screencap -p > "${BILD:-/tmp/portalfenster.png}") &
+(until [ -f /tmp/netzblick-portal-offen ]; do sleep 1; done; sleep 1; adb exec-out screencap -p > "${BILD:-/tmp/portalfenster.png}") &
 # zweimal kurz hintereinander: von der Übersicht zur Anmeldung, von dort hinaus
 (until [ -f /tmp/netzblick-zurueck ]; do sleep 1; done; for i in 1 2 3; do adb shell 'input keyevent 4; sleep 0.3; input keyevent 4'; sleep 3; done) &
 exec adb logcat -v time Capacitor:D Capacitor/Console:D AndroidRuntime:E chromium:I PortalScout:D '*:S'
