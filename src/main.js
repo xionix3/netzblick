@@ -15,6 +15,7 @@ import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, s
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
+import { applyTextSize } from './schrift.js';
 import { $, h, icon, fillIcons, reduceMotion, setCounter, countUp, openSheet, focusBack, closeSheet, toast, brandMark, spinBrand } from './ui.js';
 import { peakStats, validWindow, NIGHT } from './analysis.js';
 import { useDemoCatalog, loadCatalog, zoneSourceOf } from './catalog.js';
@@ -3161,13 +3162,13 @@ function renderSplit(d, chartEl, box) {
   charts.render(chartEl, charts.donutOption(T, items));
   const total = items.reduce((a, x) => a + x.value, 0);
   const days = d.stats.days || 0;
-  box.append(h('table', { class: 'tbl tbl--split' },
+  box.append(h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--split' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: { meter: 'Zählpunkt', daypart: 'Tageszeit', weekpart: 'Tage' }[by] }), h('th', { scope: 'col', class: 'num', text: 'kWh' }), h('th', { scope: 'col', class: 'num', text: 'Anteil' }))),
     h('tbody', {}, ...items.map((x) => h('tr', {},
       h('td', {}, h('span', { class: 'lg-key', style: `background:${x.color}` }), ' ', x.name),
       h('td', { class: 'num', text: num(x.value, x.value >= 100 ? 0 : 1) }),
       h('td', { class: 'num', text: pct(x.value / total) })))),
-  ));
+  )));
   if (by === 'weekpart' && days >= 7) {
     const perDay = splitPerDay(d.combined);
     if (perDay) box.append(h('p', { class: 'hint', text: `Pro Tag: Werktag ${kwh(perDay.weekday)}, Wochenendtag ${kwh(perDay.weekend)}. Werktage sind häufiger, darum ist ihr Anteil größer.` }));
@@ -3944,6 +3945,7 @@ function bindDashboard() {
   onBack(() => closeSheet() || closeNav() || (state.page !== 'usage' && !$('dash').hidden ? (goto(state.page === 'pv' ? 'savings' : 'usage'), true) : false));
   listenForDrops();
   onResume(() => {
+    if (applyTextSize({ ios: isIOS })) applyTheme(); // Schriftgröße in den Einstellungen des Geräts geändert
     if (state.view && Date.now() - state.view.loadedAt.getTime() > 20 * 60000) { refresh(); loadReadings(); syncAuto(); }
   });
   window.matchMedia('(min-width: 1024px) and (min-height: 560px)').addEventListener?.('change', () => closeNav());
@@ -3951,6 +3953,7 @@ function bindDashboard() {
 
 /* ================================================================ Start */
 async function boot() {
+  applyTextSize({ ios: isIOS });
   applyTheme();
   applyMode();
   fillIcons();

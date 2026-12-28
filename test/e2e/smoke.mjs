@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { GRID_BY_AREA, LEVIES, VAT } from '../../src/netzdaten.js';
 import { num } from '../../src/format.js';
+import { PAGES, loaded, lookAtPage } from '../alte-geraete/seiten.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const www = resolve(root, 'www');
@@ -2152,6 +2153,32 @@ await scenario('Portal erkunden: Mitschreiber im echten Browser, Bericht ohne In
     await page.evaluate(() => [...document.querySelectorAll('#sheetBody .btn')].find((b) => /Verwerfen/.test(b.textContent)).click());
     await sleep(400);
     await page.evaluate((v) => { if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); }, saved);
+    return problems;
+  },
+});
+
+await scenario('Große Schrift am Gerät: nichts steht über den Rand, Diagramme wachsen mit', {
+  query: '&period=month',
+  checks: async () => {
+    const problems = [];
+    for (const [size, width] of [[1.3, 360], [2, 390]]) {
+      const page = await browser.newPage();
+      page.on('pageerror', (e) => problems.push(`${size}: ${e.message}`));
+      await page.evaluateOnNewDocument((z) => { window.__nbTextScale = z; window.__nbReportEndpoint = ''; }, size);
+      await page.emulateTimezone('Europe/Vienna');
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.setViewport({ width, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      for (const id of ['', ...PAGES]) {
+        await page.goto(`${base}${id ? `?demo=1&sel=all&page=${id}` : ''}`, { waitUntil: 'networkidle0' });
+        await sleep(500);
+        await page.waitForFunction(`(${loaded.toString()})()`, { timeout: 15000 }).catch(() => {});
+        const seen = await page.evaluate(() => [getComputedStyle(document.querySelector('.bm-roll')).fontSize, document.documentElement.hasAttribute('data-big'), parseFloat(getComputedStyle(document.body).fontSize)]);
+        if (!seen[1] || Math.abs(seen[2] - 16 * size) > 0.2) problems.push(`${size} ${id || 'Start'}: Schrift ${seen[2]} px statt ${16 * size}`);
+        for (const x of await page.evaluate(`(${lookAtPage.toString()})()`)) problems.push(`${size * 100} % ${id || 'Start'}: ${x}`);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/gross-${size}-${id || 'start'}.png`, fullPage: true });
+      }
+      await page.close();
+    }
     return problems;
   },
 });

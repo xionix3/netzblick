@@ -44,15 +44,16 @@ async function open(name, url, steps = async () => {}) {
   await context.close();
 }
 
+const tap = (page, css, text) => page.evaluate(([c, t]) => { [...document.querySelectorAll(c)].find((x) => x.textContent.includes(t)).click(); }, [css, text]);
 await open('Start', '');
 for (const id of PAGES) await open(id, `?demo=1&sel=all&page=${id}`);
 await open('Import', '', async (page) => {
   await page.waitForSelector('#opPick:not([hidden]) .op', { timeout: 8000 });
-  await page.click('#opList .op:has-text("Wiener Netze")');
+  await tap(page, '#opList .op', 'Wiener Netze');
   await page.waitForSelector('#impBox:not([hidden])', { timeout: 5000 });
   await page.setInputFiles('#impFile', [{ name: 'Verbrauch.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) }, { name: 'Verbrauch.xlsx', mimeType: 'application/octet-stream', buffer: XLSX }]);
   await page.waitForSelector('.mode-card', { timeout: 15000 });
-  await page.click('.mode-card:has-text("Ausführlich")');
+  await tap(page, '.mode-card', 'Ausführlich');
   await wait(1200);
   const text = await page.evaluate(() => document.body.innerText);
   if (!/kWh/.test(text)) throw new Error('nach dem Import sind keine Werte zu sehen');

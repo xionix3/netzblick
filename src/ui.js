@@ -4,10 +4,10 @@ import { num } from './format.js';
 
 export const $ = (id) => document.getElementById(id);
 
-/** Element bauen. Texte immer über text/Kinder (kein innerHTML für fremde Inhalte). */
-/** Was zusammengehört, bricht nicht um: „60 %“, „07:00 Uhr“, „10 kW“ und verkürzte Nummern wie „AT0090…00012345“ */
-export const glue = (s) => String(s).replace(/(\d) (?=(?:[kM]?Wh|kWp?|W|ct|€|%|Uhr)(?![\wäöüß]))/g, '$1\u00a0').replace(/…(?=\d)/g, '…\u2060');
+/** Was zusammengehört, bricht nicht um: „60 %“, „07:00 Uhr“, „10 kW“, „E-Control“ und verkürzte Nummern wie „AT0090…00012345“ */
+export const glue = (s) => String(s).replace(/(\d) (?=(?:[kM]?Wh|kWp?|W|ct|€|%|Uhr)(?![\wäöüß]))/g, '$1\u00a0').replace(/…(?=\d)|\bE-(?=[A-Z])/g, '$&\u2060');
 
+/** Element bauen. Texte immer über text/Kinder (kein innerHTML für fremde Inhalte). */
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

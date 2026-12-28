@@ -5,6 +5,7 @@ import { GridComponent, TooltipComponent, VisualMapComponent, CalendarComponent,
 import { CanvasRenderer } from 'echarts/renderers';
 import { num, time, dateLong, dateShort, dateNum, WEEKDAYS_SHORT, MONTHS_SHORT, MONTHS_LONG, isoDate } from './format.js';
 import { STATUS_LABEL } from './model.js';
+import { textScale } from './schrift.js';
 
 echarts.use([BarChart, LineChart, HeatmapChart, PieChart, GridComponent, TooltipComponent, VisualMapComponent, CalendarComponent, MarkPointComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
 
@@ -176,17 +177,19 @@ function baseTooltip(T, extra = {}) {
     borderColor: T.line,
     borderWidth: 1,
     padding: [8, 10],
-    textStyle: { color: T.ink, fontFamily: T.font, fontSize: 13 },
+    textStyle: { color: T.ink, fontFamily: T.font, fontSize: 13 }, // normaler Text, wächst von selbst
     extraCssText: 'box-shadow:0 6px 24px rgba(0,0,0,.14);border-radius:10px;',
     ...extra,
   };
 }
 
+/** Beschriftungen wachsen mit der Schriftgröße des Geräts, bis zum Eineinhalbfachen */
+const px = (n) => Math.round(n * Math.min(1.5, Math.max(1, textScale())));
 const row = (color, value, label, dashed) =>
   `<div class="tt-row"><span class="tt-key${dashed ? ' tt-key--cmp' : ''}" style="background:${color}"></span><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
 
-/** So viele Nachkommastellen, wie die Zahl braucht: 0 · 0,5 · 1 · 1,5 */
-const tick = (x) => num(x, [0, 1, 2].find((d) => Math.abs(x - Number(x.toFixed(d))) < 1e-9) ?? 2);
+/** So viele Nachkommastellen, wie die Zahl braucht: 0 · 0,5 · 1 · 1,5. Mindestens drei Stellen breit, sonst hat die Einheit darüber keinen Platz. */
+const tick = (x) => num(x, [0, 1, 2].find((d) => Math.abs(x - Number(x.toFixed(d))) < 1e-9) ?? 2).padStart(3, '\u2007');
 
 /** Oberes Ende einer Achse auf einem ganzen Schritt. Rechnet wie ECharts, sonst steht oben eine krumme Zahl. */
 export function roundTop(max) {
@@ -206,12 +209,12 @@ function yAxis(T, unit) {
     name: unit,
     nameLocation: 'end',
     nameGap: 10,
-    nameTextStyle: { color: T.muted, fontFamily: T.font, fontSize: 11, align: 'left', padding: [0, 0, 0, -28] },
+    nameTextStyle: { color: T.muted, fontFamily: T.font, fontSize: px(11), align: 'left', padding: [0, 0, 0, px(-28)] },
     splitNumber: 4,
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: T.line, width: 1 } },
-    axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, formatter: tick },
+    axisLabel: { color: T.muted, fontFamily: T.font, fontSize: px(11), formatter: tick },
   };
 }
 
@@ -375,7 +378,7 @@ export function mainOption(T, cfg) {
     animationDuration: 450,
     animationEasing: 'cubicOut',
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 10, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 10, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: continuous
         ? { type: 'line', lineStyle: { color: T.axis, width: 1 }, snap: true }
@@ -406,7 +409,7 @@ export function mainOption(T, cfg) {
       boundaryGap: !continuous,
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
-      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true, ...axisLabelFor(bucket, axis, cfg.days) },
+      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true, ...axisLabelFor(bucket, axis, cfg.days) },
     },
     yAxis: yAxis(T, unit),
     series: out,
@@ -451,7 +454,7 @@ export function powerOption(T, cfg) {
         symbol: 'circle',
         symbolSize: 9,
         itemStyle: { color: s.color, borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 12, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} kW` },
+        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: px(12), fontWeight: 600, formatter: (p) => `${num(p.value, 1)} kW` },
         data: si !== top ? [] : [months ? { type: 'max' } : extremeMark('max', s.data.map((p) => p.v))],
         animation: false,
       },
@@ -489,7 +492,7 @@ export function powerOption(T, cfg) {
       symbol: 'none',
       animation: false,
       lineStyle: { color: T.ink2, width: 1.5, type: [6, 4] },
-      label: { show: true, position: left ? 'insideStartTop' : 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: `${num(limit, 0)} kW` },
+      label: { show: true, position: left ? 'insideStartTop' : 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: px(11), fontWeight: 600, formatter: `${num(limit, 0)} kW` },
       data: [{ yAxis: limit }],
     };
   }
@@ -499,7 +502,7 @@ export function powerOption(T, cfg) {
     animationDuration: 450,
     animationEasing: 'cubicOut',
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 16, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 16, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: months
         ? { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } }
@@ -522,7 +525,7 @@ export function powerOption(T, cfg) {
       boundaryGap: months,
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
-      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true, ...axisLabelFor(months ? 'month' : 'quarter', axis, cfg.days) },
+      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true, ...axisLabelFor(months ? 'month' : 'quarter', axis, cfg.days) },
     },
     yAxis: y,
     series: out,
@@ -547,7 +550,7 @@ export function spotOption(T, cfg) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 12, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 12, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'line', lineStyle: { color: T.axis, width: 1 } },
       formatter: (params) => {
@@ -565,7 +568,7 @@ export function spotOption(T, cfg) {
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
       axisLabel: {
-        color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true,
+        color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true,
         interval: (i) => { const d = axis[i]; return !!d && d.getMinutes() === 0 && d.getHours() % 6 === 0; },
         formatter: (_, i) => { const d = axis[i]; return d.getHours() === 0 ? dayName(d) : `${d.getHours()} Uhr`; },
       },
@@ -582,14 +585,14 @@ export function spotOption(T, cfg) {
       markPoint: {
         symbol: 'circle', symbolSize: 8,
         itemStyle: { color: T.s[0], borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
+        label: { show: true, position: 'top', distance: 6, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: px(11), fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
         data: ['min', 'max'].map((t) => extremeMark(t, pts.map((p) => p.v))),
         animation: false,
       },
       markLine: nowIdx >= 0 ? {
         silent: true, symbol: 'none', animation: false,
         lineStyle: { color: T.ink2, width: 1.5, type: [4, 3] },
-        label: { show: true, position: 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' },
+        label: { show: true, position: 'insideEndTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: px(11), fontWeight: 600, formatter: 'Jetzt' },
         data: [{ xAxis: nowIdx }],
       } : undefined,
     }],
@@ -615,7 +618,7 @@ export function spotDayOption(T, cfg) {
   return {
     animationDuration: 350,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 12, top: 32, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 12, top: px(32), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.45 } },
       formatter: (params) => {
@@ -640,7 +643,7 @@ export function spotDayOption(T, cfg) {
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
       axisLabel: {
-        color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true,
+        color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true,
         interval: (i) => { const d = axis[i]; return !!d && d.getMinutes() === 0 && d.getHours() % 3 === 0; },
         formatter: (_, i) => `${axis[i].getHours()} Uhr`,
       },
@@ -655,15 +658,15 @@ export function spotDayOption(T, cfg) {
       markPoint: {
         symbol: 'circle', symbolSize: 7,
         itemStyle: { color: T.ink, borderColor: T.surface, borderWidth: 2 },
-        label: { show: true, position: 'top', distance: 5, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
+        label: { show: true, position: 'top', distance: 5, color: T.ink, ...halo(T), fontFamily: T.font, fontSize: px(11), fontWeight: 600, formatter: (p) => `${num(p.value, 1)} ct` },
         data: ['min', 'max'].map((t) => extremeMark(t, pts.map((p) => p.v), { valueDim: 'y' })),
         animation: false,
       },
       markLine: {
         silent: true, symbol: 'none', animation: false,
         data: [
-          { yAxis: scale.mid, lineStyle: { color: T.ink2, width: 1, type: [2, 3] }, label: { show: true, position: 'insideStartTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: 11, formatter: `Ø ${num(scale.mid, 1)}` } },
-          ...(nowIdx >= 0 ? [{ xAxis: nowIdx, lineStyle: { color: T.ink, width: 1.5, type: [4, 3] }, label: { show: true, position: 'insideEndTop', color: T.ink, ...halo(T), fontFamily: T.font, fontSize: 11, fontWeight: 600, formatter: 'Jetzt' } }] : []),
+          { yAxis: scale.mid, lineStyle: { color: T.ink2, width: 1, type: [2, 3] }, label: { show: true, position: 'insideStartTop', color: T.ink2, ...halo(T), fontFamily: T.font, fontSize: px(11), formatter: `Ø ${num(scale.mid, 1)}` } },
+          ...(nowIdx >= 0 ? [{ xAxis: nowIdx, lineStyle: { color: T.ink, width: 1.5, type: [4, 3] }, label: { show: true, position: 'insideEndTop', color: T.ink, ...halo(T), fontFamily: T.font, fontSize: px(11), fontWeight: 600, formatter: 'Jetzt' } }] : []),
         ],
       },
     }],
@@ -706,7 +709,7 @@ export function spotCarpetOption(T, cfg) {
       axisTick: { show: false },
       splitArea: { show: false },
       axisLabel: {
-        color: T.muted, fontSize: 11, hideOverlap: true,
+        color: T.muted, fontSize: px(11), hideOverlap: true,
         interval: (i) => labelDay(i),
         formatter: (_, i) => {
           const d = days[i];
@@ -722,7 +725,7 @@ export function spotCarpetOption(T, cfg) {
       data: Array.from({ length: 24 }, (_, h) => h),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: T.muted, fontSize: 11, interval: 0, formatter: (h) => (Number(h) % 6 === 0 ? `${h} Uhr` : '') },
+      axisLabel: { color: T.muted, fontSize: px(11), interval: 0, formatter: (h) => (Number(h) % 6 === 0 ? `${h} Uhr` : '') },
     },
     visualMap: { show: false, min: scale.lo, max: scale.hi, dimension: 2, inRange: { color: T.div }, calculable: false },
     series: [{
@@ -745,7 +748,7 @@ export function spotProfileOption(T, cfg) {
   return {
     animationDuration: 350,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 14, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 14, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'line', lineStyle: { color: T.axis, width: 1 } },
       formatter: (params) => {
@@ -758,7 +761,7 @@ export function spotProfileOption(T, cfg) {
     xAxis: {
       type: 'category', data: axis, boundaryGap: false,
       axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false },
-      axisLabel: { color: T.muted, fontSize: 11, interval: (i) => i % 6 === 0, formatter: (h) => `${h} Uhr` },
+      axisLabel: { color: T.muted, fontSize: px(11), interval: (i) => i % 6 === 0, formatter: (h) => `${h} Uhr` },
     },
     yAxis: yAxis(T, 'ct/kWh'),
     series: s.map((x) => ({
@@ -779,7 +782,7 @@ export function zonesOption(T, cfg) {
   return {
     animationDuration: 350,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 62, top: 6, bottom: 6, containLabel: true },
+    grid: { left: 6, right: px(62), top: 6, bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.45 } },
       formatter: (params) => {
@@ -798,7 +801,7 @@ export function zonesOption(T, cfg) {
       type: 'category', inverse: true,
       data: rows.map((r) => r.name),
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: T.ink2, fontFamily: T.font, fontSize: 13, fontWeight: 500 },
+      axisLabel: { color: T.ink2, fontFamily: T.font, fontSize: px(13), fontWeight: 500 },
     },
     series: [{
       type: 'bar',
@@ -808,7 +811,7 @@ export function zonesOption(T, cfg) {
         itemStyle: { color: r.home ? T.s[0] : T.compare, borderRadius: r.avg < 0 ? [4, 0, 0, 4] : [0, 4, 4, 0] },
         label: { fontWeight: r.home ? 700 : 500 },
       })),
-      label: { show: true, position: 'right', distance: 6, color: T.ink, fontFamily: T.font, fontSize: 12, formatter: (p) => `${num(p.value, 2)} ct` },
+      label: { show: true, position: 'right', distance: 6, color: T.ink, fontFamily: T.font, fontSize: px(12), formatter: (p) => `${num(p.value, 2)} ct` },
       emphasis: { itemStyle: { opacity: 0.85 } },
     }],
   };
@@ -826,7 +829,7 @@ export function costMonthsOption(T, cfg) {
     animationDuration: 450,
     animationEasing: 'cubicOut',
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 10, top: 26, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 10, top: px(26), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } },
       formatter: (params) => {
@@ -843,7 +846,7 @@ export function costMonthsOption(T, cfg) {
       data: axis.map((d) => d.getTime()),
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
-      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true, ...axisLabelFor('month', axis, 400) },
+      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true, ...axisLabelFor('month', axis, 400) },
     },
     yAxis: yAxis(T, '€'),
     series: parts.map((p, k) => ({
@@ -882,7 +885,7 @@ export function donutOption(T, items, { unit = 'kWh' } = {}) {
       padAngle: 1.2,
       itemStyle: { borderColor: T.surface, borderWidth: 2, borderRadius: 4 },
       label: {
-        show: true, position: 'outside', color: T.ink2, fontFamily: T.font, fontSize: 12, fontWeight: 600,
+        show: true, position: 'outside', color: T.ink2, fontFamily: T.font, fontSize: px(12), fontWeight: 600,
         formatter: (p) => `${num((p.value / total) * 100, 0)} %`,
       },
       labelLine: { show: true, length: 6, length2: 6, lineStyle: { color: T.axis } },
@@ -918,7 +921,7 @@ export function carpetOption(T, cp, filtersHours) {
       axisLine: { show: false },
       axisTick: { show: false },
       splitArea: { show: false },
-      axisLabel: { color: T.muted, fontSize: 11, interval: 0, formatter: (h) => (h % 6 === 0 ? `${h} Uhr` : '') },
+      axisLabel: { color: T.muted, fontSize: px(11), interval: 0, formatter: (h) => (h % 6 === 0 ? `${h} Uhr` : '') },
       position: 'top',
     },
     yAxis: {
@@ -929,7 +932,7 @@ export function carpetOption(T, cp, filtersHours) {
       axisTick: { show: false },
       axisLabel: {
         color: T.muted,
-        fontSize: 11,
+        fontSize: px(11),
         interval: (i) => days.length <= 10 || (days[i].getDay() === 1),
         formatter: (_, i) => (days.length <= 10 ? `${WEEKDAYS_SHORT[(days[i].getDay() + 6) % 7]} ${days[i].getDate()}.` : dateShort(days[i])),
       },
@@ -955,7 +958,7 @@ export function profileOption(T, prof) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 14, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 14, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'line', lineStyle: { color: T.axis, width: 1 } },
       formatter: (params) => {
@@ -969,7 +972,7 @@ export function profileOption(T, prof) {
     xAxis: {
       type: 'category', data: axis, boundaryGap: false,
       axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false },
-      axisLabel: { color: T.muted, fontSize: 11, interval: (i) => i % 24 === 0, formatter: (v) => v },
+      axisLabel: { color: T.muted, fontSize: px(11), interval: (i) => i % 24 === 0, formatter: (v) => v },
     },
     yAxis: yAxis(T, 'kW'),
     series: s.map((x) => ({
@@ -985,7 +988,7 @@ export function weekdayOption(T, avgs) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 10, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 10, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } },
       formatter: (params) => {
@@ -994,12 +997,12 @@ export function weekdayOption(T, avgs) {
           + row(T.s[0], avgs[i] == null ? '–' : `${num(avgs[i])} kWh`, 'im Schnitt pro Tag');
       },
     }),
-    xAxis: { type: 'category', data: WEEKDAYS_SHORT, axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: 11 } },
+    xAxis: { type: 'category', data: WEEKDAYS_SHORT, axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: px(11) } },
     yAxis: yAxis(T, 'kWh'),
     series: [{
       type: 'bar', barMaxWidth: 24,
       itemStyle: { color: T.s[0], borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: 'top', color: T.ink2, fontSize: 11, fontFamily: T.font, formatter: (p) => (p.value === max ? num(p.value) : '') },
+      label: { show: true, position: 'top', color: T.ink2, fontSize: px(11), fontFamily: T.font, formatter: (p) => (p.value === max ? num(p.value) : '') },
       data: avgs,
     }],
   };
@@ -1014,8 +1017,8 @@ export function calendarOption(T, year, days) {
     range, top, left: 34, right: 6, cellSize: ['auto', 13], orient: 'horizontal',
     splitLine: { show: false },
     itemStyle: { color: T.surface, borderColor: T.surface, borderWidth: 2 },
-    dayLabel: { firstDay: 1, nameMap: ['S', 'M', 'D', 'M', 'D', 'F', 'S'], color: T.muted, fontSize: 9, margin: 6 },
-    monthLabel: { nameMap: MONTHS_SHORT, color: T.muted, fontSize: 11, margin: 6 },
+    dayLabel: { firstDay: 1, nameMap: ['S', 'M', 'D', 'M', 'D', 'F', 'S'], color: T.muted, fontSize: px(9), margin: 6 },
+    monthLabel: { nameMap: MONTHS_SHORT, color: T.muted, fontSize: px(11), margin: 6 },
     yearLabel: { show: false },
   });
   return {
@@ -1054,7 +1057,7 @@ export function yearsOption(T, yearsData) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 12, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 12, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'line', lineStyle: { color: T.axis, width: 1 } },
       formatter: (params) => {
@@ -1064,7 +1067,7 @@ export function yearsOption(T, yearsData) {
         return html;
       },
     }),
-    xAxis: { type: 'category', data: MONTHS_SHORT, boundaryGap: false, axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: 11, interval: 2 } },
+    xAxis: { type: 'category', data: MONTHS_SHORT, boundaryGap: false, axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: px(11), interval: 2 } },
     yAxis: yAxis(T, 'kWh'),
     series,
   };
@@ -1076,7 +1079,7 @@ export function billedYearsOption(T, labels, values) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 10, top: 30, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 10, top: px(30), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } },
       formatter: (params) => {
@@ -1089,13 +1092,13 @@ export function billedYearsOption(T, labels, values) {
     }),
     xAxis: {
       type: 'category', data: labels.map((l) => (l.match(/\d{4}/g) || [l]).slice(-1)[0]),
-      axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: 11 },
+      axisLine: { lineStyle: { color: T.axis } }, axisTick: { show: false }, axisLabel: { color: T.muted, fontSize: px(11) },
     },
     yAxis: yAxis(T, 'kWh'),
     series: [{
       type: 'bar', barMaxWidth: 28,
       data: values.map((v, i) => ({ value: v, itemStyle: { color: T.s[0], opacity: i === last ? 1 : 0.55, borderRadius: [4, 4, 0, 0] } })),
-      label: { show: true, position: 'top', color: T.ink2, fontSize: 11, fontFamily: T.font, formatter: (p) => (p.dataIndex === last ? num(p.value) : '') },
+      label: { show: true, position: 'top', color: T.ink2, fontSize: px(11), fontFamily: T.font, formatter: (p) => (p.dataIndex === last ? num(p.value) : '') },
     }],
   };
 }
@@ -1110,7 +1113,7 @@ export function monthBarsOption(T, cfg) {
   return {
     animationDuration: 400,
     textStyle: { fontFamily: T.font },
-    grid: { left: 6, right: 10, top: 26, bottom: 6, containLabel: true },
+    grid: { left: 6, right: 10, top: px(26), bottom: 6, containLabel: true },
     tooltip: baseTooltip(T, {
       axisPointer: { type: 'shadow', shadowStyle: { color: T.line, opacity: 0.5 } },
       formatter: (params) => {
@@ -1125,7 +1128,7 @@ export function monthBarsOption(T, cfg) {
       data: axis.map((d) => d.getTime()),
       axisLine: { lineStyle: { color: T.axis } },
       axisTick: { show: false },
-      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, hideOverlap: true, ...axisLabelFor('month', axis, 400) },
+      axisLabel: { color: T.muted, fontFamily: T.font, fontSize: px(11), hideOverlap: true, ...axisLabelFor('month', axis, 400) },
     },
     yAxis: yAxis(T, unit),
     series: series.map((s) => (s.type === 'line'

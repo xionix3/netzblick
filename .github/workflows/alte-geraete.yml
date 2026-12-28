@@ -1,5 +1,6 @@
-# Läuft Netzblick auch auf alten Geräten? Alle Seiten in einem WebKit wie in iOS 15 und macOS 11, in einem alten Chromium und
-# in der echten App unter Android 11 mit der Web-Ansicht 83, die dort nie aktualisiert wurde.
+# Läuft Netzblick auch auf alten Geräten und mit großer Schrift? Alle Seiten in einem WebKit wie in iOS 15 und macOS 11, in
+# einem alten Chromium, in der echten App unter Android 11 mit der Web-Ansicht 83, die dort nie aktualisiert wurde, und in der
+# echten App am iPhone. In den beiden Apps auch mit großer Schrift in den Einstellungen des Geräts.
 name: Alte Geräte
 
 on:
@@ -134,5 +135,50 @@ jobs:
         run: |
           ls /tmp/bilder/*.png > /dev/null 2>&1 || exit 0
           (sudo apt-get update && sudo apt-get install -y imagemagick) > /dev/null 2>&1
-          montage /tmp/bilder/*.png -tile 6x -geometry 300x+4+4 -quality 60 /tmp/klein.jpg
+          montage /tmp/bilder/*.png -tile 5x -geometry 300x+4+4 -quality 60 /tmp/klein.jpg
           echo "BILD-ANFANG"; base64 -w 160 /tmp/klein.jpg; echo "BILD-ENDE"
+
+  iphone:
+    name: iPhone, normale und große Schrift
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Neuestes Xcode wählen
+        run: |
+          X="$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - run: npm ci
+      - name: App für den Simulator bauen
+        run: |
+          npm run build
+          node test/alte-geraete/iphone.mjs vorbereiten www
+          npx cap sync ios
+          xcodebuild \
+            -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error: ' "$RUNNER_TEMP/build.log" | head -n 40; tail -n 40 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Prüfen im Simulator
+        env:
+          BILDER: ${{ runner.temp }}/bilder
+        run: |
+          mkdir -p "$BILDER"
+          ID="$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const d=Object.entries(JSON.parse(s).devices).filter(([k])=>/iOS/.test(k)).sort().reverse().flatMap(([,v])=>v).find((x)=>/iPhone/.test(x.name));console.log(d.udid)})')"
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          node test/alte-geraete/iphone.mjs "$ID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+      - name: Bilder klein ins Protokoll
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bilder" || exit 0
+          for f in *.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out klein.jpg > /dev/null
+            echo "BILD-ANFANG $f"; base64 -b 160 -i klein.jpg; echo "BILD-ENDE"
+          done

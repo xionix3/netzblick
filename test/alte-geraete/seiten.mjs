@@ -23,6 +23,15 @@ export function lookAtPage() {
   if (text.length < 150) bad.push('fast leer: ' + text.slice(0, 80));
   var over = document.documentElement.scrollWidth - window.innerWidth;
   if (over > 1) bad.push(over + ' px breiter als der Bildschirm');
+  // steht etwas über den Rand, das sich nicht zur Seite schieben lässt?
+  var W = document.documentElement.clientWidth, cut = [];
+  Array.prototype.forEach.call(document.querySelectorAll('button, a, h1, h2, h3, p, b, small, span, td, th, label, li, input, select, dt, dd'), function (e) {
+    var k = e.getBoundingClientRect();
+    if (k.right <= W + 1 || k.width < 2 || k.height < 2 || cut.length > 3 || e.closest('[hidden], [inert], .nav, .sheet, .toast, .strip, .sr-only') || getComputedStyle(e).visibility === 'hidden') return;
+    for (var p = e.parentElement; p && p !== body; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX) && p.id !== 'login') return;
+    cut.push(e.tagName.toLowerCase() + ' „' + (e.innerText || '').replace(/\s+/g, ' ').slice(0, 40) + '“ um ' + Math.round(k.right - W) + ' px');
+  });
+  if (cut.length) bad.push('über den Rand: ' + cut.join(', '));
   // Diagramme: jede Zeichenfläche, die zu sehen ist, muss auch etwas zeigen
   Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
     if (!c.width || !c.height || !c.offsetParent) return;

@@ -274,9 +274,9 @@ export function renderSpotPage(body, ctx) {
     });
     const anyWin = windows(list, 1).cheap;
     winBox.append(anyWin
-      ? h('table', { class: 'tbl tbl--win' },
+      ? h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl tbl--win' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Dauer' }), h('th', { scope: 'col' }, h('span', { class: 'lg-key', style: `background:${charts.tokens().divBar[0]}` }), ' Am günstigsten'), h('th', { scope: 'col' }, h('span', { class: 'lg-key', style: `background:${charts.tokens().divBar[2]}` }), ' Am teuersten'))),
-        h('tbody', {}, ...rows))
+        h('tbody', {}, ...rows)))
       : h('p', { class: 'empty', text: 'Heute bleibt keine ganze Stunde mehr. Schau dir morgen an.' }));
     if (!anyWin && hasDay(tomorrow)) winBox.append(h('button', { class: 'btn btn--small', type: 'button', onclick: () => go(tomorrow) }, 'Preise für morgen'));
   }
@@ -294,9 +294,9 @@ export function renderSpotPage(body, ctx) {
     const foot = h('p', { class: 'note', text: 'Börsenpreise ohne Steuern, Netzkosten und Aufschläge. Die Slowakei fehlt, weil ihre Preise nicht frei weitergegeben werden dürfen.' });
     const tbody = h('tbody');
     const table = h('details', { class: 'peak-details zone-table', hidden: true }, h('summary', {}, 'Als Tabelle'),
-      h('table', { class: 'tbl' },
+      h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Land' }), h('th', { scope: 'col', class: 'num', text: 'Ø' }), h('th', { scope: 'col', class: 'num', text: 'günstigste' }), h('th', { scope: 'col', class: 'num', text: 'teuerste' }))),
-        tbody));
+        tbody)));
     zoneBox.append(summary, chart, status, table, foot);
     const rows = [];
     const failed = [];

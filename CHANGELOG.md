@@ -12,6 +12,7 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Datei-Import am Computer: Datei ins Fenster ziehen.** Das geht beim ersten Import genauso wie später für neue Werte.
 - **Datei-Import: sehen, was erkannt wurde.** Nach dem Import und in den Einstellungen steht je Zähler, ob es Verbrauch oder Einspeisung ist, in welchem Raster und für welchen Zeitraum. Stimmt die Richtung nicht, lässt sie sich dort umstellen.
 - **Datei-Import: Erinnerung an neue Werte.** Sind die importierten Werte älter als zwei Wochen, sagt das der Ratgeber auf der Startseite. Von dort und aus der Fußzeile geht es mit einem Tipp zu den neuen.
+- **Große Schrift.** Wer am Gerät eine größere Schrift eingestellt hat, bekommt sie jetzt überall, bis zum Doppelten. Am iPhone übernimmt Netzblick die Einstellung erstmals, und auf allen Geräten wachsen die Beschriftungen in den Diagrammen mit. Nichts steht mehr über den Rand oder wird abgeschnitten.
 - **Einspeisung mit eigenen Kennzahlen.** Die Startseite zeigt für die PV-Anlage den besten Tag und den Anteil der Mittagsstunden, statt Grundlast und Nachtverbrauch.
 - **Ersatz, wenn die Börsenpreise ausfallen.** Antwortet Energy-Charts nicht, holt Netzblick dieselben Preise direkt bei SMARD.de, der Plattform der deutschen Bundesnetzagentur: für Österreich und die Nachbarländer, auch rückwirkend für die Kosten mit dynamischem Tarif. Unten auf der Seite „Börsenpreis“ steht, woher die Preise gerade kommen.
 
@@ -21,10 +22,12 @@ Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Vergleiche nur über Tage, für die es beide Werte gibt.** Beginnen die Werte mitten im Vorjahr, hieß es bisher „viel mehr als im Vorjahr“. Jetzt zählen nur gemeinsame Tage, und ihre Zahl steht dabei.
 - **Hochrechnung fürs Jahr.** Gibt es Werte vom Vorjahr, verteilt Netzblick den Verbrauch nach dessen Verlauf auf die Monate. Ohne sie rechnet es erst ab 90 Tagen hoch.
 - **Aus wenigen Tagen wird nichts auf ein Jahr hochgerechnet.** Ratgeber und Geist vergleichen Tarife erst ab vier Wochen mit Werten und nennen eine Grundlast erst ab einer Woche.
+- **Besser lesbar am Handy.** Die Tabelle der Werte braucht je Tag nur noch eine Zeile, auch mit mehreren Zählern. Zahl und Einheit stehen immer in derselben Zeile, und an den Achsen der Diagramme stehen glatte Zahlen.
 - Schickt man den Aufbau einer nicht gelesenen Datei, bleibt auch der selbst gewählte Name des Zählers draußen.
 - Sind beide Dienste nicht erreichbar oder ist das Gerät offline, steht das verständlich da, mit dem Knopf „Erneut versuchen“. Bisher hieß es beim zweiten Öffnen, für diesen Tag gebe es keine Börsenpreise.
 
 ### Behoben
+- **Netzblick startet auch auf älteren iPhones und Macs.** Mit iOS 15 bis 16.3 und auf Macs mit einem älteren System als macOS 13.3 blieb nur das Logo stehen. Auf Android-Geräten mit sehr alter Web-Ansicht gingen die Auswahl des Netzbetreibers und die Einstellungen nicht auf. Ab jetzt prüft jede Änderung auch alte Geräte.
 - **Datei-Import: falsch gelesene Dateien.** Wer Werte von TINETZ, Stromnetz Graz oder den Innsbrucker Kommunalbetrieben importiert hat, sollte den Import beenden und die Dateien noch einmal einlesen. Netzblick weist beim Öffnen darauf hin.
   - TINETZ: Standen die Tageswerte links, landeten sie als Viertelstundenwerte in der App und die echten Viertelstunden fehlten.
   - Stromnetz Graz: Alle Werte lagen um 15 Minuten zu spät, und Viertelstunden ohne Verbrauch fehlten.

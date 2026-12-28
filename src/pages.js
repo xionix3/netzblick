@@ -17,7 +17,7 @@ import { reminderIcs, reminderTime } from './reminder.js';
 import { openCatalogPicker } from './tariffpicker.js';
 import { formValues } from './catalog.js';
 import { makePeriod, addDays, startOfDay, daysBetween } from './time.js';
-import { num, kwh, kw, euro, pct, dateNum, dateLong, time, MONTHS_LONG, MONTHS_SHORT } from './format.js';
+import { num, kwh, kw, euro, pct, dateNum, dateLong, dateShort, time, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
 import * as charts from './charts.js';
 import { secure, saveSettings, scheduleReminder, cancelReminder, reminderPending, shareFile, openExternal, isNative, isDesktop, isIOS } from './platform.js';
@@ -1497,9 +1497,9 @@ function renderPeaks(box, data, { from, thisMonth, limit, lp, gross }) {
       kpiTile('Dieser Monat bisher', cur && cur.kw != null ? kw(cur.kw) : '–', cur && cur.t ? `${dateNum(cur.t)}, ${time(cur.t)} Uhr` : MONTHS_LONG[thisMonth.getMonth()]),
       kpiTile(`Leistungspreis ab ${POWER_TARIFF.fromShort}`, x.interruptible ? 'keiner' : yearLp == null ? '–' : `${euro(gross(yearLp.total))}`, x.interruptible ? 'unterbrechbarer Zählpunkt' : 'im Jahr mit diesen Spitzen'));
     const rows = [...x.peaks].reverse().map((p) => h('tr', { class: p.kw != null && p.kw > limit ? 'is-over' : '' },
-      h('td', { text: monthYear(p.start) }),
+      h('td', { text: `${MONTHS_SHORT[p.start.getMonth()]} ${p.start.getFullYear()}` }),
       h('td', { class: 'num' }, p.kw != null && p.kw > limit ? h('span', { class: 'over-mark', title: `über ${limit} kW`, 'aria-label': `über ${limit} kW` }, '▲ ') : null, p.kw == null ? '–' : kw(p.kw)),
-      h('td', { text: p.t ? `${dateNum(p.t)}, ${time(p.t)}` : '' }),
+      h('td', { text: p.t ? `${dateShort(p.t)}, ${time(p.t)} Uhr` : '' }),
       h('td', { class: 'num', text: x.interruptible || p.kw == null ? '–' : euro(gross(powerCharge(p.kw, lp))) })));
     cards.append(h('div', { class: 'peak-card' },
       data.length > 1 ? h('h3', { class: 'peak-card-title' }, h('span', { class: 'lg-key', style: `background:${x.color}` }), x.name, x.interruptible ? h('small', { text: ' unterbrechbar' }) : null) : null,
