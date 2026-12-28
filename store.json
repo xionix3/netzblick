@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-28T13:38:18.687Z",
+ "updated": "2026-12-28T16:26:08.347Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -113,7 +113,7 @@
    "name": "Kelag",
    "web": "https://www.kelag.at",
    "areas": null,
-   "lastOk": "2026-12-22"
+   "lastOk": "2026-12-28"
   },
   "naturkraft": {
    "id": "naturkraft",
@@ -197,7 +197,7 @@
     "linz",
     "ooe"
    ],
-   "lastOk": "2026-12-23"
+   "lastOk": "2026-12-28"
   },
   "maxenergy": {
    "id": "maxenergy",
@@ -1863,7 +1863,7 @@
      "bindung": 12,
      "seen": [
       "2026-01-24",
-      "2026-12-22"
+      "2026-12-28"
      ],
      "validFrom": "2025-10-01",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1872,7 +1872,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-22"
+   "lastObs": "2026-12-28"
   },
   "kelag/strom-energiezukunft": {
    "id": "kelag/strom-energiezukunft",
@@ -1886,7 +1886,7 @@
      "bindung": 12,
      "seen": [
       "2026-01-24",
-      "2026-12-22"
+      "2026-12-28"
      ],
      "validFrom": "2025-10-01",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1896,7 +1896,7 @@
    ],
    "eco": true,
    "note": "nur mit Wärmepumpe oder E-Auto; ab 3.501 kWh 11,40 ct",
-   "lastObs": "2026-12-22"
+   "lastObs": "2026-12-28"
   },
   "kelag/strom-pro": {
    "id": "kelag/strom-pro",
@@ -1911,7 +1911,7 @@
      "interval": 15,
      "seen": [
       "2026-01-24",
-      "2026-12-22"
+      "2026-12-28"
      ],
      "validFrom": "2025-02-20",
      "src": "https://www.kelag.at/privatkunden/strom.htm",
@@ -1920,7 +1920,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-22"
+   "lastObs": "2026-12-28"
   },
   "naturkraft/oekostrom-garant": {
    "id": "naturkraft/oekostrom-garant",
@@ -3215,14 +3215,14 @@
      "gp": 4.69,
      "seen": [
       "2024-05-16",
-      "2026-12-23"
+      "2026-12-28"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2024-05-16",
      "to": null
     }
    ],
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-28"
   },
   "linzag/mein-strom-stabil": {
    "id": "linzag/mein-strom-stabil",
@@ -3248,7 +3248,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-09",
-      "2026-12-23"
+      "2026-12-28"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2026-12-09",
@@ -3256,7 +3256,7 @@
     }
    ],
    "note": "12 Monate Preisgarantie",
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-28"
   },
   "linzag/mein-smartstrom-spot": {
    "id": "linzag/mein-smartstrom-spot",
@@ -3271,14 +3271,14 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-23"
+      "2026-12-28"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2026-12-02",
      "to": null
     }
    ],
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-28"
   },
   "linzag/mein-naturstrom-regional": {
    "id": "linzag/mein-naturstrom-regional",
@@ -3291,7 +3291,7 @@
      "gp": 5.2167,
      "seen": [
       "2024-05-16",
-      "2026-12-23"
+      "2026-12-28"
      ],
      "src": "https://www.linzag.at/portal/de/privatkunden/zuhause/strom/stromtarife",
      "from": "2024-05-16",
@@ -3299,7 +3299,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-23"
+   "lastObs": "2026-12-28"
   },
   "maxenergy/max-heroes": {
    "id": "maxenergy/max-heroes",

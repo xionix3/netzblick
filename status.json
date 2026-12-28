@@ -1,7 +1,7 @@
 {
  "date": "2026-12-28",
- "ok": 61,
- "failed": 2,
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -128,10 +128,6 @@
    "tariffs": 3,
    "problems": []
   },
-  "kelag": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
-  },
   "kittelmuehle": {
    "ok": true,
    "tariffs": 2,
@@ -146,10 +142,6 @@
    "ok": true,
    "tariffs": 1,
    "problems": []
-  },
-  "linzag": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "m4energy": {
    "ok": true,
@@ -315,6 +307,18 @@
    "ok": true,
    "tariffs": 3,
    "problems": []
+  },
+  "kelag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": [],
+   "via": "heim"
+  },
+  "linzag": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": [],
+   "via": "heim"
   }
  },
  "feedin": {
