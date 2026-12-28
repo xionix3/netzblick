@@ -5,18 +5,21 @@ import { num } from './format.js';
 export const $ = (id) => document.getElementById(id);
 
 /** Element bauen. Texte immer über text/Kinder (kein innerHTML für fremde Inhalte). */
+/** Zahl und Einheit bleiben beim Umbruch zusammen: „60 %“, „07:00 Uhr“, „10 kW“ */
+export const glue = (s) => String(s).replace(/(\d) (?=(?:[kM]?Wh|kWp?|W|ct|€|%|Uhr)(?![\wäöüß]))/g, '$1\u00a0');
+
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
+    else if (k === 'text') el.textContent = glue(v);
     else if (k === 'html') el.innerHTML = v; // nur für eigene, statische Icons
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'style') el.setAttribute('style', v);
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(glue(c)));
   return el;
 }
 

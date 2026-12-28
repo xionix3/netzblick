@@ -185,6 +185,21 @@ function baseTooltip(T, extra = {}) {
 const row = (color, value, label, dashed) =>
   `<div class="tt-row"><span class="tt-key${dashed ? ' tt-key--cmp' : ''}" style="background:${color}"></span><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
 
+/** So viele Nachkommastellen, wie die Zahl braucht: 0 · 0,5 · 1 · 1,5 */
+const tick = (x) => num(x, [0, 1, 2].find((d) => Math.abs(x - Number(x.toFixed(d))) < 1e-9) ?? 2);
+
+/** Oberes Ende einer Achse auf einem ganzen Schritt. Rechnet wie ECharts, sonst steht oben eine krumme Zahl. */
+export function roundTop(max) {
+  if (!(max > 0) || !Number.isFinite(max)) return undefined;
+  const nice = (x) => { const e = 10 ** Math.floor(Math.log10(x)), f = x / e; return (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10) * e; };
+  const step = nice(max / 4);
+  for (let k = Math.ceil(max / step), end = k + 8; k < end; k++) {
+    const n = (k * step) / nice((k * step) / 4);
+    if (Math.abs(n - Math.round(n)) < 1e-6) return k * step;
+  }
+  return Math.ceil(max);
+}
+
 function yAxis(T, unit) {
   return {
     type: 'value',
@@ -196,7 +211,7 @@ function yAxis(T, unit) {
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: T.line, width: 1 } },
-    axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, formatter: (x) => num(x, x === 0 || x >= 10 ? 0 : x < 1 ? 2 : 1) },
+    axisLabel: { color: T.muted, fontFamily: T.font, fontSize: 11, formatter: tick },
   };
 }
 
@@ -479,7 +494,7 @@ export function powerOption(T, cfg) {
     };
   }
   const y = yAxis(T, 'kW');
-  if (limit != null) y.max = (v) => Math.ceil(Math.max(v.max, limit) * 1.12);
+  if (limit != null) y.max = (v) => roundTop(Math.max(v.max, limit) * 1.12);
   const option = {
     animationDuration: 450,
     animationEasing: 'cubicOut',

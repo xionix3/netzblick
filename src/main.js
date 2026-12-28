@@ -1,4 +1,5 @@
 // Netzblick – App-Steuerung: Start, Anmeldung, Menü, Verbrauchsansicht
+import './alt.js';
 import { PortalApi, ApiError } from './api.js';
 import { KundenportalApi, extractTokens } from './kundenportal.js';
 import {
@@ -394,7 +395,7 @@ async function fetchFromPortal(o) {
     if (isDesktop) closeSheet();
   }
 }
-const NOTHING_CAME = 'Es ist keine Datei angekommen. Klappt das Herunterladen in diesem Fenster nicht, öffne das Portal im Browser und wähle die Datei hier aus.';
+const NOTHING_CAME = 'Es ist keine Datei angekommen. Klappt die Anmeldung oder das Herunterladen in diesem Fenster nicht, öffne das Portal im Browser und wähle die Datei hier aus.';
 
 /* ---- Am Computer lassen sich Dateien auch ins Fenster ziehen */
 let boxDrop = null, panelDrop = null; // nimmt Dateien an: Importseite vor dem Start, Einstellungen danach
@@ -3347,12 +3348,14 @@ function renderTable(d) {
       : h('p', { class: 'empty', text: 'Für diesen Zeitraum liegen noch keine Werte vor. Das Portal liefert Messwerte meist mit einem Tag Verzögerung.' }));
     return;
   }
-  const label = (t) => (tb === 'hour' ? `${time(t)}–${time(new Date(t.getTime() + 3600000))}` : tb === 'day' ? dateLong(t) : tb === 'month' ? `${MONTHS_LONG[t.getMonth()]} ${t.getFullYear()}` : String(t.getFullYear()));
+  const label = (t) => (tb === 'hour' ? `${time(t)}–${time(new Date(t.getTime() + 3600000))}` : tb === 'day' ? `${WEEKDAYS_SHORT[(t.getDay() + 6) % 7]}, ${t.getDate()}. ${MONTHS_SHORT[t.getMonth()]}` : tb === 'month' ? `${MONTHS_LONG[t.getMonth()]} ${t.getFullYear()}` : String(t.getFullYear()));
   const max = Math.max(...rows.map((r) => r.v));
-  const table = h('table', { class: 'tbl' },
+  // „AT0090…00012345“ darf nach den Punkten umbrechen, sonst drückt die Überschrift das Datum auf drei Zeilen
+  const head = (name) => { const [a, ...rest] = name.split('…'); return rest.length ? [`${a}…`, h('wbr'), rest.join('…')] : [name]; };
+  const table = h('table', { class: 'tbl tbl--values' },
     h('thead', {}, h('tr', {},
       h('th', { scope: 'col', text: tb === 'hour' ? 'Uhrzeit' : 'Zeitraum' }),
-      ...(multi ? per.map((x) => h('th', { scope: 'col', class: 'num' }, h('span', { class: 'lg-key', style: `background:${x.color}` }), ' ', x.name)) : []),
+      ...(multi ? per.map((x) => h('th', { scope: 'col', class: 'num' }, h('span', { class: 'lg-key', style: `background:${x.color}` }), ' ', ...head(x.name))) : []),
       h('th', { scope: 'col', class: 'num', text: multi ? 'Summe kWh' : 'kWh' }))),
     h('tbody', {}, ...rows.map((r) => h('tr', { class: r.v === max ? 'is-max' : '' },
       h('td', {}, label(r.t), r.s !== 'W' && (tb === 'hour' || tb === 'day') ? h('span', { class: 'tag', title: STATUS_LABEL[r.s], text: STATUS_LABEL[r.s] }) : null),

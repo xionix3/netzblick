@@ -18,7 +18,7 @@ if (www) {
   rmSync(www, { recursive: true, force: true });
   mkdirSync(www, { recursive: true });
   // dieselben Einstellungen wie scripts/build.mjs, damit die Skripte für das Fenster gleich verkleinert werden
-  await build({ entryPoints: [resolve(here, 'app.js')], bundle: true, minify: true, format: 'iife', target: ['chrome80'], outfile: resolve(www, 'app.js'), define: { __APP_VERSION__: '"test"', __STORE__: '""' }, logLevel: 'info' });
+  await build({ entryPoints: [resolve(here, 'app.js')], bundle: true, minify: true, format: 'iife', target: ['chrome80', 'safari13'], supported: { destructuring: true }, outfile: resolve(www, 'app.js'), define: { __APP_VERSION__: '"test"', __STORE__: '""' }, logLevel: 'info' });
   writeFileSync(resolve(www, 'index.html'), '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Netzblick-Test</title></head><body><script src="app.js"></script></body></html>');
   process.exit(0);
 }

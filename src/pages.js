@@ -1068,7 +1068,7 @@ export function renderTariff(body, ctx) {
       row('Erneuerbaren-Förderbeitrag', off || `${euro(gross(l.beitrag.nm.year))} pro Jahr und ${ct(gross(l.beitrag.nm.ap + l.beitrag.nm.loss), 3)} je kWh (Haushalt); unterbrechbar ${ct(gross(l.beitrag.u.ap + l.beitrag.u.loss), 3)} je kWh`),
       row('Umsatzsteuer', '20 % auf Netz und Abgaben; im Preis deines Lieferanten schon enthalten')),
     h('p', { class: 'note', text: `Stand ${STAND}. Neue Preisblätter gelten meist ab 1. Jänner.` }),
-    h('ul', { class: 'plain-list' }, ...sourcesHere(PRICE_SOURCES).map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, src.label)))))));
+    sourceList(sourcesHere(PRICE_SOURCES)))));
 }
 
 /** Liste von Quellen als Links */
@@ -1414,10 +1414,10 @@ export function renderPower(body, ctx) {
       h('li', {}, h('b', { text: 'Bindung: ' }), `Die Vereinbarung gilt grundsätzlich ${num(FLEX.years, 0)} Jahre. Der Netzbetreiber darf dafür deine Viertelstundenwerte verarbeiten.`),
       h('li', {}, h('b', { text: 'Achtung: ' }), `Liegst du in einem eingeschränkten Zeitraum über deinem festen Anteil, wird es teuer: das ${num(FLEX.penaltyFactor, 0)}-Fache des Leistungspreises zusätzlich. Es lohnt sich also nur, wenn Wallbox oder Wärmepumpe in diesen Stunden sicher pausieren.`),
       h('li', {}, h('b', { text: 'Ab wann: ' }), `Netzbetreiber müssen die Vereinbarung spätestens ab ${dateNum(FLEX.offerBy)} anbieten. Frag bei deinem Netzbetreiber nach, wann die Zeiträume liegen und wie er es umsetzt.`)),
-    h('ul', { class: 'plain-list' }, ...FLEX.sources.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, icon('external'), src.label))))));
+    sourceList(FLEX.sources)));
 
   body.append(section('Quellen', null,
-    h('ul', { class: 'plain-list' }, ...POWER_TARIFF.sources.map((src) => h('li', {}, h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(src.url) }, icon('external'), src.label))))));
+    sourceList(POWER_TARIFF.sources)));
 
   if (!mps.length) { peaksBox.textContent = ''; peaksBox.append(h('p', { class: 'empty', text: 'Keine Zählpunkte mit Verbrauch.' })); cmpBox.textContent = ''; flexBox.textContent = ''; return; }
 
@@ -1591,7 +1591,7 @@ export function renderFeedin(body, ctx) {
       h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => ctx.goto('pv') }, 'Rechnen'))));
   } else {
     // Ganz oben und deutlich: warum es hier nichts einzustellen gibt
-    body.append(h('div', { class: 'callout', role: 'note' }, icon('sun'),
+    body.append(h('div', { class: 'callout callout--tip', role: 'note' }, icon('sun'),
       h('h2', { text: state.auto ? 'Keine Einspeisung in deinen Daten' : state.imported ? 'Keine Einspeisung in deinen Dateien' : 'Keine PV-Anlage in deinem Konto' }),
       h('p', { text: state.auto ? 'Salzburg Netz meldet für deine Zählpunkte keine Einspeisung. Darum kannst du hier keinen Einspeisetarif einstellen und keinen Erlös sehen. Bekommt deine PV-Anlage einen Einspeisezählpunkt, erscheint alles hier von selbst.'
         : state.imported

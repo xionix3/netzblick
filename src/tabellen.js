@@ -190,7 +190,7 @@ function readXlsx(files) {
     const xml = new TextDecoder().decode(f());
     // manche Programme schreiben jedes Element mit Vorsilbe (<x:row>)
     const p = /<(\w+:)(?:worksheet|sst|styleSheet|workbook)\b/.exec(xml.slice(0, 3000));
-    return p ? xml.replaceAll(`<${p[1]}`, '<').replaceAll(`</${p[1]}`, '</') : xml;
+    return p ? xml.split(`<${p[1]}`).join('<').split(`</${p[1]}`).join('</') : xml;
   };
   const book = get('xl/workbook.xml');
   const targets = new Map();

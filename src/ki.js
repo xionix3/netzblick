@@ -106,7 +106,7 @@ export async function kiGenerate(messages, onToken, { maxTokens = 260, temperatu
     const calc = (/Auswertung der App zur aktuellen Frage: ([^\n]+)/.exec(sys) || [])[1];
     const text = calc ? `Gern! ${calc} Schau dir dazu die passende Seite an.` : 'Das ist eine Vorführung ohne Sprachmodell. Frag mich zu Verbrauch, Kosten oder Spitzen.';
     let out = '';
-    for (const w of text.split(/(?<= )/)) { out += w; if (onToken) onToken(w); await new Promise((r) => setTimeout(r, 25)); }
+    for (const w of text.match(/\S+\s*/g)) { out += w; if (onToken) onToken(w); await new Promise((r) => setTimeout(r, 25)); }
     return out;
   }
   if (KiPlugin) {

@@ -10,6 +10,9 @@ const out = resolve(root, 'www');
 const version = process.env.APP_VERSION || JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
 // Paket für einen Store, der eigene Regeln hat (NETZBLICK_STORE=mac: Mac App Store): ohne Update-Suche und ohne Spendenlinks
 const store = process.env.NETZBLICK_STORE || '';
+// Älteste Geräte, auf denen die App noch laufen soll: Android ohne aktuelle Web-Ansicht, iOS 15, macOS 10.15.
+// Neuere Schreibweisen übersetzt esbuild, fehlende Funktionen ergänzt src/alt.js. Geprüft in alte-geraete.yml.
+const TARGET = ['chrome80', 'safari13'];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(resolve(out, 'fonts'), { recursive: true });
 mkdirSync(resolve(out, 'brand'), { recursive: true });
@@ -19,7 +22,8 @@ await build({
   bundle: true,
   minify: true,
   format: 'iife',
-  target: ['chrome80'],
+  target: TARGET,
+  supported: { destructuring: true }, // kann Safari 13, bis auf einen Sonderfall, den es hier nicht gibt
   outfile: resolve(out, 'app.js'),
   legalComments: 'eof',
   define: { __APP_VERSION__: JSON.stringify(version), __STORE__: JSON.stringify(store) },
@@ -27,7 +31,7 @@ await build({
 });
 
 copyFileSync(resolve(root, 'www-src/index.html'), resolve(out, 'index.html'));
-copyFileSync(resolve(root, 'www-src/app.css'), resolve(out, 'app.css'));
+await build({ entryPoints: [resolve(root, 'www-src/app.css')], target: TARGET, charset: 'utf8', outfile: resolve(out, 'app.css'), logLevel: 'warning' });
 const fonts = {
   'barlow-400.woff2': '@fontsource/barlow/files/barlow-latin-400-normal.woff2',
   'barlow-500.woff2': '@fontsource/barlow/files/barlow-latin-500-normal.woff2',
