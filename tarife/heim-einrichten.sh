@@ -4,6 +4,7 @@
 # keinen Zugang von außen, der Rechner holt sich alles selbst. Als root ausführen; ein zweites Mal schadet nicht.
 # Rückgängig machen: heim-einrichten.sh --entfernen
 set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 KONTO=nbtarife
 ORDNER=/srv/nbtarife
@@ -114,8 +115,9 @@ systemctl reload nginx
 
 sag "4/4 Erster Lauf (dauert bis zu einer Minute)"
 gelesen=ja
-systemctl start nb-tarife.service || gelesen=nein
-journalctl -u nb-tarife.service -n 12 --no-pager -o cat | grep -E '^[✔✖]' || true
+beginn=$(date '+%F %T')
+systemctl start nb-tarife.service 2>/dev/null || gelesen=nein
+journalctl -u nb-tarife.service --since "$beginn" --no-pager -o cat | grep -E '^(✔|✖|fatal|Error)' || true
 if ! curl -fsS -m 10 -H 'Host: netzblick.at' "http://127.0.0.1$ADRESSE" >/dev/null; then
   ende "Die Datei ist unter $ADRESSE nicht erreichbar. Schau in: journalctl -u nb-tarife -n 30"
 fi
