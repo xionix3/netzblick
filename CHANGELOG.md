@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an Netzblick. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.22.0] – 2026-12-28
 
 ### Neu
 - **Im Portal holen (Beta).** Netzblick öffnet das Portal deines Netzbetreibers in einem eigenen Fenster. Du meldest dich dort an und lädst die Datei mit deinen Werten herunter, Netzblick übernimmt sie gleich. Den Umweg über den Ordner für Downloads gibt es damit nicht mehr, auch nicht für neue Werte. Die Anmeldung geht direkt an den Netzbetreiber, Netzblick liest dein Passwort nicht, und nach dem Schließen ist die Anmeldung in diesem Fenster gelöscht. Geprüft auf allen Geräten mit einem nachgebauten Portal, aber noch nicht mit den echten, darum Beta. Von LINZ NETZ und den kleinen Netzbetreibern kennt Netzblick die Adresse des Portals nicht, dort trägt man sie einmal ein.
