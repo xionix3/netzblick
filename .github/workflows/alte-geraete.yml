@@ -11,6 +11,9 @@ on:
       - 'src/**'
       - 'www-src/**'
       - 'scripts/build.mjs'
+      - 'android/app/src/**'
+      - 'ios/App/App/**'
+      - 'native/portal-scout/**'
       - 'test/alte-geraete/**'
       - '.github/workflows/alte-geraete.yml'
 
