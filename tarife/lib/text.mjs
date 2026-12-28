@@ -69,8 +69,9 @@ async function ocrPdf(buffer) {
 
 async function pdfText(buffer) {
   if (!pdfjs) pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer).slice(), // Kopie: pdf.js übernimmt den Speicher
-    isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
+  const task = pdfjs.getDocument({ data: new Uint8Array(buffer).slice(), // Kopie: pdf.js übernimmt den Speicher
+    useSystemFonts: false, disableFontFace: true, verbosity: 0 });
+  const doc = await task.promise;
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
@@ -96,7 +97,7 @@ async function pdfText(buffer) {
     const lines = [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, items]) => joinRow(items));
     pages.push(lines.join('\n'));
   }
-  await doc.destroy();
+  await task.destroy();
   return pages.join('\n\f\n');
 }
 
