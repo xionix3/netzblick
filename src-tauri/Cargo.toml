@@ -42,6 +42,8 @@ keyring = { version = "3.6", features = ["apple-native"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3.6", features = ["sync-secret-service", "crypto-rust"] }
+# Portal-Fenster: Dateien herunterladen, die das Fenster nicht anzeigen kann (gleiche Fassung wie in Tauri)
+webkit2gtk = "2.0"
 
 [profile.release]
 codegen-units = 1

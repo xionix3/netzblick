@@ -4,9 +4,12 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -56,12 +59,17 @@ import java.util.Set;
  * sich dort selbst an, direkt beim Netzbetreiber. Ein eingeschleustes Skript (src/erkundung.js) notiert, wie das
  * Portal seine Daten holt (Adressen, Feldnamen, Art der Werte) und ersetzt alle Inhalte schon in der Seite.
  * Netzblick liest keine Eingaben und kein Passwort. Am Ende werden Cookies und Speicher des Portals gelöscht.
+ *
+ * Dasselbe Fenster dient auch dazu, die Datei mit den Messwerten zu holen (files: true): Man meldet sich an und lädt
+ * herunter wie im Browser, die Datei geht gleich an Netzblick (PortalFiles). Notiert wird dabei nichts.
  */
 @CapacitorPlugin(name = "PortalScout")
 public class PortalScoutPlugin extends Plugin {
 
     private static final int MAX_RECORDS = 600;
     private static final int MAX_RECORD_CHARS = 80000;
+    /** So lange darf eine Datei nach „Fertig“ noch fertig laden */
+    private static final int WAIT_FOR_FILES_MS = 20000;
 
     private final List<String> records = new ArrayList<>();
     private final List<String> nav = new ArrayList<>();
@@ -69,6 +77,9 @@ public class PortalScoutPlugin extends Plugin {
     private WebView web;
     private PluginCall pending;
     private boolean finishing;
+    private PortalFiles files; // nur beim Holen einer Datei
+    private TextView label;
+    private TextView host;
 
     /** Brücke für das Skript in der Seite: nimmt nur fertige, schon bereinigte Einträge entgegen */
     public static class Bridge {
@@ -97,7 +108,9 @@ public class PortalScoutPlugin extends Plugin {
         final String script = call.getString("script", "");
         final String title = call.getString("title", "Portal");
         final String done = call.getString("done", "Fertig");
-        if (url == null || !url.startsWith("https://")) {
+        final boolean wantFiles = Boolean.TRUE.equals(call.getBoolean("files", false));
+        final boolean debug = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!PortalFiles.allowed(url, debug)) {
             call.reject("Nur https-Adressen");
             return;
         }
@@ -112,8 +125,12 @@ public class PortalScoutPlugin extends Plugin {
         }
         nav.clear();
         finishing = false;
+        final String got = call.getString("got", "");
+        final String busy = call.getString("busy", "");
+        final String fail = call.getString("fail", "");
         getActivity().runOnUiThread(() -> {
             try {
+                files = wantFiles ? new PortalFiles(debug, () -> getActivity().runOnUiThread(() -> tell(title, got, busy, fail))) : null;
                 show(url, script == null ? "" : script, title, done);
             } catch (Exception e) {
                 PluginCall c = pending;
@@ -125,6 +142,14 @@ public class PortalScoutPlugin extends Plugin {
                 }
             }
         });
+    }
+
+    /** Leiste oben: was mit der Datei ist. Der Titel bleibt, solange noch nichts geschehen ist. */
+    private void tell(String title, String got, String busy, String fail) {
+        if (label == null || files == null) return;
+        int n = files.count();
+        String text = files.busy() ? busy : files.lastFailed() ? fail : n > 0 ? got.replace("{n}", String.valueOf(n)) : title;
+        if (!text.contentEquals(label.getText())) label.setText(text);
     }
 
     private void show(String url, final String script, String title, String done) {
@@ -142,12 +167,25 @@ public class PortalScoutPlugin extends Plugin {
         bar.setBackgroundColor(Color.parseColor("#14202E"));
         int pad = (int) (12 * dp);
         bar.setPadding(pad, (int) (6 * dp), pad, (int) (6 * dp));
-        TextView label = new TextView(a);
+        LinearLayout texts = new LinearLayout(a);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(0, 0, pad, 0);
+        label = new TextView(a);
         label.setText(title);
         label.setTextColor(Color.WHITE);
         label.setTextSize(15);
-        label.setMaxLines(2);
-        bar.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        label.setMaxLines(3);
+        label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        texts.addView(label);
+        // auf welcher Seite man gerade ist: wer sein Passwort eingibt, soll das sehen
+        host = new TextView(a);
+        host.setTextColor(Color.parseColor("#B8C7D9"));
+        host.setTextSize(12);
+        host.setSingleLine(true);
+        host.setEllipsize(TextUtils.TruncateAt.START);
+        host.setText(hostOf(url));
+        texts.addView(host);
+        bar.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button finish = new Button(a);
         finish.setText(done);
         finish.setAllCaps(false);
@@ -173,7 +211,11 @@ public class PortalScoutPlugin extends Plugin {
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(web, true);
-        web.addJavascriptInterface(new Bridge(this), "NetzblickScout");
+        final PortalFiles taking = files;
+        if (taking != null) web.addJavascriptInterface(taking, "NetzblickPortal");
+        else web.addJavascriptInterface(new Bridge(this), "NetzblickScout");
+        final String agent = s.getUserAgentString();
+        if (taking != null) taking.setPage(url, agent);
         // Das Skript muss vor den Skripten des Portals laufen. Ältere Web-Ansichten können das nicht:
         // dort wird es beim Start jeder Seite nachgereicht.
         final boolean early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
@@ -182,6 +224,8 @@ public class PortalScoutPlugin extends Plugin {
             @Override
             public void onPageStarted(WebView view, String pageUrl, Bitmap favicon) {
                 if (nav.size() < 200) nav.add(pageUrl);
+                if (host != null) host.setText(hostOf(pageUrl));
+                if (taking != null) taking.setPage(pageUrl, agent);
                 if (!early) view.evaluateJavascript(script, null);
             }
 
@@ -199,8 +243,12 @@ public class PortalScoutPlugin extends Plugin {
                 progress.setVisibility(p >= 100 ? View.INVISIBLE : View.VISIBLE);
             }
         });
-        // Download im Portal (CSV-Export): nur festhalten, dass und als was er angeboten wird. Geladen wird nichts.
         web.setDownloadListener((downloadUrl, userAgent, disposition, mime, length) -> {
+            if (taking != null) {
+                fetchFile(taking, downloadUrl, PortalFiles.fileName(disposition, downloadUrl));
+                return;
+            }
+            // Portal erkunden: nur festhalten, dass und als was ein Download angeboten wird. Geladen wird nichts.
             try {
                 JSONObject o = new JSONObject();
                 o.put("kind", "download");
@@ -244,11 +292,40 @@ public class PortalScoutPlugin extends Plugin {
         web.loadUrl(url);
     }
 
-    /** Fertig: die Seite ihren Stand festhalten lassen, dann schließen */
+    private static String hostOf(String url) {
+        Uri u = Uri.parse(url == null ? "" : url);
+        String h = u.getHost() == null ? "" : u.getHost();
+        return "https".equals(u.getScheme()) ? h : (u.getScheme() == null ? h : u.getScheme() + "://" + h);
+    }
+
+    /** Eine Datei, die das Portal anbietet: das Skript in der Seite holt sie, sonst Netzblick mit derselben Anmeldung */
+    private void fetchFile(final PortalFiles taking, final String downloadUrl, String name) {
+        final WebView w = web;
+        if (w == null || downloadUrl == null) return;
+        String code = "(function(){try{return !!(window.__nbGrab&&window.__nbGrab(" + JSONObject.quote(downloadUrl) + "," + JSONObject.quote(name) + "))}catch(e){return false}})()";
+        w.evaluateJavascript(code, value -> {
+            if (!"true".equals(value)) taking.load(downloadUrl);
+        });
+    }
+
+    /** Das Fenster von Netzblick aus schließen, wie „Fertig“ */
+    @PluginMethod
+    public void close(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            finish();
+            call.resolve();
+        });
+    }
+
+    /** Fertig: die Seite ihren Stand festhalten lassen oder eine laufende Datei abwarten, dann schließen */
     private void finish() {
         if (finishing || web == null) return;
         finishing = true;
         final WebView w = web;
+        if (files != null) {
+            waitForFiles(w, SystemClock.elapsedRealtime() + WAIT_FOR_FILES_MS);
+            return;
+        }
         try {
             w.evaluateJavascript("(function(){try{return window.__nbScoutFlush?window.__nbScoutFlush():'none'}catch(e){return 'err'}})()", value -> close());
         } catch (Exception e) {
@@ -259,10 +336,24 @@ public class PortalScoutPlugin extends Plugin {
         w.postDelayed(this::close, 2500);
     }
 
+    private void waitForFiles(final WebView w, final long until) {
+        if (files != null && files.busy() && SystemClock.elapsedRealtime() < until) w.postDelayed(() -> waitForFiles(w, until), 200);
+        else close();
+    }
+
     private void close() {
         PluginCall call = pending;
         if (call == null) return;
         pending = null;
+        if (files != null) {
+            JSObject taken = new JSObject();
+            taken.put("files", files.take());
+            tearDown();
+            nav.clear();
+            call.setKeepAlive(false);
+            call.resolve(taken);
+            return;
+        }
         JSObject res = new JSObject();
         JSArray recs = new JSArray();
         synchronized (records) {
@@ -300,12 +391,17 @@ public class PortalScoutPlugin extends Plugin {
                 web.stopLoading();
                 if (web.getParent() instanceof ViewGroup) ((ViewGroup) web.getParent()).removeView(web);
                 web.removeJavascriptInterface("NetzblickScout");
+                web.removeJavascriptInterface("NetzblickPortal");
                 web.destroy();
             }
         } catch (Exception ignored) {
             // weiter
         }
         web = null;
+        label = null;
+        host = null;
+        if (files != null) files.clear();
+        files = null;
         try {
             if (dialog != null) dialog.dismiss();
         } catch (Exception ignored) {

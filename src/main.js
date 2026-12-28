@@ -10,7 +10,7 @@ import { makePeriod, shiftPeriod, periodTitle, periodShortName, daysBetween, add
 import { num, kwh, kw, watt, euro, pct, dateLong, dateTime, dateShort, dateNum, time, isoDate, WEEKDAYS_SHORT, MONTHS_LONG, MONTHS_SHORT } from './format.js';
 import * as charts from './charts.js';
 import { icons } from './icons.js';
-import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, shareFile, scoutAvailable, scoutRun, scoutStop, sendReport, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
+import { http, secure, loadSettings, saveSettings, shareCsv, onBack, onResume, setSystemBars, openExternal, isDesktop, isNative, isIOS, deviceInfo, shareFile, scoutAvailable, scoutRun, scoutStop, portalFiles, portalClose, sendReport, updater, updateWidget, configureWidget, scheduleReminder, askNotifications } from './platform.js';
 import { latestRelease, isNewer, dueForCheck, RELEASES_PAGE } from './update.js';
 import { demoHttp } from './demo.js';
 import { cacheClear } from './cache.js';
@@ -348,6 +348,39 @@ async function takeImportFiles(files, operator, { meterId } = {}) {
   return { added, changed, switched, files: read.filter((x) => x.ok), failed: read.filter((x) => !x.ok) };
 }
 
+/* ---- Datei direkt im Portal holen (Beta): Man meldet sich in einem eigenen Fenster im Portal an und lädt dort herunter,
+   die Datei kommt gleich in Netzblick an. Für Tests im Browser lässt sich das Fenster durch window.__nbTestPortal ersetzen. */
+const canFetch = (o) => !!o.portal && (scoutAvailable || typeof window.__nbTestPortal === 'function');
+
+/** Fenster öffnen, warten, bis es zu ist → übernommene Dateien, brauchbar wie jene aus einem Dateidialog */
+async function fetchFromPortal(o) {
+  const list = h('p', { class: 'scout-note', role: 'status', text: 'Noch keine Datei angekommen.' });
+  if (isDesktop) {
+    // am Desktop liegt das Portal in einem zweiten Fenster, hier steht, wie es weitergeht
+    openSheet('Datei im Portal holen', h('div', { class: 'whatsnew scout' },
+      h('p', { text: `Das Portal von ${o.name} ist in einem eigenen Fenster offen. Melde dich dort an und lade deine Werte herunter. Netzblick übernimmt die Datei von selbst, sie landet nicht im Ordner für Downloads.` }),
+      list,
+      h('div', { class: 'sheet-actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => portalClose() }, 'Fertig'))));
+  }
+  try {
+    const files = await (window.__nbTestPortal || portalFiles)({
+      url: o.portal,
+      title: isDesktop ? `${o.name}: anmelden und Datei herunterladen` : 'Anmelden und Datei herunterladen',
+      done: 'Fertig',
+      texts: {
+        got: 'Dateien übernommen: {n}. Lade noch eine herunter oder tippe auf „Fertig“.',
+        busy: 'Datei wird übernommen …',
+        fail: 'Diese Datei ließ sich nicht übernehmen.',
+      },
+      onFile: ({ name, ok, count }) => { list.textContent = ok ? `Übernommen: ${name}. ${count > 1 ? `${count} Dateien. ` : ''}Lade noch eine herunter oder klick auf „Fertig“.` : `„${name}“ ließ sich nicht übernehmen.`; },
+    });
+    return files.map((f) => ({ name: f.name, arrayBuffer: async () => f.data }));
+  } finally {
+    if (isDesktop) closeSheet();
+  }
+}
+const NOTHING_CAME = 'Es ist keine Datei angekommen. Klappt das Herunterladen in diesem Fenster nicht, öffne das Portal im Browser und wähle die Datei hier aus.';
+
 function importFailText(f) {
   return IMPORT_WHY[f.reason] || 'In dieser Datei hat Netzblick keine Verbrauchswerte erkannt.';
 }
@@ -358,10 +391,20 @@ function showImportBox(o, message) {
   $('impLead').textContent = o.api
     ? `Netzblick liest die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst. Neuere Werte holst du mit einer weiteren Datei.`
     : `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
-  $('impSteps').replaceChildren(
+  const how = exportHow(o) || 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte.';
+  const inside = canFetch(o);
+  $('impSteps').replaceChildren(...(inside ? [
+    h('li', { text: `Auf „Im Portal holen“ tippen und dich bei ${o.name} anmelden. Die Anmeldung geht direkt dorthin, Netzblick liest dein Passwort nicht.` }),
+    h('li', { text: how }),
+    h('li', { text: 'Auf „Fertig“ tippen. Netzblick übernimmt, was du heruntergeladen hast. Je länger der Zeitraum, desto mehr lässt sich auswerten.' }),
+  ] : [
     h('li', {}, o.portal ? h('button', { class: 'link-btn', type: 'button', onclick: () => openExternal(o.portal) }, `Im Portal von ${o.name} anmelden`) : `Im Portal von ${o.name} anmelden.`),
-    h('li', { text: exportHow(o) || 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte.' }),
-    h('li', { text: 'Die Datei hier auswählen. Mehrere gehen auch auf einmal. Je länger der Zeitraum, desto mehr kann Netzblick auswerten.' }));
+    h('li', { text: how }),
+    h('li', { text: 'Die Datei hier auswählen. Mehrere gehen auch auf einmal. Je länger der Zeitraum, desto mehr kann Netzblick auswerten.' }),
+  ]));
+  $('impPortal').hidden = !inside;
+  $('impPick').className = `btn ${inside ? 'btn--ghost' : 'btn--primary'}`;
+  $('impPick').textContent = inside ? 'Datei auswählen, die schon da ist' : 'Datei auswählen';
   const msg = $('impMsg');
   msg.replaceChildren();
   msg.hidden = true;
@@ -373,12 +416,9 @@ function showImportBox(o, message) {
     $('impJoin').textContent = canScout() ? `Hilf mit, dass sich Netzblick direkt bei ${o.name} anmelden kann: Portal erkunden` : `Du hast einen Zugang bei ${o.name} und willst beim Testen der direkten Anmeldung helfen? Schreib uns.`;
     $('impJoin').onclick = () => canScout() ? openScout(o) : openExternal(`mailto:${PROJECT_MAIL}?subject=${encodeURIComponent(`Netzblick: Ich helfe beim Testen (${o.name})`)}&body=${encodeURIComponent(`Ich habe einen Zugang bei ${o.name} und helfe beim Testen der direkten Anmeldung in Netzblick.`)}`);
   }
-  $('impPick').onclick = () => $('impFile').click();
-  $('impFile').onchange = async () => {
-    const files = [...$('impFile').files];
-    $('impFile').value = '';
-    if (!files.length) return;
-    const btn = $('impPick');
+  const say = (text) => { msg.append(h('p', { class: 'form-error', text })); msg.hidden = false; };
+  const use = async (files, btn) => {
+    const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Datei wird gelesen …';
     msg.replaceChildren();
@@ -398,11 +438,34 @@ function showImportBox(o, message) {
       msg.hidden = false;
     } catch (e) {
       console.error(e);
-      msg.append(h('p', { class: 'form-error', text: 'Die Datei konnte nicht gelesen werden. Versuch es noch einmal.' }));
-      msg.hidden = false;
+      say('Die Datei konnte nicht gelesen werden. Versuch es noch einmal.');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Datei auswählen';
+      btn.textContent = label;
+    }
+  };
+  $('impPick').onclick = () => $('impFile').click();
+  $('impFile').onchange = () => {
+    const files = [...$('impFile').files];
+    $('impFile').value = '';
+    if (files.length) use(files, $('impPick'));
+  };
+  $('impPortal').onclick = async () => {
+    msg.replaceChildren();
+    msg.hidden = true;
+    $('impPortal').disabled = true;
+    try {
+      const files = await fetchFromPortal(o);
+      if (files.length) await use(files, $('impPortal'));
+      else {
+        say(NOTHING_CAME);
+        msg.append(h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, 'Portal im Browser öffnen'));
+      }
+    } catch (e) {
+      console.error(e);
+      say('Das Fenster für das Portal ließ sich nicht öffnen.');
+    } finally {
+      $('impPortal').disabled = false;
     }
   };
   $('opPick').hidden = true;
@@ -3571,10 +3634,7 @@ function importPanel(panel) {
   if (importLeftover) { showFailed(importLeftover); importLeftover = null; }
   const input = h('input', { type: 'file', multiple: '', hidden: '' });
   let target; // undefined: zum ersten Zähler, null: neuer Zähler
-  input.addEventListener('change', async () => {
-    const files = [...input.files];
-    input.value = '';
-    if (!files.length) return;
+  const use = async (files) => {
     out.replaceChildren(h('p', { text: 'Datei wird gelesen …' }));
     out.hidden = false;
     try {
@@ -3591,14 +3651,38 @@ function importPanel(panel) {
       console.error(e);
       out.replaceChildren(h('p', { class: 'form-error', text: 'Die Datei konnte nicht gelesen werden. Versuch es noch einmal.' }));
     }
+  };
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) use(files);
   });
   const pick = (t) => { target = t; input.click(); };
+  const fetchNew = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    out.hidden = true;
+    target = undefined;
+    try {
+      const files = await fetchFromPortal(o);
+      if (files.length) { await use(files); return; }
+      out.replaceChildren(h('p', { class: 'form-error', text: NOTHING_CAME }));
+      out.hidden = false;
+    } catch (err) {
+      console.error(err);
+      out.replaceChildren(h('p', { class: 'form-error', text: 'Das Fenster für das Portal ließ sich nicht öffnen.' }));
+      out.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  };
   return panel('Importierte Dateien', `Werte aus dem Portal von ${o.name}. Neuere Werte holst du mit einer weiteren Datei. Gleiche Zeitpunkte werden ersetzt, alles andere ergänzt.`,
     ...facts.map((t) => h('p', { class: 'settings-fact', text: t })),
     ...(store ? store.meta.meters.map((m) => importMeter(store, m)) : []),
     input,
     h('div', { class: 'btn-row' },
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
+      canFetch(o) ? h('button', { class: 'btn btn--primary', type: 'button', onclick: fetchNew }, 'Neue Werte im Portal holen') : null,
+      h('button', { class: `btn ${canFetch(o) ? 'btn--ghost' : 'btn--primary'}`, type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => pick(null) }, 'Datei für einen weiteren Zähler'),
       o.portal ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
     out);

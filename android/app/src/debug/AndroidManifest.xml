@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur im Entwicklungsstand: unverschlüsselt zu 127.0.0.1, für den Test des Portal-Fensters (test/portalfenster) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/netz_test" />
+</manifest>

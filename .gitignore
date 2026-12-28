@@ -12,3 +12,4 @@ build-ki-*/
 src-tauri/binaries/
 ki.conf.json
 android/app/.cxx/
+test-www/

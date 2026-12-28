@@ -1,0 +1,189 @@
+# Prüft „Im Portal holen“ an den echten Programmen: Ein nachgebautes Kundenportal (test/portalfenster) bietet Dateien auf
+# alle Arten an, die in echten Portalen vorkommen. Jede muss in Netzblick ankommen, danach muss die Anmeldung weg sein.
+name: Portal-Fenster
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'src/portalfenster.js'
+      - 'src/platform.js'
+      - 'src-tauri/src/main.rs'
+      - 'src-tauri/Cargo.*'
+      - 'android/app/src/main/java/at/xionix/netzblick/Portal*.java'
+      - 'native/portal-scout/**'
+      - 'test/portalfenster/**'
+      - '.github/workflows/portalfenster.yml'
+
+concurrency:
+  group: portalfenster-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          key: portalfenster-${{ matrix.name }}
+      - name: Bibliotheken für Linux
+        if: matrix.name == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev patchelf xvfb dbus-x11
+      - run: npm ci
+      - name: Programm mit der Test-Oberfläche bauen
+        shell: bash
+        env:
+          TAURI_CONFIG: '{"build":{"frontendDist":"../test-www"}}'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          node test/portalfenster/pruefen.mjs --www test-www
+          cd src-tauri
+          cargo build --locked --features tauri/custom-protocol
+      - name: Prüfen (Linux)
+        if: matrix.name == 'Linux'
+        env:
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 240 -- xvfb-run -a dbus-run-session -- src-tauri/target/debug/netzblick
+      - name: Prüfen (Windows)
+        if: matrix.name == 'Windows'
+        shell: bash
+        run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 240 -- src-tauri/target/debug/netzblick.exe
+      - name: Prüfen (macOS)
+        if: matrix.name == 'macOS'
+        run: node test/portalfenster/pruefen.mjs --tempo 2000 --limit 240 -- src-tauri/target/debug/netzblick
+
+  android:
+    name: Android ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Test-Oberfläche ins Android-Projekt
+        run: |
+          node test/portalfenster/pruefen.mjs --www www
+          npx cap sync android
+      - name: Maven-Spiegel
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-spiegel.gradle <<'GRADLE'
+          def SPIEGEL = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def umbiegen = { repos -> repos.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) r.url = SPIEGEL } }
+          settingsEvaluated { s -> umbiegen(s.pluginManagement.repositories); umbiegen(s.dependencyResolutionManagement.repositories) }
+          allprojects { umbiegen(buildscript.repositories); umbiegen(repositories) }
+          GRADLE
+      - name: Debug-APK nur für den Emulator
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -Pandroid.injected.build.abi=x86_64
+          find app/build/outputs app/build/intermediates/apk -name '*.apk' | head
+      - name: Beschleunigung für den Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prüfen im Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BILD: ${{ runner.temp }}/portalfenster.png
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: node test/portalfenster/pruefen.mjs --tempo 3000 --limit 300 -- bash test/portalfenster/android.sh "$(find android/app/build -name 'app-debug.apk' | head -1)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bild-android-${{ matrix.api }}
+          path: ${{ runner.temp }}/portalfenster.png
+          if-no-files-found: ignore
+          retention-days: 3
+
+  ios:
+    name: iPhone
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Neuestes Xcode wählen
+        run: |
+          X="$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - run: npm ci
+      - name: Test-Oberfläche ins iOS-Projekt
+        run: |
+          node test/portalfenster/pruefen.mjs --www www
+          npx cap sync ios
+          # nur für den Test: das Testportal spricht unverschlüsselt
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' ios/App/App/Info.plist
+      - name: App für den Simulator bauen
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            build > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E ' error: |error: ' "$RUNNER_TEMP/build.log" | head -n 60
+              tail -n 60 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          grep -E 'PortalScoutPlugin.swift.* warning: ' "$RUNNER_TEMP/build.log" | sort -u | head -n 20 || true
+      - name: Prüfen im Simulator
+        env:
+          BILD: ${{ runner.temp }}/portalfenster.png
+        run: |
+          ID="$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const d=Object.entries(JSON.parse(s).devices).filter(([k])=>/iOS/.test(k)).sort().reverse().flatMap(([,v])=>v).find((x)=>/iPhone/.test(x.name));console.log(d.udid)})')"
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          node test/portalfenster/pruefen.mjs --tempo 3000 --limit 300 -- bash test/portalfenster/ios.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bild-iphone
+          path: ${{ runner.temp }}/portalfenster.png
+          if-no-files-found: ignore
+          retention-days: 3

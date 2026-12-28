@@ -7,6 +7,7 @@ import { App } from '@capacitor/app';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PORTAL_SCRIPT, LINKS_SCRIPT, fromBase64 } from './portalfenster.js';
 
 /** App (Android oder iPhone) */
 export const isNative = Capacitor.isNativePlatform();
@@ -178,6 +179,41 @@ export async function scoutRun({ url, script, title, done }) {
 export function scoutStop() {
   if (scoutEnd) scoutEnd();
 }
+
+/* ------------------------------------------------------------ Portal-Fenster: Datei im Portal holen */
+/**
+ * Portal des Netzbetreibers in einem eigenen Fenster öffnen und übernehmen, was man dort herunterlädt.
+ * texts: {got, busy, fail} für die Leiste im Fenster der App, {n} = Zahl der Dateien;
+ * onFile({name, ok, count}): am Desktop gleich nach jeder Datei
+ * → [{name, data: Uint8Array}], sobald das Fenster zu ist
+ */
+export async function portalFiles({ url, title, done, texts = {}, onFile = () => {} }) {
+  if (isNative) {
+    const r = await PortalScout.open({ url, script: isIOS ? LINKS_SCRIPT : `${PORTAL_SCRIPT}\n${LINKS_SCRIPT}`, title, done, files: true, ...texts });
+    return (r.files || []).map((f) => ({ name: f.name, data: fromBase64(f.data) }));
+  }
+  const files = [], waiting = [], stop = [];
+  const closed = new Promise((resolve) => {
+    listen('portal-closed', () => resolve()).then((u) => stop.push(u));
+  });
+  stop.push(await listen('portal-file', ({ payload: f }) => {
+    waiting.push((async () => {
+      if (f.ok) files.push({ name: f.name, data: new Uint8Array(await call('portal_file', { id: f.id })) });
+      onFile({ name: f.name, ok: f.ok, count: files.length });
+    })().catch((e) => console.error(e)));
+  }));
+  try {
+    await call('portal_open', { url, title, script: LINKS_SCRIPT });
+    await closed;
+    await Promise.all(waiting);
+  } finally {
+    for (const u of stop) u();
+  }
+  return files;
+}
+
+/** Das Fenster des Portals von Netzblick aus schließen, wie „Fertig“ */
+export const portalClose = () => (isDesktop ? call('portal_close') : PortalScout.close()).catch(() => {});
 
 /** Bericht übergeben. Android: E-Mail mit Anhang, Empfänger eingetragen. Sonst: Datei speichern oder teilen. → 'mail' | 'saved' */
 export async function sendReport({ to, subject, body, filename, text }) {

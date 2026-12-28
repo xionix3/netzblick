@@ -7,10 +7,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -327,6 +329,169 @@ async fn scout_finish(app: tauri::AppHandle) -> Result<ScoutResult, String> {
     Ok(result)
 }
 
+/* ------------------------------------------------------------------ Portal-Fenster: Datei im Portal holen */
+// Eigenes Fenster mit dem Portal eines Netzbetreibers. Man meldet sich dort selbst an und lädt die Datei mit den
+// Messwerten herunter. Sie landet nicht im Ordner für Downloads, sondern gleich in Netzblick (src/portalfenster.js).
+// Wie beim Erkunden: keine Rechte für die fremde Seite, und nach dem Schließen sind Cookies und Speicher weg.
+
+/// Größer ist kein Lastprofil
+const PORTAL_MAX_FILE: u64 = 60 * 1024 * 1024;
+
+#[derive(Default)]
+struct Portal(Mutex<PortalState>);
+
+#[derive(Default)]
+struct PortalState {
+    last: u32,
+    /// Laufende Downloads: Nummer, Adresse, Ablage, Name im Portal
+    running: Vec<(u32, String, PathBuf, String)>,
+    /// Fertige Dateien, bis die Oberfläche sie abholt
+    files: HashMap<u32, Vec<u8>>,
+}
+
+#[derive(Serialize, Clone)]
+struct PortalFile {
+    id: u32,
+    name: String,
+    ok: bool,
+}
+
+fn portal_download(app: &tauri::AppHandle, dir: &Path, event: DownloadEvent<'_>) -> bool {
+    let state = app.state::<Portal>();
+    match event {
+        DownloadEvent::Requested { url, destination } => {
+            let name = destination.file_name().map_or_else(|| "Datei".to_string(), |n| n.to_string_lossy().into_owned());
+            let Ok(mut s) = state.0.lock() else {
+                return false;
+            };
+            s.last += 1;
+            let id = s.last;
+            // eigener Name in der Ablage: was das Portal vorschlägt, wird nie zu einem Pfad
+            let file = dir.join(format!("{id}.tmp"));
+            destination.clone_from(&file);
+            s.running.push((id, url.to_string(), file, name));
+            true
+        }
+        DownloadEvent::Finished { url, path, success } => {
+            // macOS nennt hier keinen Pfad, dann entscheidet die Adresse
+            let found = state.0.lock().ok().and_then(|mut s| {
+                let at = s
+                    .running
+                    .iter()
+                    .position(|r| path.as_ref() == Some(&r.2))
+                    .or_else(|| s.running.iter().position(|r| r.1 == url.as_str()))?;
+                Some(s.running.remove(at))
+            });
+            let Some((id, _, file, name)) = found else {
+                return true;
+            };
+            let small = std::fs::metadata(&file).is_ok_and(|m| m.len() <= PORTAL_MAX_FILE);
+            let data = if success && small { std::fs::read(&file).ok() } else { None };
+            let _ = std::fs::remove_file(&file);
+            let ok = data.is_some();
+            if let (Some(d), Ok(mut s)) = (data, state.0.lock()) {
+                s.files.insert(id, d);
+            }
+            let _ = app.emit("portal-file", PortalFile { id, name, ok });
+            true
+        }
+        _ => true,
+    }
+}
+
+#[tauri::command]
+async fn portal_open(app: tauri::AppHandle, url: String, title: String, script: String) -> Result<(), String> {
+    let parsed = tauri::Url::parse(&url).map_err(|e| e.to_string())?;
+    // zum Testen im Entwicklungsstand auch eine Seite auf dem eigenen Rechner
+    let local = cfg!(debug_assertions) && parsed.host_str() == Some("127.0.0.1");
+    if parsed.scheme() != "https" && !local {
+        return Err("Nur https-Adressen".into());
+    }
+    if let Some(old) = app.get_webview_window("portal") {
+        let _ = old.destroy();
+    }
+    let dir = std::env::temp_dir().join(format!("netzblick-portal-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    {
+        let state = app.state::<Portal>();
+        let mut s = state.0.lock().map_err(|e| e.to_string())?;
+        s.running.clear();
+        s.files.clear();
+    }
+    let (downloads, folder, links, closed) = (app.clone(), dir.clone(), app.clone(), app.clone());
+    let window = WebviewWindowBuilder::new(&app, "portal", WebviewUrl::External(parsed))
+        .title(title.as_str())
+        .inner_size(1100.0, 820.0)
+        .incognito(true)
+        .initialization_script_for_all_frames(script)
+        .on_download(move |_, event| portal_download(&downloads, &folder, event))
+        // Verweise, die ein neues Fenster wollen, bleiben in diesem: Hier ist man angemeldet, und nur hier kommen Dateien an.
+        // Meist biegt sie schon das Skript um (sameWindow in src/portalfenster.js).
+        .on_new_window(move |to, _| {
+            if let Some(w) = links.get_webview_window("portal") {
+                tauri::async_runtime::spawn(async move {
+                    let _ = w.navigate(to);
+                });
+            }
+            NewWindowResponse::Deny
+        })
+        // auf welcher Seite man gerade ist: wer sein Passwort eingibt, soll das sehen
+        .on_page_load(move |w, page| {
+            if let (PageLoadEvent::Started, Some(host)) = (page.event(), page.url().host_str()) {
+                let _ = w.set_title(&format!("{title} ({host})"));
+            }
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    #[cfg(target_os = "linux")]
+    download_unknown(&window);
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            let _ = std::fs::remove_dir_all(&dir);
+            let _ = closed.emit("portal-closed", ());
+        }
+    });
+    Ok(())
+}
+
+/// Linux: Was das Fenster nicht anzeigen kann (Excel ohne Hinweis auf einen Download), würde sonst einfach verworfen
+#[cfg(target_os = "linux")]
+fn download_unknown(window: &tauri::WebviewWindow) {
+    use webkit2gtk::glib::Cast;
+    use webkit2gtk::{PolicyDecisionExt, PolicyDecisionType, ResponsePolicyDecision, ResponsePolicyDecisionExt, WebViewExt};
+    let _ = window.with_webview(|view| {
+        view.inner().connect_decide_policy(|_, decision, kind| {
+            let unknown = kind == PolicyDecisionType::Response
+                && decision.downcast_ref::<ResponsePolicyDecision>().is_some_and(|d| !d.is_mime_type_supported());
+            if unknown {
+                decision.download();
+            }
+            unknown
+        });
+    });
+}
+
+/// Fertige Datei abholen, danach ist sie hier weg
+#[tauri::command]
+fn portal_file(state: tauri::State<'_, Portal>, id: u32) -> Result<tauri::ipc::Response, String> {
+    let mut s = state.0.lock().map_err(|e| e.to_string())?;
+    s.files.remove(&id).map(tauri::ipc::Response::new).ok_or_else(|| "Diese Datei gibt es nicht mehr".into())
+}
+
+#[tauri::command]
+async fn portal_close(app: tauri::AppHandle) {
+    // eine Datei, die gerade noch lädt, abwarten
+    for _ in 0..100 {
+        if app.state::<Portal>().0.lock().map_or(true, |s| s.running.is_empty()) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    if let Some(w) = app.get_webview_window("portal") {
+        let _ = w.destroy();
+    }
+}
+
 fn main() {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
@@ -334,6 +499,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Scout::default())
+        .manage(Portal::default())
         .manage(ki::Ki::default());
     #[cfg(feature = "selbstupdate")]
     {
@@ -427,6 +593,9 @@ fn main() {
             open_external,
             scout_open,
             scout_finish,
+            portal_open,
+            portal_file,
+            portal_close,
             update_check,
             update_install,
             ki::ki_status,
@@ -439,10 +608,17 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("Netzblick konnte nicht gestartet werden")
-        .run(|app, event| {
+        .run(|app, event| match event {
             // KI-Programm beim Beenden mitnehmen
-            if let tauri::RunEvent::Exit = event {
-                app.state::<ki::Ki>().shutdown();
+            tauri::RunEvent::Exit => app.state::<ki::Ki>().shutdown(),
+            // Fenster mit einem Portal gehören zum Hauptfenster und gehen mit ihm zu
+            tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => {
+                for other in ["portal", "scout"] {
+                    if let Some(w) = app.get_webview_window(other) {
+                        let _ = w.destroy();
+                    }
+                }
             }
+            _ => {}
         });
 }

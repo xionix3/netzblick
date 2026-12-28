@@ -30,7 +30,7 @@
     "license": "Proprietary",
     "category": "Utility",
     "shortDescription": "Smart-Meter-Daten für alle Stromnetze in Österreich",
-    "longDescription": "Inoffizielles Programm von geister-it für deine Smart-Meter-Daten: Verbrauch, Kosten und Spitzen. Netz Burgenland mit direkter Anmeldung, alle anderen Netze mit der CSV-Datei aus dem Kundenportal. Deine Messwerte bleiben auf deinem Computer.",
+    "longDescription": "Inoffizielles Programm von geister-it für deine Smart-Meter-Daten: Verbrauch, Kosten und Spitzen. Netz Burgenland mit direkter Anmeldung, alle anderen Netze mit der Datei aus dem Kundenportal (CSV oder Excel). Deine Messwerte bleiben auf deinem Computer.",
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
