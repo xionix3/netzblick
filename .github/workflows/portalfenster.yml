@@ -141,7 +141,7 @@ jobs:
         if: always()
         run: |
           test -f "$RUNNER_TEMP/portalfenster.png" || exit 0
-          sudo apt-get install -y imagemagick > /dev/null 2>&1
+          (sudo apt-get update && sudo apt-get install -y imagemagick) > /dev/null 2>&1
           convert "$RUNNER_TEMP/portalfenster.png" -resize 420x -quality 60 /tmp/klein.jpg
           echo "BILD-ANFANG"; base64 -w 160 /tmp/klein.jpg; echo "BILD-ENDE"
 

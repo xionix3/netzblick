@@ -140,6 +140,8 @@ export function portalGrabber(global) {
  * Dateien an. Läuft wie oben im Fenster des Portals.
  */
 export function sameWindow(global) {
+  if (global.__nbLinks) return;
+  global.__nbLinks = true;
   var away = function (t) {
     if (!t || /^_(self|top|parent)$/i.test(t)) return false;
     try { return !global.frames[t]; } catch (e) { return false; } // ein Rahmen dieser Seite ist kein neues Fenster
@@ -178,9 +180,10 @@ export function sameWindow(global) {
  */
 export function shownTable(global) {
   var doc = global.document, type = String(doc.contentType || '').toLowerCase();
-  if (!/^(text\/(plain|(x-)?csv|comma-separated-values|tab-separated-values)|application\/(x-)?csv)$/.test(type)) return;
+  if (global.__nbTable || !/^(text\/(plain|(x-)?csv|comma-separated-values|tab-separated-values)|application\/(x-)?csv)$/.test(type)) return;
+  global.__nbTable = true;
   var bare = function (s) { return String(s).replace(/^\uFEFF/, '').replace(/\r/g, '').trim(); };
-  global.addEventListener('DOMContentLoaded', function () {
+  function look() {
     var text = doc.body ? doc.body.textContent : '';
     var rows = text.split('\n').slice(0, 60).filter(function (l) { return /[;,\t].*\d/.test(l); }).length;
     if (rows < 5) return; // eine Meldung, keine Tabelle
@@ -204,7 +207,10 @@ export function shownTable(global) {
       })
       .catch(function () { return null; })
       .then(function (b) { give(b || new global.Blob([text], { type: 'text/csv' })); });
-  });
+  }
+  // ältere Web-Ansichten von Android bekommen das Skript erst, wenn die Seite schon steht
+  if (doc.readyState === 'loading') global.addEventListener('DOMContentLoaded', look);
+  else look();
 }
 
 /** Die Skripte als Text für das Fenster. PORTAL_SCRIPT braucht nur Android, LINKS_SCRIPT alle. */

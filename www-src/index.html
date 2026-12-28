@@ -111,10 +111,14 @@
             <b id="impName"></b>
             <button id="impChange" class="link-btn" type="button">Ändern</button>
           </div>
-          <h2 class="op-title">Mit einer Datei aus dem Portal starten</h2>
+          <h2 id="impTitle" class="op-title">Mit einer Datei aus dem Portal starten</h2>
           <p id="impLead" class="imp-lead"></p>
           <ol id="impSteps" class="imp-steps"></ol>
           <input id="impFile" type="file" multiple hidden />
+          <label id="impAddressBox" class="field" hidden>
+            <span>Adresse des Portals</span>
+            <input id="impAddress" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" />
+          </label>
           <button id="impPortal" class="btn btn--primary" type="button" hidden>Im Portal holen<span class="tag tag--beta">Beta</span></button>
           <button id="impPick" class="btn btn--primary" type="button">Datei auswählen</button>
           <div id="impMsg" class="imp-msg" role="status" hidden></div>

@@ -230,6 +230,12 @@ public class PortalScoutPlugin extends Plugin {
             }
 
             @Override
+            public void onPageFinished(WebView view, String pageUrl) {
+                // beim Start der Seite kann das Skript noch in der alten gelandet sein; doppelt schadet nicht
+                if (!early && taking != null) view.evaluateJavascript(script, null);
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
                 // nur Webseiten; mailto:, tel: und App-Links bleiben hier wirkungslos

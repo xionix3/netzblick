@@ -1,11 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as daten from '../../src/netzdaten.js';
-import { OPERATORS, SMALL_OPERATORS, operatorById } from '../../src/netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, operatorById, portalAddress } from '../../src/netzbetreiber.js';
 import { forYear, meterCost, gridAt } from '../../src/costs.js';
 
 const { GRID_BY_AREA, GRID_AREAS, setGridArea } = daten;
 const near = (a, b, tol = 0.0051) => Math.abs(a - b) <= tol;
+
+test('Portale: Adressen beginnen mit https, selbst eingetippte werden verstanden', () => {
+  for (const o of OPERATORS) if (o.portal) assert.equal(portalAddress(o.portal), new URL(o.portal).href, o.name);
+  assert.equal(portalAddress('kundenportal.beispiel.at'), 'https://kundenportal.beispiel.at/');
+  assert.equal(portalAddress('  www.beispiel.at/portal?x=1 '), 'https://www.beispiel.at/portal?x=1');
+  assert.equal(portalAddress('http://portal.beispiel.at:8443/login'), 'https://portal.beispiel.at:8443/login');
+  assert.equal(portalAddress('portal.beispiel.at:8443/login'), 'https://portal.beispiel.at:8443/login');
+  assert.equal(portalAddress('//portal.beispiel.at'), 'https://portal.beispiel.at/');
+  for (const bad of ['', '   ', 'https://', 'portal', 'javascript:alert(1)', 'file:///etc/passwd', 'mailto:a@b.at', 'https://max:geheim@beispiel.at/', 'nicht wirklich eine adresse', 'https://127.0.0.1/']) assert.equal(portalAddress(bad), null, bad);
+});
 
 test('Netzentgelte: alle 14 Netzbereiche, in sich stimmig', () => {
   assert.equal(GRID_AREAS.length, 14);

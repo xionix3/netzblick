@@ -29,7 +29,7 @@ import { parseBillingPeriod } from './kundenportal.js';
 import { meterCost, sumCosts, supplierFor, pricePeriods, supplierTimeline, tariffClassOf, projectCost, anyDynamic, setZoneSource, needsZoneCatalog } from './costs.js';
 import { SpotStore, spotSource } from './spot.js';
 import { STAND, TARIFF_CALCULATOR, POWER_TARIFF, POWER_YEAR, GRID, DYNAMIC_PROVIDERS, DONATE, setGridArea } from './netzdaten.js';
-import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator, operatorForMeter, exportHow, quarterHint } from './netzbetreiber.js';
+import { OPERATORS, SMALL_OPERATORS, FUTURE_SOURCES, SHARED_PORTALS, currentOperator, operatorChosen, operatorById, chosenOperator, operatorForMeter, exportHow, quarterHint, portalAddress } from './netzbetreiber.js';
 import { readFile, formatReport } from './dateiimport.js';
 import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { SalzburgApi, syncSalzburg, syncDue, cleanCustomer, cleanKey, cleanMeter, SB_PORTAL } from './salzburg.js';
@@ -350,7 +350,17 @@ async function takeImportFiles(files, operator, { meterId } = {}) {
 
 /* ---- Datei direkt im Portal holen (Beta): Man meldet sich in einem eigenen Fenster im Portal an und lädt dort herunter,
    die Datei kommt gleich in Netzblick an. Für Tests im Browser lässt sich das Fenster durch window.__nbTestPortal ersetzen. */
-const canFetch = (o) => !!o.portal && (scoutAvailable || typeof window.__nbTestPortal === 'function');
+const hasWindow = () => scoutAvailable || typeof window.__nbTestPortal === 'function';
+/** Adresse des Portals. Von kleinen Netzbetreibern kennt Netzblick sie nicht, dort trägt man sie selbst ein. */
+const portalOf = (o) => o.portal || (state.settings.portals || {})[o.id] || null;
+const canFetch = (o) => hasWindow() && !!portalOf(o);
+function savePortal(o, url) {
+  const all = { ...(state.settings.portals || {}) };
+  if (url) all[o.id] = url; else delete all[o.id];
+  state.settings.portals = all;
+  saveSettings(state.settings);
+}
+const ADDRESS_WHY = 'Trag die Adresse ein, unter der du dich dort sonst im Browser anmeldest, zum Beispiel kundenportal.beispiel.at';
 
 /** Fenster öffnen, warten, bis es zu ist → übernommene Dateien, brauchbar wie jene aus einem Dateidialog */
 async function fetchFromPortal(o) {
@@ -364,7 +374,7 @@ async function fetchFromPortal(o) {
   }
   try {
     const files = await (window.__nbTestPortal || portalFiles)({
-      url: o.portal,
+      url: portalOf(o),
       title: isDesktop ? `${o.name}: anmelden und Datei herunterladen` : 'Anmelden und Datei herunterladen',
       done: 'Fertig',
       texts: {
@@ -388,13 +398,14 @@ function importFailText(f) {
 function showImportBox(o, message) {
   $('impName').textContent = o.name;
   $('loginLead').textContent = 'Deine Smart-Meter-Daten, übersichtlich auf Handy, Tablet und Computer.';
-  $('impLead').textContent = o.api
-    ? `Netzblick liest die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst. Neuere Werte holst du mit einer weiteren Datei.`
-    : `Die direkte Anmeldung bei ${o.name} ist in Arbeit. Bis dahin liest Netzblick die Datei mit deinen Verbrauchswerten, die du im Portal von ${o.name} herunterlädst.`;
+  $('impLead').textContent = `Netzblick liest die Datei mit deinen Verbrauchswerten, die es im Portal von ${o.name} zum Herunterladen gibt. Neuere Werte holst du mit einer weiteren Datei.`;
   const how = exportHow(o) || 'Dort die Verbrauchswerte als CSV oder Excel herunterladen. Das heißt meist „Export“ oder „Download“. Am besten Viertelstundenwerte.';
-  const inside = canFetch(o);
+  const inside = hasWindow();
+  $('impTitle').textContent = inside ? 'Werte aus dem Portal holen' : 'Mit einer Datei aus dem Portal starten';
+  $('impAddress').value = (state.settings.portals || {})[o.id] || '';
+  $('impAddressBox').hidden = !inside || !!o.portal;
   $('impSteps').replaceChildren(...(inside ? [
-    h('li', { text: `Auf „Im Portal holen“ tippen und dich bei ${o.name} anmelden. Die Anmeldung geht direkt dorthin, Netzblick liest dein Passwort nicht.` }),
+    h('li', { text: `${o.portal ? 'Auf „Im Portal holen“ tippen' : 'Unten die Adresse des Portals eintragen, auf „Im Portal holen“ tippen'} und dich bei ${o.name} anmelden. Die Anmeldung geht direkt dorthin, Netzblick liest dein Passwort nicht.` }),
     h('li', { text: how }),
     h('li', { text: 'Auf „Fertig“ tippen. Netzblick übernimmt, was du heruntergeladen hast. Je länger der Zeitraum, desto mehr lässt sich auswerten.' }),
   ] : [
@@ -453,13 +464,19 @@ function showImportBox(o, message) {
   $('impPortal').onclick = async () => {
     msg.replaceChildren();
     msg.hidden = true;
+    if (!o.portal) {
+      const url = portalAddress($('impAddress').value);
+      if (!url) { say(ADDRESS_WHY); $('impAddress').focus(); return; }
+      savePortal(o, url);
+      $('impAddress').value = url;
+    }
     $('impPortal').disabled = true;
     try {
       const files = await fetchFromPortal(o);
       if (files.length) await use(files, $('impPortal'));
       else {
         say(NOTHING_CAME);
-        msg.append(h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, 'Portal im Browser öffnen'));
+        msg.append(h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(portalOf(o)) }, 'Portal im Browser öffnen'));
       }
     } catch (e) {
       console.error(e);
@@ -671,13 +688,13 @@ const canScout = () => scoutAvailable || typeof window.__nbTestScout === 'functi
 // prev: bisheriger Durchgang {portals, records, nav}, wenn ein weiteres Portal in denselben Bericht soll
 function openScout(operator, prev = null) {
   const o = operator || chosenOperator(state.settings);
-  const known = [o.portal, o.portal2].filter(Boolean);
+  const known = [portalOf(o), o.portal2].filter(Boolean);
   const next = prev ? known.find((p) => !prev.portals.includes(p)) : known[0];
   const url = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', value: next || 'https://', 'aria-label': 'Adresse des Portals' });
   const err = h('p', { class: 'form-error', role: 'alert', hidden: '' });
   // Vorschläge: Portale des Netzbetreibers, das EDA-Portal, oder eine eigene Adresse (jedes Portal geht)
   const options = [
-    o.portal ? { label: o.portal2 ? 'Smart-Meter-Portal' : `Portal von ${o.name}`, url: o.portal } : null,
+    portalOf(o) ? { label: o.portal2 ? 'Smart-Meter-Portal' : `Portal von ${o.name}`, url: portalOf(o) } : null,
     o.portal2 ? { label: 'Kundenportal', url: o.portal2 } : null,
     ...SHARED_PORTALS.map((p) => ({ label: p.name, url: p.url })),
     { label: 'Andere Adresse', url: '' },
@@ -3684,7 +3701,7 @@ function importPanel(panel) {
   // home: von der Startseite aus angestoßen, dorthin geht es danach auch zurück
   const fetchNew = async ({ home = false } = {}) => {
     const say = (text) => {
-      out.replaceChildren(h('p', { class: 'form-error', text }), h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, 'Portal im Browser öffnen'));
+      out.replaceChildren(h('p', { class: 'form-error', text }), h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(portalOf(o)) }, 'Portal im Browser öffnen'));
       out.hidden = false;
     };
     fetchBtn.disabled = true;
@@ -3711,10 +3728,24 @@ function importPanel(panel) {
       h('button', { class: `btn ${fetchBtn ? 'btn--ghost' : 'btn--primary'}`, type: 'button', onclick: () => pick(undefined) }, 'Weitere Datei importieren'),
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => pick(null) }, 'Datei für einen weiteren Zähler'),
       o.portal && !fetchBtn ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openExternal(o.portal) }, `Portal von ${o.name} öffnen`) : null),
+    hasWindow() && !o.portal ? addressField(o, out) : null,
     fetchBtn ? h('p', { class: 'hint', text: `„Im Portal holen“ ist neu (Beta): Netzblick öffnet das Portal von ${o.name} in einem eigenen Fenster, du meldest dich dort an und lädst die Datei herunter. Danach ist die Anmeldung in diesem Fenster wieder gelöscht.` }) : null,
     out);
   el.id = 'settings-import';
   return el;
+}
+
+/** Kleine Netzbetreiber: Adresse ihres Portals eintragen oder ändern, danach gibt es auch hier „Im Portal holen“ */
+function addressField(o, out) {
+  const input = h('input', { class: 'input', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://', value: portalOf(o) || '' });
+  input.addEventListener('change', () => {
+    const url = portalAddress(input.value);
+    if (!url && input.value.trim()) { out.replaceChildren(h('p', { class: 'form-error', text: ADDRESS_WHY })); out.hidden = false; return; }
+    savePortal(o, url);
+    toast(url ? 'Adresse gespeichert' : 'Adresse entfernt');
+    renderPage();
+  });
+  return h('label', { class: 'field' }, h('span', { text: `Adresse des Portals von ${o.name}` }), input);
 }
 
 /** Ein importierter Zähler: was Netzblick erkannt hat, und ein Weg, die Richtung zu berichtigen */

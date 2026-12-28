@@ -28,9 +28,9 @@ export const OPERATORS = [
   { id: 'steiermark', name: 'Energienetze Steiermark', area: 'Steiermark', code: 'AT008000', land: 'steiermark', portal: 'https://portal.e-netze.at/', powerSince: '2028-01-01' },
   { id: 'graz', name: 'Stromnetz Graz', area: 'Graz', code: 'AT008100', land: 'steiermark', portal: 'https://webportal.stromnetz-graz.at/', powerSince: '2028-01-01' },
   { id: 'kaernten', name: 'Kärnten Netz', area: 'Kärnten', code: 'AT007000', land: 'kaernten', portal: 'https://services.kaerntennetz.at/meinPortal/', powerSince: '2027-07-01' },
-  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', powerSince: '2027-07-01' },
+  { id: 'klagenfurt', name: 'Energie Klagenfurt', area: 'Klagenfurt', code: 'AT007100', land: 'kaernten', portal: 'https://www.stw.at/', powerSince: '2027-07-01' },
   { id: 'tirol', name: 'TINETZ', area: 'Tirol', code: 'AT005000', land: 'tirol', portal: 'https://netzkundenportal.tinetz.at/', powerSince: '2028-01-01' },
-  { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', code: 'AT005100', land: 'tirol', powerSince: '2028-01-01' },
+  { id: 'innsbruck', name: 'Innsbrucker Kommunalbetriebe', area: 'Innsbruck', code: 'AT005100', land: 'tirol', portal: 'https://www.ikb.at/netzkundenportal', powerSince: '2028-01-01' },
   { id: 'vorarlberg', name: 'Vorarlberger Energienetze', area: 'Vorarlberg', code: 'AT006000', land: 'vorarlberg', portal: 'https://webportal.vorarlbergnetz.at/', powerSince: '2028-01-01' },
 ].map((o) => ({ ...o, bereich: o.id }));
 
@@ -181,6 +181,8 @@ const EXPORT_HOW = {
   wien: 'Unter „Verbrauchsdaten“ den „Datenexport“ öffnen, Zeitraum und „Viertelstundenwerte“ wählen und auf „Exportieren“ tippen.',
   noe: 'Den Reiter „Verbrauch“ öffnen, auf „Jahr“ stellen und unter „Download“ die Tabelle mit den 15-Minuten-Werten (CSV) nehmen.',
   ooe: 'Beim Vertrag die „Verbrauchsübersicht“ öffnen, den Zeitraum wählen und die ausgewählten Daten herunterladen.',
+  linz: 'Unter „Meine Verbräuche auswerten“ den Zeitraum wählen und die Verbräuche als CSV-Datei exportieren.',
+  klagenfurt: 'Oben auf das Zeichen zum Anmelden tippen. Danach „Zu deinen Kunden-, Energie- und Verbrauchsdaten“ und „Zu den Energiedaten“ öffnen und dort die Verbrauchswerte herunterladen.',
   kaernten: 'Unter „meine.messwerte“ den „Profildownload“ öffnen, den Zähler wählen und herunterladen.',
   salzburg: 'Bei „Anlagendetails“ die Anlage wählen und die Daten über das Menü mit den drei Strichen herunterladen.',
   tirol: 'Unter „Zähler“ die „Verbrauchshistorie“ öffnen, den Zeitraum wählen und die Rohdaten als CSV herunterladen.',
@@ -189,6 +191,17 @@ const EXPORT_HOW = {
   'hallag-kommunal-hall-in-tirol': 'In der „Verbrauchsübersicht“ die „Expertenvariante“ öffnen, Zeitraum und Auflösung „Stunde“ wählen, aktualisieren und unten auf „Excel“ tippen.',
 };
 export const exportHow = (o) => EXPORT_HOW[o.id] || null;
+
+/** Adresse eines Portals, wie man sie eintippt → https-Adresse oder null */
+export function portalAddress(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^[^/]+:\d/.test(t) ? t : `https://${t.replace(/^\/+/, '')}`);
+    if (u.protocol === 'http:') u.protocol = 'https:';
+    return u.protocol === 'https:' && /^[^.]+(\.[^.]+)*\.[a-z]{2,}$/i.test(u.hostname) && !u.username ? u.href : null;
+  } catch { return null; }
+}
 
 /** Wo man Viertelstundenwerte einschaltet */
 export const quarterHint = (o) => (o.id === 'burgenland'

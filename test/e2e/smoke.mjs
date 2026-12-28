@@ -1362,7 +1362,7 @@ await scenario('Datei-Import: anderer Netzbetreiber, Datei lesen, weiterarbeiten
     await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
     await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
     const box = await page.$eval('#impBox', (el) => el.innerText);
-    check(/Mit einer Datei aus dem Portal starten/.test(box) && /Im Portal von Wiener Netze anmelden/.test(box) && /bleibt auf deinem Gerät/.test(box), `Import-Seite unvollständig: ${box.slice(0, 300)}`);
+    check(/Mit einer Datei aus dem Portal starten/.test(box) && /die es im Portal von Wiener Netze zum Herunterladen gibt/.test(box) && /Im Portal von Wiener Netze anmelden/.test(box) && /bleibt auf deinem Gerät/.test(box), `Import-Seite unvollständig: ${box.slice(0, 300)}`);
     check(!(await visible('#loginForm')) && !(await visible('#user')), 'Anmeldefelder sind beim Datei-Import sichtbar');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-start.png`, fullPage: true });
 
@@ -1571,9 +1571,27 @@ await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts ang
     await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; delete x.mode; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.removeItem('nb.seenVersion'); });
     await page.goto(base, { waitUntil: 'networkidle0' });
     await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+    // LINZ NETZ: Netzblick kennt die Adresse des Portals nicht, man trägt sie ein
+    await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /LINZ NETZ/.test(b.textContent)).click());
+    await page.waitForFunction(() => !document.querySelector('#impBox').hidden && !document.querySelector('#impAddressBox').hidden, { timeout: 5000 });
+    check(/Unten die Adresse des Portals eintragen/.test(await page.$eval('#impSteps', (el) => el.innerText)), 'Anleitung nennt die Adresse nicht');
+    await page.type('#impAddress', 'kein Portal');
+    await page.click('#impPortal');
+    await sleep(200);
+    check(/Trag die Adresse ein/.test(await page.$eval('#impMsg', (el) => el.innerText)) && !(await page.evaluate(() => window.__asked.length)), 'unbrauchbare Adresse wird nicht abgefangen');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-adresse.png`, fullPage: true });
+    await page.$eval('#impAddress', (el) => { el.value = ''; });
+    await page.type('#impAddress', 'portal.beispiel.at/login');
+    await come([]);
+    await page.click('#impPortal');
+    await page.waitForFunction(() => window.__asked.length === 1, { timeout: 5000 });
+    check((await page.evaluate(() => window.__asked[0].url)) === 'https://portal.beispiel.at/login' && (await page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings')).portals.linz)) === 'https://portal.beispiel.at/login', 'eingetragene Adresse nicht benutzt oder nicht gespeichert');
+    await page.evaluate(() => { window.__asked = []; document.querySelector('#impChange').click(); });
+    await sleep(300);
     await page.evaluate(() => [...document.querySelectorAll('#opList .op')].find((b) => /Wiener Netze/.test(b.textContent)).click());
     await page.waitForFunction(() => !document.querySelector('#impBox').hidden && !document.querySelector('#impPortal').hidden, { timeout: 5000 });
     await sleep(300);
+    check(await page.$eval('#impAddressBox', (el) => el.hidden), 'Adresse wird abgefragt, obwohl Netzblick sie kennt');
     const box = await page.$eval('#impBox', (el) => el.innerText);
     check(/Auf „Im Portal holen“ tippen und dich bei Wiener Netze anmelden/.test(box) && /Netzblick liest dein Passwort nicht/.test(box) && /Datei auswählen, die schon da ist/.test(box), `Anleitung zum Portal-Fenster: ${box.slice(0, 500)}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/portal-holen.png`, fullPage: true });
