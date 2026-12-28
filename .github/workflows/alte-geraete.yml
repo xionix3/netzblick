@@ -1,0 +1,135 @@
+# Läuft Netzblick auch auf alten Geräten? Alle Seiten in einem WebKit wie in iOS 15 und macOS 11, in einem alten Chromium und
+# in der echten App unter Android 11 mit der Web-Ansicht 83, die dort nie aktualisiert wurde.
+name: Alte Geräte
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'src/**'
+      - 'www-src/**'
+      - 'scripts/build.mjs'
+      - 'test/alte-geraete/**'
+      - '.github/workflows/alte-geraete.yml'
+
+concurrency:
+  group: alte-geraete-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    name: Oberfläche und Test-App bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: www
+          path: www
+          retention-days: 1
+      - name: In die Android-App, dort für den Test mit Entwicklerschnittstelle
+        run: |
+          npx cap sync android
+          sed -i 's/"webContentsDebuggingEnabled": false/"webContentsDebuggingEnabled": true/' android/app/src/main/assets/capacitor.config.json
+          grep -q '"webContentsDebuggingEnabled": true' android/app/src/main/assets/capacitor.config.json
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-spiegel.gradle <<'GRADLE'
+          def SPIEGEL = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def umbiegen = { repos -> repos.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) r.url = SPIEGEL } }
+          settingsEvaluated { s -> umbiegen(s.pluginManagement.repositories); umbiegen(s.dependencyResolutionManagement.repositories) }
+          allprojects { umbiegen(buildscript.repositories); umbiegen(repositories) }
+          GRADLE
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -Pandroid.injected.build.abi=x86_64
+          cp "$(find app/build -name 'app-debug.apk' | head -1)" ../netzblick-test.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: netzblick-test.apk
+          retention-days: 1
+
+  browser:
+    name: ${{ matrix.name }}
+    needs: bauen
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'WebKit 15.0 (iOS 15)', bild: 'v1.14.0-focal', version: '1.14.0', browser: webkit }
+          - { name: 'WebKit 14 (macOS 11)', bild: 'v1.8.0-focal', version: '1.8.0', browser: webkit }
+          - { name: 'Chromium 90', bild: 'v1.8.0-focal', version: '1.8.0', browser: chromium }
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:${{ matrix.bild }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: www
+          path: www
+      - name: Prüfen
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+          PLAYWRIGHT: /tmp/pw
+          BILD: '1'
+          HOME: /root
+        run: |
+          node --version
+          ls /ms-playwright
+          mkdir -p /tmp/pw && npm install --no-save --prefix /tmp/pw "playwright@${{ matrix.version }}" > /dev/null
+          node test/alte-geraete/pruefen.mjs ${{ matrix.browser }} www
+
+  android:
+    name: Android 11, WebView 83
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk
+      - name: Beschleunigung für den Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p /tmp/bilder
+      - name: Prüfen im Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BILDER: /tmp/bilder
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: node test/alte-geraete/android.mjs netzblick-test.apk
+      - name: Bilder klein ins Protokoll
+        if: always()
+        run: |
+          ls /tmp/bilder/*.png > /dev/null 2>&1 || exit 0
+          (sudo apt-get update && sudo apt-get install -y imagemagick) > /dev/null 2>&1
+          montage /tmp/bilder/*.png -tile 6x -geometry 300x+4+4 -quality 60 /tmp/klein.jpg
+          echo "BILD-ANFANG"; base64 -w 160 /tmp/klein.jpg; echo "BILD-ENDE"
