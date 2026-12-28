@@ -1,0 +1,26 @@
+# Einmalig auf dem Zweig test/pdf: neuer PDF-Leser gegen den alten, an allen Preisblättern der Tarifliste
+name: PDF-Vergleich
+on:
+  push:
+    branches: ['test/pdf']
+permissions:
+  contents: read
+jobs:
+  vergleich:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefix tarife
+      - name: Alter Leser daneben
+        run: |
+          mkdir -p /tmp/alt/lib && cp tarife/lib/text.mjs /tmp/alt/lib/
+          cd /tmp/alt && npm init -y > /dev/null && npm install pdfjs-dist@5.7.284
+          cd "$GITHUB_WORKSPACE" && git fetch --depth=1 origin tarife-daten && git show FETCH_HEAD:store.json > /tmp/alt/store.json
+      - name: Vergleichen
+        env:
+          OCR: '0'
+        run: node tarife/vergleich.mjs /tmp/alt/lib/text.mjs /tmp/alt/store.json
