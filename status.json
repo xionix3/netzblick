@@ -1,7 +1,7 @@
 {
  "date": "2026-12-29",
- "ok": 60,
- "failed": 3,
+ "ok": 63,
+ "failed": 0,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -112,10 +112,6 @@
    "ok": true,
    "tariffs": 2,
    "problems": []
-  },
-  "gutmann": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "hofer": {
    "ok": true,
@@ -274,10 +270,6 @@
    "tariffs": 3,
    "problems": []
   },
-  "tiwag": {
-   "ok": false,
-   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
-  },
   "verbund": {
    "ok": true,
    "tariffs": 1,
@@ -313,9 +305,20 @@
    "tariffs": 4,
    "problems": []
   },
+  "gutmann": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
   "wuesterstrom": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   }
  },
  "feedin": {

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-29T13:04:00.026Z",
+ "updated": "2026-12-29T19:52:56.471Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -21,7 +21,7 @@
    "name": "Gutmann",
    "web": "https://www.gutmann.cc",
    "areas": null,
-   "lastOk": "2026-12-28"
+   "lastOk": "2026-12-29"
   },
   "stw-klagenfurt": {
    "id": "stw-klagenfurt",
@@ -148,7 +148,7 @@
     "tirol",
     "innsbruck"
    ],
-   "lastOk": "2026-12-28"
+   "lastOk": "2026-12-29"
   },
   "verbund": {
    "id": "verbund",
@@ -437,7 +437,7 @@
    "name": "wüsterstrom",
    "web": "https://www.wuesterstrom.at/tarifuebersicht/",
    "areas": null,
-   "lastOk": "2026-12-28"
+   "lastOk": "2026-12-29"
   },
   "evu-mureck": {
    "id": "evu-mureck",
@@ -910,7 +910,7 @@
      "gp": 2,
      "seen": [
       "2026-12-28",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2027-01-01",
      "src": "https://wechseln.gutmann.cc/downloads/informationsblatt-floater-oekostrom",
@@ -920,7 +920,7 @@
    ],
    "eco": true,
    "note": "Monatspreis nach EEX-Terminmarkt",
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "gutmann/oekostrom-spot": {
    "id": "gutmann/oekostrom-spot",
@@ -935,7 +935,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2026-06-01",
      "src": "https://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-spot",
@@ -944,7 +944,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "oekostrom/oeko-fair": {
    "id": "oekostrom/oeko-fair",
@@ -2474,7 +2474,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2484,7 +2484,7 @@
    ],
    "eco": true,
    "note": "April bis September 10 bis 16 Uhr 7,68 ct",
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "tiwag/comfort-privat": {
    "id": "tiwag/comfort-privat",
@@ -2532,7 +2532,7 @@
      "gp": 3,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2541,7 +2541,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "tiwag/flex-privat": {
    "id": "tiwag/flex-privat",
@@ -2569,7 +2569,7 @@
      "interval": 15,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "src": "https://www.tiwag.at/privat/strom/stromprodukte/",
      "from": "2026-12-02",
@@ -2578,7 +2578,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "verbund/v-strom-oesterreich": {
    "id": "verbund/v-strom-oesterreich",
@@ -3911,7 +3911,7 @@
      "gp": 4,
      "seen": [
       "2026-12-22",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2026-12-23",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-west",
@@ -3927,7 +3927,7 @@
     "innsbruck",
     "vorarlberg"
    ],
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "gutmann/oekostrom-ost": {
    "id": "gutmann/oekostrom-ost",
@@ -3940,7 +3940,7 @@
      "gp": 4,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2026-10-06",
      "src": "http://wechseln.gutmann.cc/downloads/preisblatt-oekostrom-ost",
@@ -3968,7 +3968,7 @@
     "kaernten",
     "klagenfurt"
    ],
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "hofer/fix": {
    "id": "hofer/fix",
@@ -5325,7 +5325,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5334,7 +5334,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "wuesterstrom/one-12": {
    "id": "wuesterstrom/one-12",
@@ -5348,7 +5348,7 @@
      "bindung": 12,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "validFrom": "2026-10-01",
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/10/wuesterorm_one_102026.pdf",
@@ -5357,7 +5357,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "wuesterstrom/spot": {
    "id": "wuesterstrom/spot",
@@ -5373,7 +5373,7 @@
      "bindung": 0,
      "seen": [
       "2026-12-02",
-      "2026-12-28"
+      "2026-12-29"
      ],
      "src": "https://www.wuesterstrom.at/wp-content/uploads/2026/07/wuesterstrom_Spot_privat_072026.pdf",
      "from": "2026-12-02",
@@ -5381,7 +5381,7 @@
     }
    ],
    "eco": true,
-   "lastObs": "2026-12-28"
+   "lastObs": "2026-12-29"
   },
   "burgenlandenergie/optima-waerme": {
    "id": "burgenlandenergie/optima-waerme",
