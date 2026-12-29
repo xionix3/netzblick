@@ -113,6 +113,11 @@
    "tariffs": 2,
    "problems": []
   },
+  "gutmann": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
+  },
   "hofer": {
    "ok": true,
    "tariffs": 3,
@@ -270,6 +275,11 @@
    "tariffs": 3,
    "problems": []
   },
+  "tiwag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
+  },
   "verbund": {
    "ok": true,
    "tariffs": 1,
@@ -305,16 +315,6 @@
    "tariffs": 4,
    "problems": []
   },
-  "gutmann": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
-  },
-  "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
   "wuesterstrom": {
    "ok": true,
    "tariffs": 3,
@@ -332,8 +332,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": false,
-    "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+    "ok": true,
+    "values": 114
    }
   },
   "offers": {

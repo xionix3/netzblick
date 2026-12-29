@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-29T19:52:56.471Z",
+ "updated": "2026-12-29T20:07:02.415Z",
  "suppliers": {
   "burgenlandenergie": {
    "id": "burgenlandenergie",
@@ -7747,7 +7747,7 @@
      "2020-01": 47.31,
      "2027-01": 235.4
     },
-    "lastOk": "2026-12-28"
+    "lastOk": "2026-12-29"
    },
    "oespiQPeak": {
     "values": {
@@ -7781,7 +7781,7 @@
      "2020-Q1": 62.67,
      "2027-Q1": 242.82
     },
-    "lastOk": "2026-12-28"
+    "lastOk": "2026-12-29"
    }
   },
   "offers": {
@@ -7848,6 +7848,6 @@
    "wasserkraft/sonne": {},
    "stw-amstetten/solar-fix": {}
   },
-  "updated": "2026-12-29T13:04:00.026Z"
+  "updated": "2026-12-29T20:07:02.415Z"
  }
 }
