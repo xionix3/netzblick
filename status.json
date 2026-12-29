@@ -1,7 +1,7 @@
 {
- "date": "2026-12-28",
- "ok": 63,
- "failed": 0,
+ "date": "2026-12-29",
+ "ok": 60,
+ "failed": 3,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -114,9 +114,8 @@
    "problems": []
   },
   "gutmann": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "hofer": {
    "ok": true,
@@ -127,6 +126,12 @@
    "ok": true,
    "tariffs": 3,
    "problems": []
+  },
+  "kelag": {
+   "ok": true,
+   "tariffs": 3,
+   "problems": [],
+   "via": "heim"
   },
   "kittelmuehle": {
    "ok": true,
@@ -142,6 +147,12 @@
    "ok": true,
    "tariffs": 1,
    "problems": []
+  },
+  "linzag": {
+   "ok": true,
+   "tariffs": 4,
+   "problems": [],
+   "via": "heim"
   },
   "m4energy": {
    "ok": true,
@@ -264,9 +275,8 @@
    "problems": []
   },
   "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
   },
   "verbund": {
    "ok": true,
@@ -304,21 +314,8 @@
    "problems": []
   },
   "wuesterstrom": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
-  },
-  "kelag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": [],
-   "via": "heim"
-  },
-  "linzag": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": [],
-   "via": "heim"
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   }
  },
  "feedin": {
@@ -332,8 +329,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": true,
-    "values": 114
+    "ok": false,
+    "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
    }
   },
   "offers": {
