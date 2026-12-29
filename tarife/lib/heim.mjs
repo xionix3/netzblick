@@ -11,9 +11,10 @@ const MAX_TAGE = 2;
 export const keineVerbindung = (e) => /UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(String((e && e.message) || e));
 
 let geladen = null;
-/** Datei von netzblick.at, einmal je Lauf; null, wenn es sie nicht gibt */
+/** Datei von netzblick.at, einmal je Lauf; null, wenn sie nicht zu bekommen ist (beim nächsten Mal wird wieder gefragt) */
 export function ladeHeim() {
-  geladen = geladen || politeFetch(HEIM_URL, { robots: false, retries: 1 }).then((r) => (r.ok ? JSON.parse(r.text) : null)).catch(() => null);
+  geladen = geladen || politeFetch(HEIM_URL, { robots: false, retries: 1 }).then((r) => (r.ok ? JSON.parse(r.text) : null)).catch(() => null)
+    .then((d) => { if (!d) geladen = null; return d; });
   return geladen;
 }
 

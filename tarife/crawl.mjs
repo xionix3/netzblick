@@ -1,5 +1,5 @@
 // Tarif-Crawler: liest die Tarife aller Lieferanten (tarife/anbieter/*.mjs) und trägt sie mit Verlauf ein.
-// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--date=JJJJ-MM-TT]
+// Aufruf: node tarife/crawl.mjs <daten-ordner> [--only=id,id] [--date=JJJJ-MM-TT] [--pause=Sekunden bis zum zweiten Versuch]
 // Schreibt <daten-ordner>/store.json (alles, auch für den nächsten Lauf), tarife.json (für die App) und status.json.
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -99,6 +99,19 @@ export async function readSupplier(a, date, { load = loadPages, heim = ladeHeim 
   }
 }
 
+/** Lohnt sich im selben Lauf ein zweiter Versuch? Bei jeder Störung ja, bei einer Absage (401, 403, 451, robots.txt) nein. */
+export const nochmal = (fehler) => !!fehler && !/: (401|403|451|robots)$/.test(fehler);
+
+/** Alle Lieferanten lesen, die mit einer Störung nach einer Pause noch einmal. lies(a) → Fehlertext oder null */
+export async function alleLesen(adapters, lies, { pause = 300, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)) } = {}) {
+  const offen = [];
+  for (const a of adapters) if (nochmal(await lies(a))) offen.push(a);
+  if (!offen.length || !(pause > 0)) return;
+  console.log(`Zweiter Versuch in ${pause} Sekunden: ${offen.map((a) => a.name).join(', ')}`);
+  await sleep(pause);
+  for (const a of offen) await lies(a);
+}
+
 async function main() {
   await mkdir(dir, { recursive: true });
   let store;
@@ -110,7 +123,7 @@ async function main() {
     try { status.suppliers = JSON.parse(await readFile(join(dir, 'status.json'), 'utf8')).suppliers || {}; } catch { /* erster Lauf */ }
     for (const id of only) delete status.suppliers[id];
   }
-  for (const a of adapters) {
+  const lies = async (a) => {
     store.suppliers[a.id] = { id: a.id, name: a.name, web: a.web, areas: a.areas ?? null, ...(store.suppliers[a.id] ? { lastOk: store.suppliers[a.id].lastOk } : {}) };
     try {
       const { raw, pages, date, via } = await readSupplier(a, today);
@@ -125,14 +138,18 @@ async function main() {
       for (const t of dated) if (t.ended) { const x = Object.values(store.tariffs).find((y) => y.supplier === a.id && y.name === t.name); if (x && !now.some((n) => n.name === t.name)) x.ended = t.ended; }
       store.suppliers[a.id].lastOk = date;
       status.suppliers[a.id] = { ok: true, tariffs: tariffs.length, problems, ...(via ? { via } : {}) };
-      status.ok++;
       console.log(`✔ ${a.name}: ${tariffs.length} Tarife${problems.length ? ` (${problems.length} verworfen)` : ''}${via ? ` (keine Verbindung, Preise von netzblick.at, gelesen am ${date})` : ''}`);
+      return null;
     } catch (e) {
       status.suppliers[a.id] = { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) };
-      status.failed++;
       console.log(`✖ ${a.name}: ${status.suppliers[a.id].error}`);
+      return status.suppliers[a.id].error;
     }
-  }
+  };
+  // Ein Reparatur-Lauf (--only) meldet gleich, was er sieht
+  await alleLesen(adapters, lies, { pause: opt.pause != null ? Number(opt.pause) : only ? 0 : 300 });
+  status.ok = adapters.filter((a) => status.suppliers[a.id].ok).length;
+  status.failed = adapters.length - status.ok;
   // Einspeisetarife: Marktwerte (OeMAG, Referenzmarktwert, ÖSPI) und Angebote der Abnehmer
   if (!only || only.has('einspeisung')) {
     try { status.feedin = await crawlFeedin(store, today, (a) => loadPages(a)); } catch (e) { status.feedin = { error: String(e.message || e).slice(0, 300) }; console.log(`✖ Einspeisung: ${status.feedin.error}`); }
