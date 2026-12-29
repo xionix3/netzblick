@@ -37,6 +37,7 @@ import { ImportStore, importHttp, deviceBackend } from './importquelle.js';
 import { SalzburgApi, syncSalzburg, syncDue, cleanCustomer, cleanKey, cleanMeter, SB_PORTAL } from './salzburg.js';
 import { SCOUT_SCRIPT, buildScoutReport, portalName } from './erkundung.js';
 import { reportEndpoint, uploadReport } from './berichte.js';
+import { WRONG_VALUES, NOTHING_CAME_WHY, NO_WINDOW, planAsk, pendingAsk, closeAsk, answerText, fileKind, portalHost } from './rueckmeldung.js';
 import { feedinRevenue, feedinNeedsSpot, feedinNeedsMarket, feedinPeriods } from './feedin.js';
 import { loadFeedinMarket } from './feedin-page.js';
 import { costParts, costTotal, costTable, costNotes } from './costview.js';
@@ -279,7 +280,6 @@ function importToast({ files, failed, added, changed, switched }) {
   toast(`${files.length === 1 ? `Gelesen: ${importSummary(files[0].result)}.` : `${files.length} Dateien gelesen, ${num(added, 0)} neue Werte.`}${grid}${bad}`);
 }
 
-/** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
 /** Knopf „Direkt senden“ für einen Bericht; null, solange keine Gegenstelle eingerichtet ist */
 function directSendButton({ kind, operator, portal = '', text, cls = 'btn btn--primary scout-send', onDone = null }) {
   if (!reportEndpoint()) return null;
@@ -304,6 +304,7 @@ function directSendButton({ kind, operator, portal = '', text, cls = 'btn btn--p
   return b;
 }
 
+/** Bericht über den Aufbau einer nicht gelesenen Datei: erst ansehen, dann selbst senden */
 function importReportBox(file, operator) {
   const report = formatReport(file.text || '', file.result || { ok: false, reason: file.reason }, { name: file.name, lines: 10 });
   return structureBox({
@@ -397,6 +398,88 @@ async function fetchFromPortal(o) {
   }
 }
 const NOTHING_CAME = 'Es ist keine Datei angekommen. Klappt die Anmeldung oder das Herunterladen in diesem Fenster nicht, öffne das Portal im Browser und wähle die Datei hier aus.';
+const NO_WINDOW_TEXT = 'Das Fenster für das Portal ließ sich nicht öffnen.';
+
+/** Knöpfe, wenn im Fenster des Portals nichts angekommen ist: anders versuchen oder sagen, woran es lag */
+const portalTrouble = (o, reason = null) => h('div', { class: 'btn-row' },
+  h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(portalOf(o)) }, 'Portal im Browser öffnen'),
+  reportEndpoint() ? h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openAnswer({ operator: o, way: 'portal', portal: portalHost(portalOf(o)) }, { options: reason ? [reason, ...NOTHING_CAME_WHY] : NOTHING_CAME_WHY, reason }) }, 'Problem melden') : null);
+
+/* ---- Rückfrage nach dem Einlesen: Stimmen die Werte? Einmal je Netzbetreiber, gesendet wird nur auf Tippen (rueckmeldung.js) */
+function askAfterImport(way, res = null, o = null) {
+  const first = res && res.files[0];
+  const planned = planAsk(state.settings, {
+    operator: chosenOperator(state.settings), way, version: APP_VERSION,
+    file: first ? fileKind(first.name, gridName(first.result.info.interval)) : '',
+    portal: way === 'portal' ? portalHost(portalOf(o)) : '',
+  });
+  if (planned) saveSettings(state.settings);
+}
+
+const sendAnswer = (about, reason = null) => uploadReport({
+  kind: about.way === 'datei' ? 'datei' : 'portal', operator: about.operator.name, portal: `Rückmeldung ${about.operator.name}`, version: APP_VERSION,
+  text: answerText({ ...about, reason, version: APP_VERSION, device: deviceInfo() }),
+});
+const answerFailed = (res) => toast(res.error === 'network' ? 'Keine Verbindung. Versuch es später noch einmal.' : 'Senden ging gerade nicht. Versuch es später noch einmal.');
+
+/** Auf der Übersicht, bei den Werten: Passt es? */
+function askNotice() {
+  const o = chosenOperator(state.settings);
+  const a = state.imported && reportEndpoint() ? pendingAsk(state.settings, o) : null;
+  if (!a) return null;
+  const about = { operator: o, way: a.way, portal: a.portal, file: a.file };
+  const done = (answer) => { closeAsk(state.settings, answer, APP_VERSION); saveSettings(state.settings); renderHeroNotices(); };
+  const where = a.way === 'api' ? 'Serviceportal' : 'Portal';
+  const yes = h('button', { class: 'btn btn--small btn--primary', type: 'button' }, 'Ja, passt');
+  yes.addEventListener('click', async () => {
+    yes.disabled = true;
+    yes.textContent = 'Wird gesendet …';
+    const res = await sendAnswer(about);
+    if (res.ok) { done('ja'); toast(`Danke! Das hilft allen bei ${o.name}.`); return; }
+    yes.disabled = false;
+    yes.textContent = 'Ja, passt';
+    answerFailed(res);
+  });
+  return h('div', { class: 'notice' }, icon('check'),
+    h('div', { class: 'notice-text' }, h('b', { text: 'Stimmen die Werte?' }),
+      h('span', { text: `Wir haben bei ${o.name} selbst keinen Zugang. Vergleich einen Tag mit dem ${where} und sag uns, ob alles passt.` }),
+      h('span', { class: 'hint', text: `Gesendet werden nur Netzbetreiber, ${a.way === 'portal' ? 'Adresse des Portals, ' : ''}${a.way === 'api' ? '' : 'Art der Datei, '}Version und Art des Geräts. Keine Messwerte.` })),
+    h('div', { class: 'notice-actions' }, yes,
+      h('button', { class: 'btn btn--small', type: 'button', onclick: () => openAnswer(about, { options: WRONG_VALUES, onSent: () => done('nein') }) }, 'Nein'),
+      h('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => done('zu') }, 'Nicht fragen')));
+}
+
+/** Was passt nicht? Feste Auswahl, darunter steht der ganze Text, der gesendet wird. onSent: erledigt, auch wenn man lieber eine E-Mail schreibt */
+function openAnswer(about, { options, reason = null, onSent = null }) {
+  const pre = h('pre', { class: 'imp-report' });
+  const send = h('button', { class: 'btn btn--primary', type: 'button' }, 'Senden');
+  const picks = h('div', { class: 'scout-picks', role: 'group', 'aria-label': 'Was passt nicht?' });
+  const show = () => {
+    for (const b of picks.children) { const on = b.textContent === reason; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    pre.textContent = answerText({ ...about, reason: reason || '…', version: APP_VERSION, device: deviceInfo() });
+    send.disabled = !reason;
+  };
+  for (const text of options) picks.append(h('button', { class: 'scout-pick', type: 'button', onclick: () => { reason = text; show(); } }, text));
+  send.addEventListener('click', async () => {
+    send.disabled = true;
+    send.textContent = 'Wird gesendet …';
+    const res = await sendAnswer(about, reason);
+    if (!res.ok) { send.disabled = false; send.textContent = 'Senden'; answerFailed(res); return; }
+    closeSheet();
+    if (onSent) onSent();
+    toast('Danke! Wir schauen uns das an.');
+  });
+  show();
+  openSheet('Was passt nicht?', h('div', { class: 'whatsnew feedback' },
+    h('p', { text: 'Such aus, was am besten passt.' }),
+    picks,
+    h('p', { class: 'hint', text: 'Das ist alles, was gesendet wird:' }),
+    pre,
+    h('p', { class: 'hint', text: 'Willst du es genauer beschreiben oder eine Antwort bekommen? Dann schreib uns lieber eine E-Mail.' }),
+    h('div', { class: 'sheet-actions' },
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { if (onSent) onSent(); openFeedback(); } }, icon('mail'), 'Per E-Mail'),
+      send)));
+}
 
 /* ---- Am Computer lassen sich Dateien auch ins Fenster ziehen */
 let boxDrop = null, panelDrop = null; // nimmt Dateien an: Importseite vor dem Start, Einstellungen danach
@@ -473,6 +556,7 @@ function showImportBox(o, message) {
       const res = await takeImportFiles(files, o);
       if (res.files.length) {
         if (res.failed.length) importLeftover = res.failed;
+        askAfterImport(btn === $('impPortal') ? 'portal' : 'datei', res, o);
         await startImport();
         importToast(res);
         return;
@@ -513,11 +597,12 @@ function showImportBox(o, message) {
       if (files.length) await use(files, $('impPortal'));
       else {
         say(NOTHING_CAME);
-        msg.append(h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(portalOf(o)) }, 'Portal im Browser öffnen'));
+        msg.append(portalTrouble(o));
       }
     } catch (e) {
       console.error(e);
-      say('Das Fenster für das Portal ließ sich nicht öffnen.');
+      say(NO_WINDOW_TEXT);
+      msg.append(portalTrouble(o, NO_WINDOW));
     } finally {
       $('impPortal').disabled = false;
     }
@@ -607,6 +692,7 @@ async function connectApi() {
     state.settings.operator = o.id;
     saveSettings(state.settings);
     $('apiKey').value = '';
+    askAfterImport('api');
     await startImport();
     if (!got.done) syncAuto({ rest: true });
   } catch (e) {
@@ -964,6 +1050,7 @@ async function logout() {
     delete state.settings.source;
     delete state.settings.operator;
     delete state.settings.apiOnce;
+    delete state.settings.ask;
     saveSettings(state.settings);
     Object.assign(state, { imported: false, auto: null, autoCreds: null, autoError: null });
     state.startPeriod = state.period = makePeriod('month', new Date());
@@ -2786,7 +2873,7 @@ function renderHero(d) {
     }
     if (c.total == null) extra.append(h('button', { class: 'pill pill--link', type: 'button', onclick: toTariff }, 'Preis deines Lieferanten eintragen, um alle Kosten zu sehen'));
   }
-  renderReminderNotice();
+  renderHeroNotices();
 }
 
 /** Hinweis, wenn Rabatt oder Bindung beim Lieferanten bald endet */
@@ -2801,21 +2888,26 @@ function contractDue(now = new Date()) {
   return { end, kind: ct.kind || 'rabatt', supplier: ct.supplier || '', daysLeft: Math.round((end - today) / 86400000) };
 }
 
-function renderReminderNotice() {
+/** Unter der großen Zahl: Rückfrage nach dem Einlesen und Erinnerung an den Vertrag */
+function renderHeroNotices() {
   const box = $('heroNotice');
-  box.textContent = '';
+  const all = [askNotice(), reminderNotice()].filter(Boolean);
+  box.replaceChildren(...all);
+  box.hidden = !all.length;
+  fillIcons(box);
+}
+
+function reminderNotice() {
   const due = contractDue();
-  if (!due) { box.hidden = true; return; }
+  if (!due) return null;
   const what = due.kind === 'bindung' ? 'Deine Vertragsbindung' : 'Dein Neukundenrabatt';
   const who = due.supplier ? ` bei ${due.supplier}` : '';
   const when = due.daysLeft > 1 ? `endet in ${due.daysLeft} Tagen (${dateNum(due.end)})` : due.daysLeft === 1 ? 'endet morgen' : due.daysLeft === 0 ? 'endet heute' : `ist am ${dateNum(due.end)} ausgelaufen`;
-  box.hidden = false;
-  box.append(h('div', { class: 'notice' }, icon('bell'),
+  return h('div', { class: 'notice' }, icon('bell'),
     h('div', { class: 'notice-text' }, h('b', { text: `${what}${who} ${when}.` }), h('span', { text: 'Jetzt ist ein guter Zeitpunkt, Tarife zu vergleichen.' })),
     h('div', { class: 'notice-actions' },
       h('button', { class: 'btn btn--small', type: 'button', onclick: () => openExternal(TARIFF_CALCULATOR) }, 'Tarife vergleichen'),
-      h('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => goto('tariff') }, 'Ändern'))));
-  fillIcons(box);
+      h('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => goto('tariff') }, 'Ändern')));
 }
 
 /** Preiszonen: Verbrauch je Zone, z. B. „Off-Peak 120 kWh · Shoulder 80 kWh · Peak 60 kWh“ */
@@ -3729,7 +3821,7 @@ function importPanel(panel) {
   if (importLeftover) { showFailed(importLeftover); importLeftover = null; }
   const input = h('input', { type: 'file', multiple: '', hidden: '' });
   let target; // undefined: zum ersten Zähler, null: neuer Zähler
-  const use = async (files, { home = false } = {}) => {
+  const use = async (files, { home = false, way = 'datei' } = {}) => {
     out.replaceChildren(h('p', { text: 'Datei wird gelesen …' }));
     out.hidden = false;
     try {
@@ -3738,6 +3830,7 @@ function importPanel(panel) {
       showFailed(res.failed);
       if (res.files.length) {
         if (res.failed.length) importLeftover = res.failed;
+        askAfterImport(way, res, o);
         await startImport();
         if (!home || res.failed.length) goto('settings');
         importToast(res);
@@ -3756,8 +3849,8 @@ function importPanel(panel) {
   const fetchBtn = canFetch(o) ? h('button', { class: 'btn btn--primary', type: 'button', onclick: () => fetchNew() }, 'Neue Werte im Portal holen') : null;
   // home: von der Startseite aus angestoßen, dorthin geht es danach auch zurück
   const fetchNew = async ({ home = false } = {}) => {
-    const say = (text) => {
-      out.replaceChildren(h('p', { class: 'form-error', text }), h('button', { class: 'btn btn--small btn--ghost', type: 'button', onclick: () => openExternal(portalOf(o)) }, 'Portal im Browser öffnen'));
+    const say = (text, reason) => {
+      out.replaceChildren(h('p', { class: 'form-error', text }), portalTrouble(o, reason));
       out.hidden = false;
     };
     fetchBtn.disabled = true;
@@ -3765,11 +3858,11 @@ function importPanel(panel) {
     target = undefined;
     try {
       const files = await fetchFromPortal(o);
-      if (files.length) await use(files, { home });
+      if (files.length) await use(files, { home, way: 'portal' });
       else say(NOTHING_CAME);
     } catch (err) {
       console.error(err);
-      say('Das Fenster für das Portal ließ sich nicht öffnen.');
+      say(NO_WINDOW_TEXT, NO_WINDOW);
     } finally {
       fetchBtn.disabled = false;
     }

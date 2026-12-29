@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Netzblick. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.22.1] – 2026-12-29
+
+### Neu
+- **Stimmen die Werte?** Bei den meisten Netzbetreibern hat das Projekt selbst keinen Zugang. Darum fragt Netzblick nach dem ersten Einlesen einmal auf der Übersicht, ob alles passt: nach „Im Portal holen“, nach einer eigenen Datei und bei Salzburg Netz. Ein Tipp genügt, bei „Nein“ sucht man den Grund aus einer Liste aus. Gesendet wird nur auf Tippen, und nur Antwort, Netzbetreiber, Adresse des Portals, Art der Datei, Version und Art des Geräts. Messwerte, Zählpunktnummer und Dateiname sind nie dabei.
+- **Im Portal holen: Problem melden.** Kommt im Fenster des Portals keine Datei an oder geht das Fenster nicht auf, lässt sich mit zwei Tipps sagen, woran es lag.
+
 ## [1.22.0] – 2026-12-28
 
 ### Neu

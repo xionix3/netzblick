@@ -464,7 +464,7 @@ export function renderInfo(body, ctx) {
         : [isDesktop ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund deines Computers.' : isIOS ? 'Zugangsdaten liegen bei „Angemeldet bleiben“ im Schlüsselbund dieses Geräts, nur auf diesem Gerät.' : 'Zugangsdaten werden verschlüsselt im Android-Schlüsselspeicher dieses Geräts abgelegt.',
           'Deine Zugangsdaten und Messwerte gehen nur an die beiden Portale von Netz Burgenland.']),
       'Börsenpreise, Tarifliste und Sonnendaten sind öffentliche Daten. Beim Laden wird nichts über dich übertragen.',
-      'Feedback und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest. Messwerte, Zählpunkte und Zugangsdaten sind nie dabei.',
+      'Feedback, Rückmeldungen („Stimmen die Werte?“) und Berichte („Portal erkunden“, Aufbau einer Datei) gehen nur ab, wenn du sie selbst sendest. Messwerte, Zählpunkte und Zugangsdaten sind nie dabei.',
       'KI-Chat (falls eingeschaltet): Das Sprachmodell wird einmalig von Hugging Face geladen, dabei sieht Hugging Face nur deine IP-Adresse. Fragen und Antworten werden nur auf deinem Gerät gerechnet.',
       'Es gibt keinen Server für deine Daten, keine Werbung und keine Analyse.',
       ctx.state.auto ? 'Abmelden löscht Kundennummer, API-Schlüssel und die geholten Messwerte von diesem Gerät.' : ctx.state.imported ? '„Import beenden“ löscht die importierten Werte von diesem Gerät.' : 'Abmelden löscht Zugangsdaten und zwischengespeicherte Messwerte.',

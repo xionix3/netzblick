@@ -1712,6 +1712,164 @@ await scenario('Im Portal holen: Dateien aus dem Fenster des Portals, nichts ang
   },
 });
 
+await scenario('Rückfrage nach dem Einlesen: Stimmen die Werte? Ja, Nein, nicht fragen, Problem melden', {
+  query: '&period=month',
+  checks: async (s, page) => {
+    const { version } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+    const p2 = (n) => String(n).padStart(2, '0');
+    const problems = [];
+    const check = (cond, msg) => { if (!cond) problems.push(msg); };
+    const shoot = async (name) => { if (process.env.SHOTS) { await sleep(350); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+    const saved = await page.evaluate(() => localStorage.getItem('nb.settings'));
+    page.on('pageerror', (e) => problems.push(`Fehler im Programm: ${e.message}`));
+    await page.evaluateOnNewDocument(() => {
+      window.__nbTestPortal = async () => {
+        const come = JSON.parse(sessionStorage.getItem('__come') || '[]');
+        if (come === 'kaputt') throw new Error('geht nicht auf');
+        return come.map(([name, text]) => ({ name, data: new TextEncoder().encode(text) }));
+      };
+      const real = window.console.error; window.console.error = (...a) => { if (!/geht nicht auf/.test(String(a[0]))) real(...a); };
+      // Gegenstelle für Berichte: merkt sich, was käme; sessionStorage.__net = 'weg' | 502 | leer
+      window.__nbReportEndpoint = 'https://berichte.test/bericht';
+      const realFetch = window.fetch.bind(window);
+      window.fetch = async (url, init) => {
+        if (String(url) !== window.__nbReportEndpoint) return realFetch(url, init);
+        const net = sessionStorage.getItem('__net');
+        if (net === 'weg') throw new TypeError('Failed to fetch');
+        if (net) return new Response('{"ok":false,"error":"store-failed"}', { status: Number(net) });
+        const all = JSON.parse(sessionStorage.getItem('__posted') || '[]'); all.push(JSON.parse(init.body)); sessionStorage.setItem('__posted', JSON.stringify(all));
+        return new Response('{"ok":true,"id":"abcd1234"}', { status: 200 });
+      };
+    });
+    const come = (v) => page.evaluate((x) => sessionStorage.setItem('__come', JSON.stringify(x)), v);
+    const net = (v) => page.evaluate((x) => sessionStorage.setItem('__net', x), v);
+    const posted = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('__posted') || '[]'));
+    const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('nb.settings')));
+    const press = (sel, label) => page.evaluate((q, t) => { const b = [...document.querySelectorAll(`${q} button`)].find((x) => x.textContent.trim() === t && x.offsetParent); if (!b) return false; b.click(); return true; }, sel, label);
+    const until = (fn, msg, ...args) => page.waitForFunction(fn, { timeout: 8000 }, ...args).catch(() => problems.push(msg));
+    const notice = () => page.$eval('#heroNotice', (el) => (el.hidden ? '' : el.innerText));
+    const day = (d, m, kwh) => `Datum;Zeit von;Zeit bis;Verbrauch [kWh]\n${Array.from({ length: 96 }, (_, q) => `${p2(d)}.${p2(m)}.2026;${p2(Math.floor(q / 4))}:${p2((q % 4) * 15)}:00;${p2(Math.floor(((q + 1) % 96) / 4))}:${p2(((q + 1) % 4) * 15)}:00;${kwh}`).join('\n')}\n`;
+    const start = async (operator) => {
+      await page.evaluate((v) => { const x = JSON.parse(localStorage.getItem('nb.settings') || '{}'); delete x.operator; delete x.source; x.mode = 'full'; localStorage.setItem('nb.settings', JSON.stringify(x)); localStorage.setItem('nb.seenVersion', v); }, version.split('.').slice(0, 2).join('.'));
+      await page.goto(base, { waitUntil: 'networkidle0' });
+      await page.waitForFunction(() => !document.querySelector('#opPick').hidden, { timeout: 10000 });
+      await page.evaluate((o) => [...document.querySelectorAll('#opList .op')].find((b) => b.textContent.includes(o)).click(), operator);
+      await page.waitForFunction(() => !document.querySelector('#impBox').hidden, { timeout: 5000 });
+      await sleep(300);
+    };
+    const endImport = async () => {
+      await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = () => { r.result.close(); res(); }; }; }));
+    };
+
+    // nichts angekommen: „Problem melden“ mit fester Auswahl, gesendet wird genau der gezeigte Text
+    await start('Wiener Netze');
+    await come([]);
+    await page.click('#impPortal');
+    await until(() => /Es ist keine Datei angekommen/.test(document.querySelector('#impMsg').innerText), 'kein Hinweis, wenn nichts ankommt');
+    await shoot('rueckfrage-nichts');
+    check(await press('#impMsg', 'Problem melden'), 'Knopf „Problem melden“ fehlt, wenn nichts ankommt');
+    await sleep(500);
+    check(/Was passt nicht\?/.test(await page.$eval('#sheet', (el) => el.innerText)) && await page.evaluate(() => [...document.querySelectorAll('#sheet button')].find((b) => b.textContent === 'Senden').disabled), 'ohne Auswahl lässt sich schon senden');
+    check(await press('#sheet', 'Das Herunterladen geht nicht'), 'Auswahl „Das Herunterladen geht nicht“ fehlt');
+    const shown = await page.$eval('#sheet .imp-report', (el) => el.textContent);
+    await shoot('rueckfrage-problem');
+    await press('#sheet', 'Senden');
+    await until(() => /Wir schauen uns das an/.test(document.querySelector('#toast').textContent) && document.querySelector('#sheet').hidden, 'nach dem Senden kein Dank oder Fenster bleibt offen');
+    const first = (await posted())[0] || {};
+    check(first.text === shown && /^Rückmeldung: Das Herunterladen geht nicht\nNetzbetreiber: Wiener Netze\nWeg: Im Portal geholt \(smartmeter-web\.wienernetze\.at\)\nNetzblick: Aufbau der Datei: keine angekommen\nVersion: /.test(shown), `gesendet: ${JSON.stringify(first)}, gezeigt: ${shown}`);
+    check(first.operator === 'Wiener Netze' && first.portal === 'Rückmeldung Wiener Netze' && first.kind === 'portal', `Kopf der Meldung: ${JSON.stringify(first)}`);
+    // Fenster geht nicht auf: das ist schon ausgewählt
+    await come('kaputt');
+    await page.click('#impPortal');
+    await until(() => /ließ sich nicht öffnen/.test(document.querySelector('#impMsg').innerText), 'keine Meldung, wenn das Fenster nicht aufgeht');
+    await press('#impMsg', 'Problem melden');
+    await sleep(500);
+    check((await page.$eval('#sheet .scout-pick.on', (el) => el.textContent).catch(() => '')) === 'Das Fenster geht nicht auf', 'der Grund ist nicht vorausgewählt');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+
+    // Datei kommt an: auf der Übersicht steht die Frage
+    await come([['Mustermann Verbrauch.csv', day(2, 11, '0,100') + day(3, 11, '0,200').split('\n').slice(1).join('\n')]]);
+    await page.click('#impPortal');
+    await until(() => !document.querySelector('#heroNotice').hidden, 'nach dem Einlesen kommt keine Frage');
+    await sleep(400);
+    const q = await notice();
+    check(/Stimmen die Werte\?/.test(q) && /bei Wiener Netze selbst keinen Zugang/.test(q) && /Adresse des Portals/.test(q) && /Keine Messwerte/.test(q), `Frage: ${q}`);
+    check((await posted()).length === 1, 'ohne Antwort wurde etwas gesendet');
+    await shoot('rueckfrage-hell');
+    // ohne Verbindung und bei einem Fehler der Gegenstelle bleibt die Frage stehen
+    await net('weg');
+    await press('#heroNotice', 'Ja, passt');
+    await until(() => /Keine Verbindung/.test(document.querySelector('#toast').textContent), 'keine Meldung ohne Verbindung');
+    await net('502');
+    await press('#heroNotice', 'Ja, passt');
+    await until(() => /Senden ging gerade nicht/.test(document.querySelector('#toast').textContent), 'keine Meldung bei einem Fehler der Gegenstelle');
+    check(/Stimmen die Werte\?/.test(await notice()) && (await posted()).length === 1, 'Frage verschwindet, obwohl nichts gesendet wurde');
+    await net('');
+    await press('#heroNotice', 'Ja, passt');
+    await until(() => document.querySelector('#heroNotice').hidden && /Danke! Das hilft allen bei Wiener Netze/.test(document.querySelector('#toast').textContent), 'nach „Ja, passt“ bleibt die Frage stehen');
+    const yes = (await posted())[1] || {};
+    check(/^Rückmeldung: Die Werte stimmen\n/.test(yes.text) && /Aufbau der Datei: CSV, Viertelstundenwerte\n/.test(yes.text) && !/Mustermann|0,1|0,2|2026|AT00/.test(yes.text), `Antwort „Ja“: ${yes.text}`);
+    let st = await settings();
+    check(!st.ask && st.asked?.wien?.answer === 'ja', `nach „Ja“ gemerkt: ${JSON.stringify([st.ask, st.asked])}`);
+    // nie wieder, auch nicht nach neuen Werten
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.querySelector('#dash').hidden && document.querySelector('#heroValue').textContent.trim(), { timeout: 15000 });
+    check((await notice()) === '', 'nach dem Neustart wird wieder gefragt');
+    await openMenuItem(page, 'settings');
+    await come([['Neu.csv', day(4, 11, '0,300')]]);
+    await page.waitForFunction(() => /Neue Werte im Portal holen/.test(document.querySelector('#pageBody').innerText), { timeout: 8000 });
+    await press('#pageBody', 'Neue Werte im Portal holen');
+    await until(() => /288 Werte/.test(document.querySelector('#pageBody').innerText), 'neue Werte nicht übernommen');
+    check(!(await settings()).ask, 'nach „Ja“ wird bei neuen Werten wieder gefragt');
+
+    // anderer Netzbetreiber, eigene Datei: „Nein“ mit Grund
+    await endImport();
+    await start('TINETZ');
+    const upload = async () => { const input = await page.$('#impFile'); const { writeFile } = await import('node:fs/promises'); await writeFile('/tmp/nb-rueckfrage.csv', day(2, 11, '0,100')); await input.uploadFile('/tmp/nb-rueckfrage.csv'); };
+    await upload();
+    await until(() => /bei TINETZ selbst keinen Zugang/.test(document.querySelector('#heroNotice').innerText), 'nach einer eigenen Datei kommt keine Frage');
+    await press('#heroNotice', 'Nein');
+    await sleep(500);
+    await shoot('rueckfrage-nein');
+    await press('#sheet', 'Verbrauch und Einspeisung sind vertauscht');
+    await press('#sheet', 'Senden');
+    await until(() => document.querySelector('#heroNotice').hidden && document.querySelector('#sheet').hidden, 'nach „Nein“ bleibt die Frage stehen');
+    const no = (await posted())[2] || {};
+    check(no.kind === 'datei' && /^Rückmeldung: Verbrauch und Einspeisung sind vertauscht\nNetzbetreiber: TINETZ\nWeg: Datei ausgewählt\n/.test(no.text), `Antwort „Nein“: ${JSON.stringify(no)}`);
+    st = await settings();
+    check(st.asked?.tirol?.answer === 'nein' && st.asked?.wien?.answer === 'ja', `nach „Nein“ gemerkt: ${JSON.stringify(st.asked)}`);
+
+    // lieber eine E-Mail: das Fenster für Feedback geht auf, die Frage ist erledigt, gesendet wird nichts
+    await endImport();
+    await start('Stromnetz Graz');
+    await upload();
+    await until(() => /Stromnetz Graz/.test(document.querySelector('#heroNotice').innerText), 'keine Frage bei Stromnetz Graz');
+    await press('#heroNotice', 'Nein');
+    await sleep(400);
+    await press('#sheet', 'Per E-Mail');
+    await sleep(500);
+    check(/Feedback geben/.test(await page.$eval('#sheet', (el) => el.innerText)) && (await notice()) === '' && (await posted()).length === 3 && (await settings()).asked?.graz?.answer === 'nein', 'der Weg über die E-Mail stimmt nicht');
+
+    // über eine Schnittstelle (Salzburg Netz) gibt es weder Portal-Adresse noch Datei
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('nb.settings')); x.ask = { id: x.operator, way: 'api', file: '', portal: '', at: Date.now() }; localStorage.setItem('nb.settings', JSON.stringify(x)); });
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await until(() => /Serviceportal/.test(document.querySelector('#heroNotice').innerText), 'Frage nach der Schnittstelle fehlt');
+    check(/Gesendet werden nur Netzbetreiber, Version und Art des Geräts\. Keine Messwerte/.test(await notice()), `Frage nach der Schnittstelle: ${await notice()}`);
+
+    // „Nicht fragen“: nichts wird gesendet
+    await endImport();
+    await start('Kärnten Netz');
+    await upload();
+    await until(() => /Kärnten Netz/.test(document.querySelector('#heroNotice').innerText), 'keine Frage bei Kärnten Netz');
+    await press('#heroNotice', 'Nicht fragen');
+    await sleep(300);
+    check((await notice()) === '' && (await posted()).length === 3 && (await settings()).asked?.kaernten?.answer === 'zu', '„Nicht fragen“ sendet etwas oder wirkt nicht');
+    await page.evaluate((v) => new Promise((res) => { for (const k of ['__come', '__net', '__posted']) sessionStorage.removeItem(k); if (v) localStorage.setItem('nb.settings', v); else localStorage.removeItem('nb.settings'); localStorage.removeItem('nb.seenVersion'); const r = indexedDB.open('netzblick-import', 1); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = () => { r.result.close(); res(); }; }; }), saved);
+    return problems;
+  },
+});
+
 // Das Skript, das unter Android im Fenster des Portals läuft, im echten Chrome am nachgebauten Portal. Was dort die App
 // macht (Downloads melden, Dateien annehmen, notfalls selbst holen), macht hier der Test. Die echten Programme prüft
 // .github/workflows/portalfenster.yml.

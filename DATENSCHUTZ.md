@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Netzblick
 
-Stand: 28. Dezember 2026
+Stand: 29. Dezember 2026
 
 Netzblick ist eine nicht-kommerzielle App von Patrick Schlögl (geister-it), für Android, iPhone und iPad und als Programm für Windows, macOS und Linux. Sie zeigt dir die Daten deines Smart Meters, für alle Stromnetze in Österreich:
 
@@ -12,7 +12,7 @@ Diese Erklärung beschreibt, welche Daten die App verarbeitet und wohin sie flie
 
 ## Kurz gesagt
 
-- Netzblick hat **keinen eigenen Server für deine Daten**. Der Entwickler erhält nichts von dir, außer du schickst selbst etwas ab: Feedback oder einen Bericht über den Aufbau eines Portals oder einer Datei (ohne Inhalte).
+- Netzblick hat **keinen eigenen Server für deine Daten**. Der Entwickler erhält nichts von dir, außer du schickst selbst etwas ab: Feedback, eine kurze Rückmeldung, ob die Werte stimmen, oder einen Bericht über den Aufbau eines Portals oder einer Datei (ohne Inhalte).
 - Bei Netz Burgenland verbindet sich die App mit den Portalen **smartmeter.netzburgenland.at** und **api.portal.netzburgenland.at**, bei Salzburg Netz mit der Schnittstelle **api.salzburgnetz.at**, jeweils verschlüsselt über HTTPS. Bei allen anderen Netzbetreibern verbindet sie sich von sich aus mit keinem Portal: Deine Werte kommen aus der Datei, die du selbst herunterlädst, und bleiben auf deinem Gerät. Wählst du „Im Portal holen“, öffnet die App das Portal deines Netzbetreibers in einem eigenen Fenster, und du meldest dich dort selbst an.
 - Wenn du die Seite **Börsenpreis** öffnest oder einen **dynamischen Stromtarif** einträgst, lädt die App zusätzlich die öffentlichen Börsenpreise von **api.energy-charts.info** (Fraunhofer ISE), für Österreich und für den Vergleich auch für Nachbarländer. Antwortet dieser Dienst nicht oder ist er ausgelastet, kommen dieselben Preise von **www.smard.de** (Bundesnetzagentur). Dabei werden nur Preiszone und Zeitraum abgefragt, keine Daten über dich.
 - Wenn du den **PV-Rechner** verwendest, lädt die App Sonnendaten von **re.jrc.ec.europa.eu** (PVGIS, Gemeinsame Forschungsstelle der Europäischen Kommission). Abgefragt werden nur die Mitte deines Bundeslands, Dachneigung und Ausrichtung, nicht deine Adresse und keine Messwerte.
@@ -87,6 +87,12 @@ Mit **„Im Portal holen“** öffnet Netzblick das Portal deines Netzbetreibers
 
 Erkennt Netzblick eine Datei nicht, zeigt es dir ihren Aufbau: Spaltentitel, Trennzeichen und die Schreibweise von Datum und Zahlen. Alle Buchstaben und Ziffern des Inhalts sind ersetzt. Diesen Bericht kannst du mit „An Netzblick senden“ direkt oder per E-Mail an den Entwickler schicken (siehe „Portal erkunden“). Gesendet wird er nur, wenn du ihn selbst abschickst.
 
+## Stimmen die Werte?
+
+Hast du zum ersten Mal Werte eines Netzbetreibers eingelesen, fragt Netzblick auf der Übersicht einmal, ob sie stimmen. Eine Antwort ist freiwillig. Gesendet wird sie nur, wenn du auf „Ja, passt“ tippst oder bei „Nein“ einen Grund auswählst und auf „Senden“ tippst. Dasselbe gilt für „Problem melden“, wenn im Fenster des Portals keine Datei angekommen ist.
+
+Die Rückmeldung enthält nur feste Angaben: deine Antwort aus der Auswahl, den Namen des Netzbetreibers, den Weg (Portal, Datei oder Schnittstelle), die Adresse des Portals ohne alles, was dahinter steht (zum Beispiel smartmeter-web.wienernetze.at), die Art der Datei (zum Beispiel CSV mit Viertelstundenwerten), die Version von Netzblick und die Art des Geräts mit der Version von System und Browser. Messwerte, Zählpunktnummer, Dateiname und Zugangsdaten sind nie dabei, und ein Feld für freien Text gibt es nicht. Sie nimmt denselben Weg wie ein Bericht aus „Portal erkunden“.
+
 ## Feedback geben
 
 Unter „Feedback geben“ schreibst du eine Nachricht an den Entwickler. Sie öffnet sich in deinem E-Mail-Programm und wird nur gesendet, wenn du sie dort abschickst. Auf Wunsch stehen darunter die Version von Netzblick, die Art des Geräts, dein Netzbetreiber und die Seite, auf der du gerade warst. Messwerte, Zählpunktnummern und Zugangsdaten sind nie dabei. Wie bei jeder E-Mail sieht der Empfänger deine E-Mail-Adresse.
@@ -122,7 +128,7 @@ Netzpreise, Abgaben und Kontaktdaten der Netzbetreiber sind fest in der App hint
 
 ## Deine Rechte
 
-Die App übermittelt von sich aus keine Daten an den Entwickler. Berichte, die du selbst sendest, enthalten keine Angaben über dich und lassen sich keiner Person zuordnen. Dort liegen also keine Daten über dich vor, außer E-Mails, die du selbst geschickt hast.
+Die App übermittelt von sich aus keine Daten an den Entwickler. Berichte und Rückmeldungen, die du selbst sendest, enthalten keine Angaben über dich und lassen sich keiner Person zuordnen. Dort liegen also keine Daten über dich vor, außer E-Mails, die du selbst geschickt hast.
 Fragen zu den Daten im Portal (Auskunft, Berichtigung, Löschung) richtest du an deinen Netzbetreiber.
 
 Wenn du mir schreibst, verarbeite ich deine E-Mail-Adresse und deine Nachricht, um dir zu antworten (Art. 6 Abs. 1 lit. f DSGVO). Du kannst Auskunft, Berichtigung und Löschung verlangen und dich bei der [österreichischen Datenschutzbehörde](https://www.dsb.gv.at/) beschweren.
