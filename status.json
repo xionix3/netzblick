@@ -1,7 +1,7 @@
 {
- "date": "2026-12-29",
- "ok": 63,
- "failed": 0,
+ "date": "2026-12-30",
+ "ok": 62,
+ "failed": 1,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -181,9 +181,8 @@
    "problems": []
   },
   "naturkraft": {
-   "ok": true,
-   "tariffs": 5,
-   "problems": []
+   "ok": false,
+   "error": "keine Tarife erkannt"
   },
   "oekostrom": {
    "ok": true,
