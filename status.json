@@ -1,7 +1,7 @@
 {
- "date": "2026-12-31",
- "ok": 62,
- "failed": 1,
+ "date": "2027-01-01",
+ "ok": 58,
+ "failed": 5,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -20,7 +20,7 @@
   },
   "burgenlandenergie": {
    "ok": true,
-   "tariffs": 14,
+   "tariffs": 9,
    "problems": []
   },
   "disk": {
@@ -64,9 +64,8 @@
    "problems": []
   },
   "evn": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+   "ok": false,
+   "error": "https://www.evn.at/home/strom/optimagarantsonnestrom: 404"
   },
   "evu-mureck": {
    "ok": true,
@@ -114,9 +113,8 @@
    "problems": []
   },
   "gutmann": {
-   "ok": true,
-   "tariffs": 4,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   },
   "hofer": {
    "ok": true,
@@ -275,9 +273,8 @@
    "problems": []
   },
   "tiwag": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
   },
   "verbund": {
    "ok": true,
@@ -315,9 +312,8 @@
    "problems": []
   },
   "wuesterstrom": {
-   "ok": true,
-   "tariffs": 3,
-   "problems": []
+   "ok": false,
+   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
   }
  },
  "feedin": {
@@ -331,8 +327,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": true,
-    "values": 114
+    "ok": false,
+    "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
    }
   },
   "offers": {
