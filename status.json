@@ -1,7 +1,7 @@
 {
- "date": "2027-01-01",
- "ok": 58,
- "failed": 5,
+ "date": "2027-01-02",
+ "ok": 61,
+ "failed": 2,
  "suppliers": {
   "aae": {
    "ok": true,
@@ -113,8 +113,9 @@
    "problems": []
   },
   "gutmann": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+   "ok": true,
+   "tariffs": 4,
+   "problems": []
   },
   "hofer": {
    "ok": true,
@@ -220,7 +221,9 @@
   "stadtwerke-woergl": {
    "ok": true,
    "tariffs": 2,
-   "problems": []
+   "problems": [
+    "stromREGIONAL: doppelt"
+   ]
   },
   "sturm": {
    "ok": true,
@@ -273,8 +276,9 @@
    "problems": []
   },
   "tiwag": {
-   "ok": false,
-   "error": "https://www.tiwag.at/privat/strom/stromprodukte/: 406"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   },
   "verbund": {
    "ok": true,
@@ -312,8 +316,9 @@
    "problems": []
   },
   "wuesterstrom": {
-   "ok": false,
-   "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+   "ok": true,
+   "tariffs": 3,
+   "problems": []
   }
  },
  "feedin": {
@@ -327,8 +332,8 @@
     "values": 1
    },
    "oespi": {
-    "ok": false,
-    "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
+    "ok": true,
+    "values": 114
    }
   },
   "offers": {
